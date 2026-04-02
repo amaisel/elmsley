@@ -1,0 +1,81 @@
+import pytest
+
+from elmsley.agent import WRITE_TOOLS, _requires_confirmation, run_agent_loop
+from elmsley.config import ElmsleyConfig
+from elmsley.types import Message, Role, ToolCall
+
+
+async def test_simple_response(mock_generate, config):
+    mock_generate(Message(role=Role.ASSISTANT, content="Hi there!"))
+    messages = await run_agent_loop("hello", config=config)
+    final = [m for m in messages if m.role == Role.ASSISTANT][-1]
+    assert final.content == "Hi there!"
+
+
+async def test_tool_call_then_response(mock_generate, config):
+    mock_generate(
+        Message(
+            role=Role.ASSISTANT,
+            content="",
+            tool_calls=[ToolCall(id="abc", name="web_search", arguments={"query": "test"})],
+        ),
+        Message(role=Role.ASSISTANT, content="Found results."),
+    )
+    messages = await run_agent_loop("search for test", config=config)
+    tool_msgs = [m for m in messages if m.role == Role.TOOL]
+    assert len(tool_msgs) == 1
+    assert isinstance(tool_msgs[0].content, str)
+    final = [m for m in messages if m.role == Role.ASSISTANT][-1]
+    assert final.content == "Found results."
+
+
+async def test_unknown_tool(mock_generate, config):
+    mock_generate(
+        Message(
+            role=Role.ASSISTANT,
+            content="",
+            tool_calls=[ToolCall(id="xyz", name="fake_tool", arguments={})],
+        ),
+        Message(role=Role.ASSISTANT, content="Sorry, couldn't do that."),
+    )
+    messages = await run_agent_loop("do something", config=config)
+    tool_msgs = [m for m in messages if m.role == Role.TOOL]
+    assert len(tool_msgs) == 1
+    assert "Unknown tool" in tool_msgs[0].content
+
+
+async def test_max_iterations_guard(mock_generate, config):
+    # Model always returns a tool call, never a final response
+    infinite_tool = Message(
+        role=Role.ASSISTANT,
+        content="",
+        tool_calls=[ToolCall(id="loop", name="web_search", arguments={"query": "x"})],
+    )
+    mock_generate(*[infinite_tool] * 15)
+    messages = await run_agent_loop("loop", config=config, max_iterations=3)
+    tool_msgs = [m for m in messages if m.role == Role.TOOL]
+    assert len(tool_msgs) == 3
+
+
+def test_requires_confirmation_low():
+    config = ElmsleyConfig(autonomy_level="low")
+    tc = ToolCall(id="a", name="web_search", arguments={})
+    assert _requires_confirmation(tc, config) is True
+
+
+def test_requires_confirmation_medium_read():
+    config = ElmsleyConfig(autonomy_level="medium")
+    tc = ToolCall(id="a", name="web_search", arguments={})
+    assert _requires_confirmation(tc, config) is False
+
+
+def test_requires_confirmation_medium_write():
+    config = ElmsleyConfig(autonomy_level="medium")
+    tc = ToolCall(id="a", name="send_email", arguments={})
+    assert _requires_confirmation(tc, config) is True
+
+
+def test_requires_confirmation_high():
+    config = ElmsleyConfig(autonomy_level="high")
+    tc = ToolCall(id="a", name="send_email", arguments={})
+    assert _requires_confirmation(tc, config) is False

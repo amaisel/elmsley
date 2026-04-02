@@ -1,0 +1,89 @@
+import argparse
+import asyncio
+
+from elmsley.agent import run_agent_loop
+from elmsley.config import ElmsleyConfig, load_config
+from elmsley.model import ensure_model_downloaded
+from elmsley.types import Message, ToolCall, ToolResult
+
+
+def _on_token(token: str) -> None:
+    print(token, end="", flush=True)
+
+
+def _on_tool_start(tc: ToolCall) -> None:
+    args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
+    print(f"\n→ {tc.name}({args_str})", flush=True)
+
+
+def _on_tool_result(tc: ToolCall, result: ToolResult) -> None:
+    preview = result.content[:120] + ("..." if len(result.content) > 120 else "")
+    print(f"  ↳ {preview}", flush=True)
+
+
+async def _confirm_prompt(tc: ToolCall) -> bool:
+    args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
+    response = input(f"\nElms wants to call {tc.name}({args_str}). Allow? [y/N] ").strip().lower()
+    return response in ("y", "yes")
+
+
+async def _single_command(prompt: str, config: ElmsleyConfig | None = None) -> None:
+    config = config or load_config()
+    await ensure_model_downloaded(config.model_id)
+    print("elms> ", end="", flush=True)
+    messages = await run_agent_loop(
+        prompt,
+        config=config,
+        confirm_callback=_confirm_prompt,
+        on_token=_on_token,
+        on_tool_start=_on_tool_start,
+        on_tool_result=_on_tool_result,
+    )
+    print()  # newline after streamed response
+
+
+async def _repl(config: ElmsleyConfig | None = None) -> None:
+    config = config or load_config()
+    await ensure_model_downloaded(config.model_id)
+    print("Elms ready. Type 'quit' to exit.\n")
+    history: list[Message] = []
+    while True:
+        try:
+            user_input = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            break
+        if user_input.lower() in ("quit", "exit"):
+            break
+        if not user_input:
+            continue
+        print("\nelms> ", end="", flush=True)
+        history = await run_agent_loop(
+            user_input,
+            history=history,
+            config=config,
+            confirm_callback=_confirm_prompt,
+            on_token=_on_token,
+            on_tool_start=_on_tool_start,
+            on_tool_result=_on_tool_result,
+        )
+        print("\n")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="elms", description="Elms — AI assistant")
+    parser.add_argument("prompt", nargs="*", help="Single command to run")
+    parser.add_argument("--model", type=str, help="Override model ID")
+    parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
+    args = parser.parse_args()
+
+    config = load_config()
+    if args.model:
+        config.model_id = args.model
+    if args.autonomy:
+        config.autonomy_level = args.autonomy
+
+    if args.prompt:
+        asyncio.run(_single_command(" ".join(args.prompt), config))
+    else:
+        asyncio.run(_repl(config))
