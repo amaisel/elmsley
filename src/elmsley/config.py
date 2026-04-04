@@ -16,6 +16,9 @@ class ElmsleyConfig:
     cloud_api_key: str | None = None
     cloud_model: str = "gpt-4o-mini"
     max_iterations: int = 10
+    max_tokens: int = 8192
+    attachment_max_size_mb: int = 25
+    credentials_path: str = "~/.config/elmsley/credentials.json"
 
 
 def load_config() -> ElmsleyConfig:
