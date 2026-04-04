@@ -4,7 +4,7 @@ from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
 EXPECTED_TOOLS = {
     "web_search", "browse_webpage",
-    "send_email", "read_emails",
+    "send_email", "read_emails", "read_email",
     "list_events", "create_event",
     "add_todo", "list_todos", "complete_todo",
 }
@@ -39,7 +39,7 @@ def test_tools_as_json_schema():
 
 
 # Tools that are stubbed (return [STUB] strings) vs real implementations
-REAL_TOOLS = {"web_search", "browse_webpage"}
+REAL_TOOLS = {"web_search", "browse_webpage", "read_emails", "read_email"}
 STUB_TOOLS = EXPECTED_TOOLS - REAL_TOOLS
 
 
