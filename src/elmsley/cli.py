@@ -7,7 +7,19 @@ from elmsley.model import ensure_model_downloaded
 from elmsley.types import Message, ToolCall, ToolResult
 
 
+_DIM = "\033[2m"
+_RESET = "\033[0m"
+_in_think_block = False
+
+
 def _on_token(token: str) -> None:
+    global _in_think_block
+    if "<think>" in token:
+        _in_think_block = True
+        token = token.replace("<think>", f"\n{_DIM}[thinking] ")
+    if "</think>" in token:
+        _in_think_block = False
+        token = token.replace("</think>", f"{_RESET}\n")
     print(token, end="", flush=True)
 
 
