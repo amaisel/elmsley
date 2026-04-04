@@ -8,6 +8,7 @@ EXPECTED_TOOLS = {
     "reply_email", "forward_email", "create_draft",
     "manage_email", "download_attachment",
     "list_events", "get_event", "list_calendars", "create_event",
+    "update_event", "delete_event", "respond_to_event",
     "add_todo", "list_todos", "complete_todo",
 }
 
@@ -47,6 +48,7 @@ REAL_TOOLS = {
     "reply_email", "forward_email", "create_draft",
     "manage_email", "download_attachment",
     "list_events", "get_event", "list_calendars",
+    "create_event", "update_event", "delete_event", "respond_to_event",
 }
 STUB_TOOLS = EXPECTED_TOOLS - REAL_TOOLS
 

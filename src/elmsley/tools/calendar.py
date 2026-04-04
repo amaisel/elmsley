@@ -98,10 +98,140 @@ async def _list_calendars() -> str:
     return await asyncio.to_thread(_list_calendars_sync)
 
 
-async def _create_event(
-    title: str, start: str, end: str, description: str = ""
+def _create_event_sync(
+    title: str,
+    start: str,
+    end: str,
+    description: str = "",
+    location: str = "",
+    attendees: list[str] | None = None,
+    recurrence: list[str] | None = None,
+    calendar_id: str = "primary",
 ) -> str:
-    return f"[STUB] Event created: {title} ({start} to {end})"
+    service = get_calendar_service()
+    event_body: dict[str, Any] = {
+        "summary": title,
+        "start": {"dateTime": start},
+        "end": {"dateTime": end},
+    }
+    if description:
+        event_body["description"] = description
+    if location:
+        event_body["location"] = location
+    if attendees:
+        event_body["attendees"] = [{"email": e} for e in attendees]
+    if recurrence:
+        event_body["recurrence"] = recurrence
+    created = (
+        service.events()
+        .insert(calendarId=calendar_id, body=event_body)
+        .execute()
+    )
+    return "Event created.\n" + _format_event(created)
+
+
+async def _create_event(
+    title: str,
+    start: str,
+    end: str,
+    description: str = "",
+    location: str = "",
+    attendees: list[str] | None = None,
+    recurrence: list[str] | None = None,
+    calendar_id: str = "primary",
+) -> str:
+    return await asyncio.to_thread(
+        _create_event_sync, title, start, end, description, location, attendees, recurrence, calendar_id
+    )
+
+
+def _update_event_sync(
+    event_id: str,
+    title: str | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    description: str | None = None,
+    location: str | None = None,
+    attendees: list[str] | None = None,
+    calendar_id: str = "primary",
+) -> str:
+    service = get_calendar_service()
+    event = (
+        service.events()
+        .get(calendarId=calendar_id, eventId=event_id)
+        .execute()
+    )
+    if title is not None:
+        event["summary"] = title
+    if start is not None:
+        event["start"] = {"dateTime": start}
+    if end is not None:
+        event["end"] = {"dateTime": end}
+    if description is not None:
+        event["description"] = description
+    if location is not None:
+        event["location"] = location
+    if attendees is not None:
+        event["attendees"] = [{"email": e} for e in attendees]
+    updated = (
+        service.events()
+        .update(calendarId=calendar_id, eventId=event_id, body=event)
+        .execute()
+    )
+    return "Event updated.\n" + _format_event(updated)
+
+
+async def _update_event(
+    event_id: str,
+    title: str | None = None,
+    start: str | None = None,
+    end: str | None = None,
+    description: str | None = None,
+    location: str | None = None,
+    attendees: list[str] | None = None,
+    calendar_id: str = "primary",
+) -> str:
+    return await asyncio.to_thread(
+        _update_event_sync, event_id, title, start, end, description, location, attendees, calendar_id
+    )
+
+
+def _delete_event_sync(event_id: str, calendar_id: str = "primary") -> str:
+    service = get_calendar_service()
+    service.events().delete(calendarId=calendar_id, eventId=event_id).execute()
+    return f"Event {event_id} deleted."
+
+
+async def _delete_event(event_id: str, calendar_id: str = "primary") -> str:
+    return await asyncio.to_thread(_delete_event_sync, event_id, calendar_id)
+
+
+def _respond_to_event_sync(
+    event_id: str, response: str, calendar_id: str = "primary"
+) -> str:
+    if response not in ("accepted", "declined", "tentative"):
+        return f"Invalid response '{response}'. Must be accepted, declined, or tentative."
+    service = get_calendar_service()
+    event = (
+        service.events()
+        .get(calendarId=calendar_id, eventId=event_id)
+        .execute()
+    )
+    attendees = event.get("attendees", [])
+    for attendee in attendees:
+        if attendee.get("self"):
+            attendee["responseStatus"] = response
+            break
+    service.events().patch(
+        calendarId=calendar_id, eventId=event_id, body={"attendees": attendees}
+    ).execute()
+    return f"Responded '{response}' to event {event_id}."
+
+
+async def _respond_to_event(
+    event_id: str, response: str, calendar_id: str = "primary"
+) -> str:
+    return await asyncio.to_thread(_respond_to_event_sync, event_id, response, calendar_id)
 
 
 register(ToolDef(
@@ -162,8 +292,92 @@ register(ToolDef(
             "start": {"type": "string", "description": "Start datetime (ISO 8601)"},
             "end": {"type": "string", "description": "End datetime (ISO 8601)"},
             "description": {"type": "string", "description": "Event description", "default": ""},
+            "location": {"type": "string", "description": "Event location", "default": ""},
+            "attendees": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "List of attendee email addresses",
+            },
+            "recurrence": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Recurrence rules (e.g. ['RRULE:FREQ=WEEKLY'])",
+            },
+            "calendar_id": {
+                "type": "string",
+                "description": "Calendar ID (default: primary)",
+                "default": "primary",
+            },
         },
         "required": ["title", "start", "end"],
     },
     execute=_create_event,
+))
+
+register(ToolDef(
+    name="update_event",
+    description="Update an existing Google Calendar event.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "The event ID to update"},
+            "title": {"type": "string", "description": "New event title"},
+            "start": {"type": "string", "description": "New start datetime (ISO 8601)"},
+            "end": {"type": "string", "description": "New end datetime (ISO 8601)"},
+            "description": {"type": "string", "description": "New event description"},
+            "location": {"type": "string", "description": "New event location"},
+            "attendees": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "New list of attendee email addresses",
+            },
+            "calendar_id": {
+                "type": "string",
+                "description": "Calendar ID (default: primary)",
+                "default": "primary",
+            },
+        },
+        "required": ["event_id"],
+    },
+    execute=_update_event,
+))
+
+register(ToolDef(
+    name="delete_event",
+    description="Delete a Google Calendar event.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "The event ID to delete"},
+            "calendar_id": {
+                "type": "string",
+                "description": "Calendar ID (default: primary)",
+                "default": "primary",
+            },
+        },
+        "required": ["event_id"],
+    },
+    execute=_delete_event,
+))
+
+register(ToolDef(
+    name="respond_to_event",
+    description="Respond to a Google Calendar event invitation.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "event_id": {"type": "string", "description": "The event ID to respond to"},
+            "response": {
+                "type": "string",
+                "description": "Response: accepted, declined, or tentative",
+            },
+            "calendar_id": {
+                "type": "string",
+                "description": "Calendar ID (default: primary)",
+                "default": "primary",
+            },
+        },
+        "required": ["event_id", "response"],
+    },
+    execute=_respond_to_event,
 ))
