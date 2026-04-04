@@ -87,6 +87,7 @@ async def run_agent_loop(
             messages=messages,
             tools=tools_schema,
             model_id=config.model_id,
+            max_tokens=config.max_tokens,
             on_token=on_token,
         )
         messages.append(response)

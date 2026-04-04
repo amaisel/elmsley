@@ -54,9 +54,8 @@ def _format_messages(
         "add_generation_prompt": True,
         "tokenize": False,
     }
-    # Qwen3 defaults to thinking mode; disable it for faster, direct responses
     try:
-        return tokenizer.apply_chat_template(chat_messages, enable_thinking=False, **kwargs)
+        return tokenizer.apply_chat_template(chat_messages, enable_thinking=True, **kwargs)
     except TypeError:
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
 
@@ -90,6 +89,7 @@ async def generate_response(
     messages: list[Message],
     tools: list[dict],
     model_id: str | None = None,
+    max_tokens: int = 8192,
     on_token: Callable[[str], None] | None = None,
 ) -> Message:
     model_id = model_id or load_config().model_id
@@ -101,16 +101,16 @@ async def generate_response(
         from mlx_lm import stream_generate
 
         tokens: list[str] = []
-        streaming = True  # stop streaming to user when a tool call or think block starts
+        in_tool_call = False
 
-        for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=4096):
+        for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens):
             token = response.text if hasattr(response, "text") else str(response)
             tokens.append(token)
 
-            if on_token and streaming:
+            if on_token and not in_tool_call:
                 acc = "".join(tokens)
-                if "<tool_call>" in acc or "<think>" in acc:
-                    streaming = False  # suppress remainder — tool/think output shown separately
+                if "<tool_call>" in acc:
+                    in_tool_call = True
                 else:
                     on_token(token)
 
