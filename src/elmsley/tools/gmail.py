@@ -10,8 +10,23 @@ from pathlib import Path
 from typing import Any
 
 from elmsley.auth import get_gmail_service
+from elmsley.config import load_config
 from elmsley.tools import register
 from elmsley.tools.base import ToolDef
+
+ALLOWED_MIME_PREFIXES = (
+    "application/pdf",
+    "image/",
+    "text/",
+    "application/vnd.openxmlformats",
+    "application/vnd.ms-",
+    "application/zip",
+)
+
+BLOCKED_EXTENSIONS = {
+    ".exe", ".sh", ".bat", ".cmd", ".com", ".msi", ".js",
+    ".vbs", ".ps1", ".py", ".rb", ".pl", ".jar", ".scr",
+}
 
 
 def _get_header(headers: list[dict[str, str]], name: str) -> str:
@@ -306,6 +321,168 @@ async def _read_email(message_id: str) -> str:
 
     return await asyncio.to_thread(_fetch)
 
+
+async def _manage_email(
+    message_id: str,
+    action: str,
+    label_ids: list[str] | None = None,
+) -> str:
+    """Manage an email: archive, trash, delete, add/remove labels."""
+    service = get_gmail_service()
+
+    def _do_manage() -> str:
+        if action == "archive":
+            service.users().messages().modify(
+                userId="me", id=message_id, body={"removeLabelIds": ["INBOX"]},
+            ).execute()
+            return f"Email {message_id} archived."
+        elif action == "trash":
+            service.users().messages().trash(
+                userId="me", id=message_id,
+            ).execute()
+            return f"Email {message_id} trashed."
+        elif action == "delete":
+            service.users().messages().delete(
+                userId="me", id=message_id,
+            ).execute()
+            return f"Email {message_id} deleted."
+        elif action == "add_labels":
+            service.users().messages().modify(
+                userId="me", id=message_id, body={"addLabelIds": label_ids},
+            ).execute()
+            return f"Email {message_id} labels added: {label_ids}"
+        elif action == "remove_labels":
+            service.users().messages().modify(
+                userId="me", id=message_id, body={"removeLabelIds": label_ids},
+            ).execute()
+            return f"Email {message_id} labels removed: {label_ids}"
+        else:
+            return (
+                f"Unknown action: {action}. "
+                "Supported: archive, trash, delete, add_labels, remove_labels"
+            )
+
+    return await asyncio.to_thread(_do_manage)
+
+
+async def _download_attachment(
+    message_id: str,
+    attachment_id: str,
+    save_directory: str = "~/Downloads",
+) -> str:
+    """Download an email attachment with safety checks."""
+    service = get_gmail_service()
+
+    def _do_download() -> str:
+        # Fetch the message to find attachment metadata
+        msg = service.users().messages().get(
+            userId="me", id=message_id, format="full",
+        ).execute()
+
+        payload = msg.get("payload", {})
+        attachments = _list_attachments(payload)
+
+        # Find the attachment matching the given ID
+        target = None
+        for att in attachments:
+            if att["attachmentId"] == attachment_id:
+                target = att
+                break
+
+        if target is None:
+            return f"Attachment {attachment_id} not found in message {message_id}."
+
+        filename = target["filename"]
+        mime_type = target["mimeType"]
+        size = target["size"]
+
+        # Check extension against blocked list
+        ext = Path(filename).suffix.lower()
+        if ext in BLOCKED_EXTENSIONS:
+            return f"Blocked: file extension '{ext}' is not allowed for security reasons."
+
+        # Check MIME type against allowed prefixes
+        if not any(mime_type.startswith(prefix) for prefix in ALLOWED_MIME_PREFIXES):
+            return f"Blocked: MIME type '{mime_type}' is not in the allowed list."
+
+        # Check size
+        config = load_config()
+        max_size = config.attachment_max_size_mb * 1024 * 1024
+        if size > max_size:
+            return (
+                f"Too large: attachment is {size} bytes, "
+                f"exceeds limit of {max_size} bytes ({config.attachment_max_size_mb} MB)."
+            )
+
+        # Fetch the attachment data
+        att_data = service.users().messages().attachments().get(
+            userId="me", messageId=message_id, id=attachment_id,
+        ).execute()
+
+        data = base64.urlsafe_b64decode(att_data["data"])
+
+        # Write to disk
+        save_path = Path(save_directory).expanduser() / filename
+        save_path.parent.mkdir(parents=True, exist_ok=True)
+        save_path.write_bytes(data)
+
+        return f"Downloaded {filename} to {save_path}"
+
+    return await asyncio.to_thread(_do_download)
+
+
+register(ToolDef(
+    name="manage_email",
+    description="Manage an email: archive, trash, delete, or modify labels.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "message_id": {
+                "type": "string",
+                "description": "The Gmail message ID to manage",
+            },
+            "action": {
+                "type": "string",
+                "description": (
+                    "Action to perform. Supported: archive, trash, delete, "
+                    "add_labels, remove_labels"
+                ),
+            },
+            "label_ids": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Label IDs for add_labels/remove_labels actions",
+            },
+        },
+        "required": ["message_id", "action"],
+    },
+    execute=_manage_email,
+))
+
+register(ToolDef(
+    name="download_attachment",
+    description="Download an email attachment to a local directory.",
+    parameters={
+        "type": "object",
+        "properties": {
+            "message_id": {
+                "type": "string",
+                "description": "The Gmail message ID containing the attachment",
+            },
+            "attachment_id": {
+                "type": "string",
+                "description": "The attachment ID to download",
+            },
+            "save_directory": {
+                "type": "string",
+                "description": "Directory to save the attachment to",
+                "default": "~/Downloads",
+            },
+        },
+        "required": ["message_id", "attachment_id"],
+    },
+    execute=_download_attachment,
+))
 
 register(ToolDef(
     name="send_email",

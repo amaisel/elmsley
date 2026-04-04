@@ -6,6 +6,7 @@ EXPECTED_TOOLS = {
     "web_search", "browse_webpage",
     "send_email", "read_emails", "read_email",
     "reply_email", "forward_email", "create_draft",
+    "manage_email", "download_attachment",
     "list_events", "create_event",
     "add_todo", "list_todos", "complete_todo",
 }
@@ -44,6 +45,7 @@ REAL_TOOLS = {
     "web_search", "browse_webpage",
     "read_emails", "read_email", "send_email",
     "reply_email", "forward_email", "create_draft",
+    "manage_email", "download_attachment",
 }
 STUB_TOOLS = EXPECTED_TOOLS - REAL_TOOLS
 

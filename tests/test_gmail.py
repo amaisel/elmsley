@@ -1,6 +1,7 @@
 """Tests for Gmail tools."""
 
 import base64
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -308,3 +309,138 @@ class TestCreateDraft:
             )
 
         assert "draft" in result.lower()
+
+
+class TestManageEmail:
+    @pytest.mark.asyncio
+    async def test_archive(self) -> None:
+        service = _mock_gmail_service()
+        service.users().messages().modify().execute.return_value = {"id": "msg1"}
+
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _manage_email
+
+            result = await _manage_email(message_id="msg1", action="archive")
+
+        assert "archived" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_trash(self) -> None:
+        service = _mock_gmail_service()
+        service.users().messages().trash().execute.return_value = {"id": "msg1"}
+
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _manage_email
+
+            result = await _manage_email(message_id="msg1", action="trash")
+
+        assert "trashed" in result.lower()
+
+    @pytest.mark.asyncio
+    async def test_invalid_action(self) -> None:
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=_mock_gmail_service()):
+            from elmsley.tools.gmail import _manage_email
+
+            result = await _manage_email(message_id="msg1", action="explode")
+
+        assert "unknown action" in result.lower() or "invalid" in result.lower()
+
+
+class TestDownloadAttachment:
+    @pytest.mark.asyncio
+    async def test_download_allowed_type(self, tmp_path: Path) -> None:
+        service = _mock_gmail_service()
+        # Mock get() returning msg with PDF attachment metadata
+        service.users().messages().get().execute.return_value = {
+            "id": "msg1",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "parts": [
+                    {
+                        "mimeType": "text/plain",
+                        "body": {"data": base64.urlsafe_b64encode(b"body").decode()},
+                    },
+                    {
+                        "filename": "report.pdf",
+                        "mimeType": "application/pdf",
+                        "body": {"size": 1024, "attachmentId": "att-001"},
+                    },
+                ],
+            },
+        }
+        # Mock attachments().get() returning base64 data
+        file_content = b"fake pdf content"
+        encoded_data = base64.urlsafe_b64encode(file_content).decode()
+        service.users().messages().attachments().get().execute.return_value = {
+            "data": encoded_data,
+        }
+
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            result = await _download_attachment(
+                message_id="msg1",
+                attachment_id="att-001",
+                save_directory=str(tmp_path),
+            )
+
+        assert "downloaded" in result.lower()
+        assert (tmp_path / "report.pdf").exists()
+        assert (tmp_path / "report.pdf").read_bytes() == file_content
+
+    @pytest.mark.asyncio
+    async def test_download_blocked_type(self, tmp_path: Path) -> None:
+        service = _mock_gmail_service()
+        service.users().messages().get().execute.return_value = {
+            "id": "msg1",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "parts": [
+                    {
+                        "filename": "malware.exe",
+                        "mimeType": "application/x-msdownload",
+                        "body": {"size": 1024, "attachmentId": "att-bad"},
+                    },
+                ],
+            },
+        }
+
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            result = await _download_attachment(
+                message_id="msg1",
+                attachment_id="att-bad",
+                save_directory=str(tmp_path),
+            )
+
+        assert "blocked" in result.lower()
+        assert not (tmp_path / "malware.exe").exists()
+
+    @pytest.mark.asyncio
+    async def test_download_too_large(self, tmp_path: Path) -> None:
+        service = _mock_gmail_service()
+        service.users().messages().get().execute.return_value = {
+            "id": "msg1",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "parts": [
+                    {
+                        "filename": "huge.pdf",
+                        "mimeType": "application/pdf",
+                        "body": {"size": 30 * 1024 * 1024, "attachmentId": "att-big"},
+                    },
+                ],
+            },
+        }
+
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            result = await _download_attachment(
+                message_id="msg1",
+                attachment_id="att-big",
+                save_directory=str(tmp_path),
+            )
+
+        assert "too large" in result.lower() or "exceeds" in result.lower()
