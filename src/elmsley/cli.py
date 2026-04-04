@@ -6,7 +6,6 @@ from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import ensure_model_downloaded
 from elmsley.types import Message, ToolCall, ToolResult
 
-
 _DIM = "\033[2m"
 _RESET = "\033[0m"
 _in_think_block = False
@@ -43,7 +42,7 @@ async def _single_command(prompt: str, config: ElmsleyConfig | None = None) -> N
     config = config or load_config()
     await ensure_model_downloaded(config.model_id)
     print("elms> ", end="", flush=True)
-    messages = await run_agent_loop(
+    await run_agent_loop(
         prompt,
         config=config,
         confirm_callback=_confirm_prompt,

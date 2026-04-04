@@ -1,6 +1,6 @@
 import pytest
-from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
+from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
 EXPECTED_TOOLS = {
     "web_search", "browse_webpage",
@@ -95,6 +95,7 @@ async def test_web_search_returns_string(monkeypatch):
 async def test_browse_webpage_extracts_text(monkeypatch):
     """browse_webpage is real but we mock the network call in tests."""
     import httpx
+
     import elmsley.tools.browse as browse_mod
 
     html = "<html><body><p>Hello world</p><script>evil()</script></body></html>"

@@ -1,4 +1,3 @@
-from elmsley.cli import main
 
 
 def test_cli_parses_single_command(monkeypatch):

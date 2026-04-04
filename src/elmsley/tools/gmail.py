@@ -585,7 +585,7 @@ register(ToolDef(
 
 register(ToolDef(
     name="read_email",
-    description="Read a single email by message ID, returning full headers, body, and attachment info.",
+    description="Read a single email by message ID, returning full headers, body, and attachments.",
     parameters={
         "type": "object",
         "properties": {

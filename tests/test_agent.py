@@ -1,6 +1,6 @@
 import pytest
 
-from elmsley.agent import WRITE_TOOLS, _requires_confirmation, run_agent_loop
+from elmsley.agent import _requires_confirmation, run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.types import Message, Role, ToolCall
 

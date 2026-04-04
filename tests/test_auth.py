@@ -3,8 +3,6 @@
 import json
 from unittest.mock import MagicMock, patch
 
-import pytest
-
 
 class TestKeychainStorage:
     """Tests for Keychain-based credential storage."""

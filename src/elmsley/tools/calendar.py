@@ -141,7 +141,8 @@ async def _create_event(
     calendar_id: str = "primary",
 ) -> str:
     return await asyncio.to_thread(
-        _create_event_sync, title, start, end, description, location, attendees, recurrence, calendar_id
+        _create_event_sync, title, start, end, description,
+        location, attendees, recurrence, calendar_id
     )
 
 
@@ -192,7 +193,8 @@ async def _update_event(
     calendar_id: str = "primary",
 ) -> str:
     return await asyncio.to_thread(
-        _update_event_sync, event_id, title, start, end, description, location, attendees, calendar_id
+        _update_event_sync, event_id, title, start, end, description,
+        location, attendees, calendar_id
     )
 
 
