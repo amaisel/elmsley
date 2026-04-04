@@ -79,3 +79,23 @@ def test_requires_confirmation_high():
     config = ElmsleyConfig(autonomy_level="high")
     tc = ToolCall(id="a", name="send_email", arguments={})
     assert _requires_confirmation(tc, config) is False
+
+
+@pytest.mark.parametrize("tool_name", [
+    "send_email", "reply_email", "forward_email", "manage_email", "download_attachment",
+    "create_event", "update_event", "delete_event", "respond_to_event",
+])
+def test_write_tools_require_confirmation_at_medium(tool_name):
+    config = ElmsleyConfig(autonomy_level="medium")
+    tc = ToolCall(id="a", name=tool_name, arguments={})
+    assert _requires_confirmation(tc, config) is True
+
+
+@pytest.mark.parametrize("tool_name", [
+    "read_emails", "read_email", "list_events", "get_event",
+    "list_calendars", "web_search",
+])
+def test_read_tools_no_confirmation_at_medium(tool_name):
+    config = ElmsleyConfig(autonomy_level="medium")
+    tc = ToolCall(id="a", name=tool_name, arguments={})
+    assert _requires_confirmation(tc, config) is False

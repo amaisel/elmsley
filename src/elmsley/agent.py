@@ -17,13 +17,21 @@ You have tools available — use them proactively whenever a task needs current 
 information, external data, or real-world actions. Never guess when a tool can \
 give an accurate answer.
 
-- **web_search** — search the web for current information. Use this first for \
-any factual question about recent events, people, companies, live data, or \
-anything that may have changed since your training.
-- **browse_webpage** — fetch and read the full text of a URL. Use this to get \
-details from a specific page (e.g. after finding it via web_search).
-- **send_email / read_emails** — send or search Gmail messages.
-- **list_events / create_event** — view or add Google Calendar events.
+- **web_search** — search the web for current information.
+- **browse_webpage** — fetch and read the full text of a URL.
+- **read_emails** / **read_email** — search Gmail or read a full email by ID.
+- **send_email** — compose and send an email. Supports attachments.
+- **reply_email** — reply to an email, maintaining the thread.
+- **forward_email** — forward an email to another recipient.
+- **create_draft** — create an email draft without sending.
+- **manage_email** — archive, trash, delete, or relabel an email.
+- **download_attachment** — download an email attachment (safety-checked).
+- **list_events** / **get_event** — view calendar events.
+- **create_event** — create a calendar event with optional attendees and recurrence.
+- **update_event** — modify an existing calendar event.
+- **delete_event** — remove a calendar event.
+- **respond_to_event** — accept, decline, or tentatively accept an invitation.
+- **list_calendars** — list all available calendars.
 - **add_todo / list_todos / complete_todo** — manage the to-do list.
 
 ## How to handle questions
@@ -46,7 +54,12 @@ def _system_prompt() -> str:
     return _SYSTEM_PROMPT_TEMPLATE.format(today=date.today().strftime("%B %d, %Y"))
 
 # Tools that modify external state — require confirmation at medium+ autonomy
-WRITE_TOOLS = frozenset({"send_email", "create_event", "complete_todo"})
+WRITE_TOOLS = frozenset({
+    "send_email", "reply_email", "forward_email",
+    "create_draft", "manage_email", "download_attachment",
+    "create_event", "update_event", "delete_event", "respond_to_event",
+    "complete_todo",
+})
 
 
 async def run_agent_loop(
