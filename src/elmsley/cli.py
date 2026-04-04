@@ -83,7 +83,10 @@ def main() -> None:
     if args.autonomy:
         config.autonomy_level = args.autonomy
 
+    import sys
     if args.prompt:
         asyncio.run(_single_command(" ".join(args.prompt), config))
+    elif not sys.stdin.isatty():
+        asyncio.run(_single_command(sys.stdin.read().strip(), config))
     else:
         asyncio.run(_repl(config))
