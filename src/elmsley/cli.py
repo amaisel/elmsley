@@ -81,6 +81,7 @@ async def _repl(config: ElmsleyConfig | None = None) -> None:
         print("\n")
 
 
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="elms", description="Elms — AI assistant")
     parser.add_argument("prompt", nargs="*", help="Single command to run")
