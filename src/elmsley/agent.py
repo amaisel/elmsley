@@ -66,7 +66,7 @@ async def run_agent_loop(
     user_input: str,
     history: list[Message] | None = None,
     config: ElmsleyConfig | None = None,
-    confirm_callback: Callable[[ToolCall], Awaitable[bool]] | None = None,
+    confirm_callback: Callable[[ToolCall], Awaitable[tuple[bool, str | None]]] | None = None,
     max_iterations: int | None = None,
     on_token: Callable[[str], None] | None = None,
     on_tool_start: Callable[[ToolCall], None] | None = None,
@@ -98,7 +98,30 @@ async def run_agent_loop(
         for tc in response.tool_calls:
             if on_tool_start:
                 on_tool_start(tc)
-            result = await _execute_tool_call(tc, config, confirm_callback)
+
+            if _requires_confirmation(tc, config) and confirm_callback:
+                confirmed, fallback_input = await confirm_callback(tc)
+                if not confirmed:
+                    declined_result = ToolResult(
+                        tool_call_id=tc.id,
+                        content="Action declined by user.",
+                        is_error=True,
+                    )
+                    if on_tool_result:
+                        on_tool_result(tc, declined_result)
+                    messages.append(Message(
+                        role=Role.TOOL,
+                        content=declined_result.content,
+                        tool_call_id=declined_result.tool_call_id,
+                    ))
+                    if fallback_input:
+                        messages.append(Message(
+                            role=Role.USER,
+                            content=f"I declined {tc.name}. {fallback_input}",
+                        ))
+                    continue
+
+            result = await _execute_tool_call(tc, config)
             if on_tool_result:
                 on_tool_result(tc, result)
             messages.append(Message(
@@ -113,7 +136,6 @@ async def run_agent_loop(
 async def _execute_tool_call(
     tc: ToolCall,
     config: ElmsleyConfig,
-    confirm_callback: Callable[[ToolCall], Awaitable[bool]] | None,
 ) -> ToolResult:
     tool = get_tool(tc.name)
     if tool is None:
@@ -122,16 +144,6 @@ async def _execute_tool_call(
             content=f"Error: Unknown tool '{tc.name}'",
             is_error=True,
         )
-
-    if _requires_confirmation(tc, config) and confirm_callback:
-        confirmed = await confirm_callback(tc)
-        if not confirmed:
-            return ToolResult(
-                tool_call_id=tc.id,
-                content=f"Action '{tc.name}' was declined by user.",
-                is_error=True,
-            )
-
     try:
         result_text = await tool.execute(**tc.arguments)
         return ToolResult(tool_call_id=tc.id, content=result_text)

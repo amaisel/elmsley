@@ -6,8 +6,13 @@ from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import ensure_model_downloaded
 from elmsley.types import Message, ToolCall, ToolResult
 
-_DIM = "\033[2m"
+_DIM   = "\033[2m"
 _RESET = "\033[0m"
+_CYAN  = "\033[36m"
+_GREEN = "\033[32m"
+_RED   = "\033[31m"
+_BOLD  = "\033[1m"
+_RULE  = f"{_DIM}{'─' * 40}{_RESET}"
 _in_think_block = False
 
 
@@ -24,24 +29,30 @@ def _on_token(token: str) -> None:
 
 def _on_tool_start(tc: ToolCall) -> None:
     args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
-    print(f"\n→ {tc.name}({args_str})", flush=True)
+    print(f"\n{_CYAN}→ {tc.name}({args_str}){_RESET}", flush=True)
 
 
 def _on_tool_result(tc: ToolCall, result: ToolResult) -> None:
-    preview = result.content[:120] + ("..." if len(result.content) > 120 else "")
-    print(f"  ↳ {preview}", flush=True)
+    preview = result.content[:200] + ("..." if len(result.content) > 200 else "")
+    if result.is_error:
+        print(f"  {_RED}↳ [error] {preview}{_RESET}", flush=True)
+    else:
+        print(f"  {_GREEN}↳ {preview}{_RESET}", flush=True)
 
 
-async def _confirm_prompt(tc: ToolCall) -> bool:
+async def _confirm_prompt(tc: ToolCall) -> tuple[bool, str | None]:
     args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
     response = input(f"\nElms wants to call {tc.name}({args_str}). Allow? [y/N] ").strip().lower()
-    return response in ("y", "yes")
+    if response in ("y", "yes"):
+        return True, None
+    fallback = input("What would you like Elms to do instead? ").strip()
+    return False, fallback or None
 
 
 async def _single_command(prompt: str, config: ElmsleyConfig | None = None) -> None:
     config = config or load_config()
     await ensure_model_downloaded(config.model_id)
-    print("elms> ", end="", flush=True)
+    print(f"\n{_RULE}\n{_BOLD}elms>{_RESET} ", end="", flush=True)
     await run_agent_loop(
         prompt,
         config=config,
@@ -68,7 +79,7 @@ async def _repl(config: ElmsleyConfig | None = None) -> None:
             break
         if not user_input:
             continue
-        print("\nelms> ", end="", flush=True)
+        print(f"\n{_RULE}\n{_BOLD}elms>{_RESET} ", end="", flush=True)
         history = await run_agent_loop(
             user_input,
             history=history,

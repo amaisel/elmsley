@@ -1,3 +1,33 @@
+import asyncio
+
+from elmsley.cli import _confirm_prompt
+from elmsley.types import ToolCall
+
+
+def test_confirm_prompt_yes(monkeypatch):
+    monkeypatch.setattr("builtins.input", lambda _: "y")
+    tc = ToolCall(id="x", name="send_email", arguments={"to": "a@b.com"})
+    confirmed, fallback = asyncio.run(_confirm_prompt(tc))
+    assert confirmed is True
+    assert fallback is None
+
+
+def test_confirm_prompt_no_with_fallback(monkeypatch):
+    inputs = iter(["n", "draft it instead"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    tc = ToolCall(id="x", name="send_email", arguments={"to": "a@b.com"})
+    confirmed, fallback = asyncio.run(_confirm_prompt(tc))
+    assert confirmed is False
+    assert fallback == "draft it instead"
+
+
+def test_confirm_prompt_no_empty_fallback(monkeypatch):
+    inputs = iter(["n", ""])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+    tc = ToolCall(id="x", name="send_email", arguments={})
+    confirmed, fallback = asyncio.run(_confirm_prompt(tc))
+    assert confirmed is False
+    assert fallback is None
 
 
 def test_cli_parses_single_command(monkeypatch):
