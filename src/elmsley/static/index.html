@@ -814,40 +814,6 @@
     scrollToBottom(true);
   }
 
-  // ─── SSE stream reader ───────────────────────────────────────────────────
-  async function readStream(response) {
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop(); // last (potentially incomplete) line
-
-      for (const line of lines) {
-        if (line.startsWith('data:')) {
-          const raw = line.slice(5).trimStart();
-          // The server sends: "event: TYPE\ndata: PAYLOAD\n\n"
-          // but we may receive them merged. We handle via event: prefix below.
-          // Actually: SSE format => we need to track event type too.
-          // This loop handles data: lines; event type is tracked separately.
-        }
-        // We accumulate the SSE frame in the outer buffer loop below.
-      }
-
-      // Re-parse using proper SSE frame splitting
-      // Reset: process buffer as SSE frames
-      break; // exit this approach, use the proper one below
-    }
-
-    // Restart with proper SSE frame reading
-    // (the above was a sketch — use the proper implementation)
-  }
-
   // Proper SSE reader
   async function readSSE(response) {
     const reader = response.body.getReader();

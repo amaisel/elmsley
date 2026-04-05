@@ -82,15 +82,16 @@ async def _repl(config: ElmsleyConfig | None = None) -> None:
 
 
 
-def _run_server(host: str, port: int) -> None:
+def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
     try:
         import uvicorn
     except ImportError:
         print("Web dependencies not installed. Run: uv pip install -e '.[web]'")
         raise SystemExit(1)
 
-    from elmsley.server import app
+    from elmsley.server import app, configure
 
+    configure(config)
     print(f"Elms web UI at http://{host}:{port}")
     if host == "0.0.0.0":
         import socket
@@ -123,7 +124,7 @@ def main() -> None:
         config.autonomy_level = args.autonomy
 
     if args.subcommand == "serve":
-        _run_server(args.host, args.port)
+        _run_server(args.host, args.port, config)
         return
 
     import sys
