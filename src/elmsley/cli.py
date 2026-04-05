@@ -32,10 +32,13 @@ def _on_tool_result(tc: ToolCall, result: ToolResult) -> None:
     print(f"  ↳ {preview}", flush=True)
 
 
-async def _confirm_prompt(tc: ToolCall) -> bool:
+async def _confirm_prompt(tc: ToolCall) -> tuple[bool, str | None]:
     args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
     response = input(f"\nElms wants to call {tc.name}({args_str}). Allow? [y/N] ").strip().lower()
-    return response in ("y", "yes")
+    if response in ("y", "yes"):
+        return True, None
+    fallback = input("What would you like Elms to do instead? ").strip()
+    return False, fallback or None
 
 
 async def _single_command(prompt: str, config: ElmsleyConfig | None = None) -> None:
