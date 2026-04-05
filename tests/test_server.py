@@ -1,10 +1,9 @@
-import json
-import pytest
 from unittest.mock import patch
-from fastapi.testclient import TestClient
 
+import pytest
 from elmsley.server import app
 from elmsley.types import Message, Role
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture()
@@ -83,7 +82,9 @@ def test_session_history_persisted(client):
         events = _parse_sse(lines)
         session_id = next(e["data"] for e in events if e["event"] == "session")
 
-        with client.stream("POST", "/chat", json={"message": "second", "session_id": session_id}) as r:
+        with client.stream(
+            "POST", "/chat", json={"message": "second", "session_id": session_id}
+        ) as r:
             list(r.iter_lines())
 
     assert len(calls) == 2

@@ -104,7 +104,11 @@ def main() -> None:
     subparsers = parser.add_subparsers(dest="subcommand")
 
     serve_parser = subparsers.add_parser("serve", help="Start the web UI server")
-    serve_parser.add_argument("--host", default="127.0.0.1", help="Bind host (use 0.0.0.0 for LAN access from iOS)")
+    serve_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host (use 0.0.0.0 for LAN access from iOS)",
+    )
     serve_parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
 
     parser.add_argument("prompt", nargs="*", help="Single command to run")
