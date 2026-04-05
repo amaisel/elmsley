@@ -1,1 +1,1015 @@
-<!DOCTYPE html><html><body>Elms</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0e0e0e" />
+  <link rel="manifest" href="/manifest.json" />
+  <title>Elms</title>
+  <style>
+    /* ─── Reset & Base ─── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0e0e0e;
+      --bg-raised:   #161616;
+      --bg-bubble-elms: #1a1a1a;
+      --bg-bubble-user: #2a2218;
+      --border:      #2a2a2a;
+      --border-dim:  #1e1e1e;
+      --amber:       #d4882a;
+      --amber-dim:   #7a4e18;
+      --amber-faint: #2a1f0e;
+      --text:        #e8e0d0;
+      --text-dim:    #6a6258;
+      --text-muted:  #3a3530;
+      --mono:        "Berkeley Mono", "Fira Code", "Cascadia Code", "JetBrains Mono", "Menlo", "Consolas", monospace;
+      --sans:        "Berkeley Mono", "Fira Code", "Cascadia Code", monospace;
+      --radius:      2px;
+      --col-w:       720px;
+      --input-h:     var(--input-actual-h, 72px);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* ─── Scanline overlay ─── */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.06) 2px,
+        rgba(0,0,0,0.06) 4px
+      );
+      pointer-events: none;
+      z-index: 1000;
+    }
+
+    /* ─── Layout ─── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      height: 100vh; /* fallback */
+    }
+
+    /* ─── Header ─── */
+    #header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border-dim);
+      background: var(--bg);
+    }
+
+    #header-wordmark {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    #header-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    #header-tag {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+    }
+
+    #header-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+    }
+
+    #status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background 0.3s;
+    }
+    #status-dot.active {
+      background: var(--amber);
+      box-shadow: 0 0 6px var(--amber-dim);
+      animation: pulse-dot 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ─── Messages ─── */
+    #messages-wrap {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #messages-wrap::-webkit-scrollbar { width: 4px; }
+    #messages-wrap::-webkit-scrollbar-track { background: transparent; }
+    #messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    #messages {
+      max-width: var(--col-w);
+      margin: 0 auto;
+      padding: 20px 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* ─── Message bubble ─── */
+    .msg {
+      display: flex;
+      flex-direction: column;
+      max-width: 88%;
+      animation: msg-in 0.18s ease-out both;
+    }
+
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .msg.elms {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .msg-label {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+      padding: 0 3px;
+    }
+
+    .msg.user .msg-label { color: var(--amber-dim); }
+
+    .bubble {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      line-height: 1.65;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .msg.user .bubble {
+      background: var(--bg-bubble-user);
+      border: 1px solid var(--amber-dim);
+      color: var(--text);
+    }
+
+    .msg.elms .bubble {
+      background: var(--bg-bubble-elms);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--mono);
+    }
+
+    /* ─── Think blocks ─── */
+    .think-block {
+      margin: 6px 0;
+      border-left: 2px solid var(--text-muted);
+    }
+
+    .think-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 2px 8px;
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 0.06em;
+      user-select: none;
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      width: 100%;
+      text-align: left;
+    }
+
+    .think-toggle:hover { color: var(--text); }
+
+    .think-toggle-arrow {
+      display: inline-block;
+      transition: transform 0.15s;
+      font-size: 8px;
+    }
+    .think-toggle.open .think-toggle-arrow { transform: rotate(90deg); }
+
+    .think-content {
+      display: none;
+      padding: 6px 8px;
+      color: var(--text-dim);
+      font-size: 12px;
+      opacity: 0.7;
+      white-space: pre-wrap;
+    }
+    .think-content.open { display: block; }
+
+    /* ─── Tool call rows ─── */
+    .tool-block {
+      margin: 6px 0;
+      border-left: 2px solid var(--border);
+      font-size: 11px;
+    }
+
+    .tool-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      padding: 2px 8px;
+      color: var(--text-dim);
+      user-select: none;
+      background: none;
+      border: none;
+      font-family: var(--mono);
+      width: 100%;
+      text-align: left;
+    }
+
+    .tool-toggle:hover { color: var(--text); }
+
+    .tool-arrow {
+      font-size: 8px;
+      display: inline-block;
+      transition: transform 0.15s;
+    }
+    .tool-toggle.open .tool-arrow { transform: rotate(90deg); }
+
+    .tool-name-text {
+      color: var(--amber-dim);
+    }
+
+    .tool-args-preview {
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 40ch;
+    }
+
+    .tool-detail {
+      display: none;
+      padding: 4px 8px 6px;
+      color: var(--text-muted);
+    }
+    .tool-detail.open { display: block; }
+
+    .tool-detail-args {
+      white-space: pre-wrap;
+      color: var(--text-dim);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .tool-result-row {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .tool-result-row .res-arrow { color: var(--text-muted); }
+    .tool-result-preview { color: var(--text-dim); }
+
+    /* ─── Streaming cursor ─── */
+    .stream-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      background: var(--amber);
+      vertical-align: text-bottom;
+      margin-left: 1px;
+      animation: blink 0.8s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* ─── Error ─── */
+    .msg-error {
+      align-self: center;
+      background: #1e1010;
+      border: 1px solid #4a1818;
+      border-radius: var(--radius);
+      padding: 8px 14px;
+      font-size: 11px;
+      color: #c05050;
+      max-width: 88%;
+      text-align: center;
+    }
+
+    /* ─── Empty state ─── */
+    #empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    #empty-glyph {
+      font-size: 28px;
+      opacity: 0.3;
+    }
+
+    #empty-hint {
+      opacity: 0.5;
+      text-align: center;
+    }
+
+    /* ─── Input bar ─── */
+    #input-bar {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border-dim);
+      background: var(--bg);
+      padding: 12px 20px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+
+    #input-inner {
+      max-width: var(--col-w);
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+
+    #textarea-wrap {
+      flex: 1;
+      position: relative;
+    }
+
+    #input {
+      width: 100%;
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 9px 12px;
+      resize: none;
+      outline: none;
+      min-height: 40px;
+      max-height: 180px;
+      overflow-y: auto;
+      transition: border-color 0.15s;
+      display: block;
+      -webkit-appearance: none;
+    }
+
+    #input::placeholder { color: var(--text-muted); }
+    #input:focus { border-color: var(--amber-dim); }
+
+    #send-btn {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      background: var(--amber-faint);
+      border: 1px solid var(--amber-dim);
+      border-radius: var(--radius);
+      color: var(--amber);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, border-color 0.15s;
+      font-family: var(--mono);
+    }
+
+    #send-btn:hover {
+      background: #3a2a10;
+      border-color: var(--amber);
+    }
+
+    #send-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* send icon */
+    .send-icon {
+      width: 14px;
+      height: 14px;
+      position: relative;
+    }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 600px) {
+      #messages { padding: 14px 12px 8px; }
+      #input-bar { padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+      .msg { max-width: 96%; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header id="header">
+    <div id="header-wordmark">
+      <span id="header-name">Elms</span>
+      <span id="header-tag">local · private</span>
+    </div>
+    <div id="header-status">
+      <span id="status-dot"></span>
+      <span id="status-label">idle</span>
+    </div>
+  </header>
+
+  <div id="messages-wrap">
+    <div id="messages">
+      <div id="empty-state">
+        <div id="empty-glyph">◈</div>
+        <div id="empty-hint">say something</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-bar">
+    <div id="input-inner">
+      <div id="textarea-wrap">
+        <textarea
+          id="input"
+          placeholder="message elms..."
+          rows="1"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          spellcheck="false"
+        ></textarea>
+      </div>
+      <button id="send-btn" title="Send (Enter)">
+        <svg class="send-icon" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 12V2M7 2L3 6M7 2L11 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ─── State ───────────────────────────────────────────────────────────────
+  const SESSION_KEY = 'elms_session_id';
+  let sessionId = localStorage.getItem(SESSION_KEY) || '';
+  let isStreaming = false;
+
+  // Current Elms turn state (reset each turn)
+  let currentElmsBubble = null;   // the .bubble element
+  let currentElmsMsg    = null;   // the .msg.elms element
+  let rawBuffer         = '';     // accumulated raw text (may contain <think>)
+  let streamCursor      = null;   // the blinking cursor span
+
+  // Think-block streaming state
+  let inThink = false;
+  let currentThinkBlock = null;   // { blockEl, contentEl }
+  let currentToolBlock  = null;   // { blockEl, nameEl, argsEl, resultEl, detailEl }
+
+  // ─── DOM refs ────────────────────────────────────────────────────────────
+  const messagesEl   = document.getElementById('messages');
+  const messagesWrap = document.getElementById('messages-wrap');
+  const inputEl      = document.getElementById('input');
+  const sendBtn      = document.getElementById('send-btn');
+  const statusDot    = document.getElementById('status-dot');
+  const statusLabel  = document.getElementById('status-label');
+  const emptyState   = document.getElementById('empty-state');
+
+  // ─── Utilities ───────────────────────────────────────────────────────────
+  function escapeHtml(s) {
+    return s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function setStatus(state) {
+    // state: 'idle' | 'thinking'
+    statusDot.className = state === 'thinking' ? 'active' : '';
+    statusLabel.textContent = state;
+  }
+
+  function scrollToBottom(force) {
+    const el = messagesWrap;
+    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (force || atBottom) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  function hideEmpty() {
+    if (emptyState) emptyState.style.display = 'none';
+  }
+
+  // ─── Auto-grow textarea ──────────────────────────────────────────────────
+  function autoGrow() {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + 'px';
+  }
+
+  inputEl.addEventListener('input', autoGrow);
+
+  // ─── Create a user bubble ─────────────────────────────────────────────────
+  function appendUserMsg(text) {
+    hideEmpty();
+    const msg = document.createElement('div');
+    msg.className = 'msg user';
+    msg.innerHTML = `
+      <div class="msg-label">you</div>
+      <div class="bubble">${escapeHtml(text)}</div>
+    `;
+    messagesEl.appendChild(msg);
+    scrollToBottom(true);
+  }
+
+  // ─── Create a new Elms message (empty, ready for streaming) ──────────────
+  function createElmsTurn() {
+    hideEmpty();
+    const msg = document.createElement('div');
+    msg.className = 'msg elms';
+
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = 'elms';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+
+    // streaming cursor starts in the bubble
+    streamCursor = document.createElement('span');
+    streamCursor.className = 'stream-cursor';
+    bubble.appendChild(streamCursor);
+
+    msg.appendChild(label);
+    msg.appendChild(bubble);
+    messagesEl.appendChild(msg);
+
+    currentElmsMsg    = msg;
+    currentElmsBubble = bubble;
+    rawBuffer         = '';
+    inThink           = false;
+    currentThinkBlock = null;
+    currentToolBlock  = null;
+
+    scrollToBottom(true);
+  }
+
+  // ─── Append a text node before the cursor ────────────────────────────────
+  function appendTextToCurrent(text) {
+    if (!currentElmsBubble) return;
+    // insert a text node before the cursor
+    const tn = document.createTextNode(text);
+    currentElmsBubble.insertBefore(tn, streamCursor);
+    scrollToBottom(false);
+  }
+
+  // ─── Append text to the active think block ───────────────────────────────
+  function appendTextToThink(text) {
+    if (!currentThinkBlock) return;
+    const tn = document.createTextNode(text);
+    currentThinkBlock.contentEl.insertBefore(tn, currentThinkBlock.cursor || null);
+    scrollToBottom(false);
+  }
+
+  // ─── Create a think block inside the current bubble ──────────────────────
+  function openThinkBlock() {
+    if (!currentElmsBubble) return;
+    const block = document.createElement('div');
+    block.className = 'think-block';
+
+    const toggle = document.createElement('button');
+    toggle.className = 'think-toggle';
+    toggle.innerHTML = `<span class="think-toggle-arrow">▶</span><span>thinking</span>`;
+
+    const content = document.createElement('div');
+    content.className = 'think-content';
+
+    toggle.addEventListener('click', () => {
+      const open = !content.classList.contains('open');
+      content.classList.toggle('open', open);
+      toggle.classList.toggle('open', open);
+    });
+
+    block.appendChild(toggle);
+    block.appendChild(content);
+    currentElmsBubble.insertBefore(block, streamCursor);
+
+    currentThinkBlock = { blockEl: block, contentEl: content };
+    inThink = true;
+  }
+
+  // ─── Close the active think block ────────────────────────────────────────
+  function closeThinkBlock() {
+    currentThinkBlock = null;
+    inThink = false;
+  }
+
+  // ─── Process incoming token text (handles <think> tags) ──────────────────
+  function processToken(chunk) {
+    // We process character-by-character only when we might be in a tag boundary.
+    // For performance: accumulate rawBuffer and scan for <think> / </think>.
+    rawBuffer += chunk;
+
+    while (rawBuffer.length > 0) {
+      if (inThink) {
+        // Look for </think>
+        const closeTag = rawBuffer.indexOf('</think>');
+        if (closeTag === -1) {
+          // Check if rawBuffer ends with a partial closing tag
+          const partial = partialSuffix(rawBuffer, '</think>');
+          if (partial > 0) {
+            // flush safe prefix, hold back potential-tag tail
+            const safe = rawBuffer.slice(0, rawBuffer.length - partial);
+            if (safe) appendTextToThink(safe);
+            rawBuffer = rawBuffer.slice(rawBuffer.length - partial);
+            break;
+          } else {
+            appendTextToThink(rawBuffer);
+            rawBuffer = '';
+          }
+        } else {
+          // flush text before close tag
+          if (closeTag > 0) appendTextToThink(rawBuffer.slice(0, closeTag));
+          rawBuffer = rawBuffer.slice(closeTag + '</think>'.length);
+          closeThinkBlock();
+        }
+      } else {
+        // Look for <think>
+        const openTag = rawBuffer.indexOf('<think>');
+        if (openTag === -1) {
+          // Check if rawBuffer ends with a partial opening tag
+          const partial = partialSuffix(rawBuffer, '<think>');
+          if (partial > 0) {
+            const safe = rawBuffer.slice(0, rawBuffer.length - partial);
+            if (safe) appendTextToCurrent(safe);
+            rawBuffer = rawBuffer.slice(rawBuffer.length - partial);
+            break;
+          } else {
+            appendTextToCurrent(rawBuffer);
+            rawBuffer = '';
+          }
+        } else {
+          // flush text before think tag
+          if (openTag > 0) appendTextToCurrent(rawBuffer.slice(0, openTag));
+          rawBuffer = rawBuffer.slice(openTag + '<think>'.length);
+          openThinkBlock();
+        }
+      }
+    }
+  }
+
+  // Returns how many tail chars of str could be the start of needle
+  function partialSuffix(str, needle) {
+    for (let len = Math.min(needle.length - 1, str.length); len > 0; len--) {
+      if (needle.startsWith(str.slice(str.length - len))) return len;
+    }
+    return 0;
+  }
+
+  // ─── Tool events ─────────────────────────────────────────────────────────
+  function handleToolStart(data) {
+    // data: {name, args}
+    if (!currentElmsBubble) return;
+
+    const block = document.createElement('div');
+    block.className = 'tool-block';
+
+    let argsStr = '';
+    try {
+      if (typeof data.args === 'object') {
+        const entries = Object.entries(data.args);
+        if (entries.length === 0) {
+          argsStr = '';
+        } else if (entries.length === 1) {
+          argsStr = String(entries[0][1]);
+        } else {
+          argsStr = entries.map(([k,v]) => `${k}=${JSON.stringify(v)}`).join(', ');
+        }
+      } else {
+        argsStr = String(data.args);
+      }
+    } catch(e) { argsStr = ''; }
+
+    const argsPreview = argsStr.length > 40 ? argsStr.slice(0, 40) + '…' : argsStr;
+
+    const toggle = document.createElement('button');
+    toggle.className = 'tool-toggle';
+    toggle.innerHTML = `
+      <span class="tool-arrow">▶</span>
+      <span>→&nbsp;<span class="tool-name-text">${escapeHtml(data.name)}</span><span class="tool-args-preview">(${escapeHtml(argsPreview)})</span></span>
+    `;
+
+    const detail = document.createElement('div');
+    detail.className = 'tool-detail';
+
+    const detailArgs = document.createElement('div');
+    detailArgs.className = 'tool-detail-args';
+    detailArgs.textContent = argsStr ? `${data.name}(${argsStr})` : `${data.name}()`;
+    detail.appendChild(detailArgs);
+
+    const resultRow = document.createElement('div');
+    resultRow.className = 'tool-result-row';
+    resultRow.innerHTML = `<span class="res-arrow">↳</span> <span class="tool-result-preview">…</span>`;
+    detail.appendChild(resultRow);
+
+    toggle.addEventListener('click', () => {
+      const open = !detail.classList.contains('open');
+      detail.classList.toggle('open', open);
+      toggle.classList.toggle('open', open);
+    });
+
+    block.appendChild(toggle);
+    block.appendChild(detail);
+    currentElmsBubble.insertBefore(block, streamCursor);
+
+    currentToolBlock = {
+      blockEl:   block,
+      detailEl:  detail,
+      resultEl:  resultRow.querySelector('.tool-result-preview'),
+    };
+
+    scrollToBottom(false);
+  }
+
+  function handleToolResult(data) {
+    // data: {name, preview}
+    if (!currentToolBlock) return;
+    const preview = data.preview || '';
+    currentToolBlock.resultEl.textContent = preview.length > 120
+      ? preview.slice(0, 120) + '…'
+      : preview;
+    currentToolBlock = null;
+    scrollToBottom(false);
+  }
+
+  // ─── Finalize Elms turn ──────────────────────────────────────────────────
+  function finalizeElmsTurn() {
+    if (streamCursor && streamCursor.parentNode) {
+      streamCursor.parentNode.removeChild(streamCursor);
+    }
+    streamCursor      = null;
+    currentElmsBubble = null;
+    currentElmsMsg    = null;
+    currentThinkBlock = null;
+    currentToolBlock  = null;
+    rawBuffer         = '';
+    inThink           = false;
+  }
+
+  // ─── Error bubble ────────────────────────────────────────────────────────
+  function appendErrorMsg(text) {
+    finalizeElmsTurn(); // clean up any partial bubble
+    const div = document.createElement('div');
+    div.className = 'msg-error';
+    div.textContent = '⚠ ' + text;
+    messagesEl.appendChild(div);
+    scrollToBottom(true);
+  }
+
+  // ─── SSE stream reader ───────────────────────────────────────────────────
+  async function readStream(response) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop(); // last (potentially incomplete) line
+
+      for (const line of lines) {
+        if (line.startsWith('data:')) {
+          const raw = line.slice(5).trimStart();
+          // The server sends: "event: TYPE\ndata: PAYLOAD\n\n"
+          // but we may receive them merged. We handle via event: prefix below.
+          // Actually: SSE format => we need to track event type too.
+          // This loop handles data: lines; event type is tracked separately.
+        }
+        // We accumulate the SSE frame in the outer buffer loop below.
+      }
+
+      // Re-parse using proper SSE frame splitting
+      // Reset: process buffer as SSE frames
+      break; // exit this approach, use the proper one below
+    }
+
+    // Restart with proper SSE frame reading
+    // (the above was a sketch — use the proper implementation)
+  }
+
+  // Proper SSE reader
+  async function readSSE(response) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    function processFrames() {
+      // SSE frames are separated by blank lines (\n\n or \r\n\r\n)
+      while (true) {
+        const frameEnd = buf.indexOf('\n\n');
+        if (frameEnd === -1) break;
+        const frame = buf.slice(0, frameEnd);
+        buf = buf.slice(frameEnd + 2);
+
+        if (!frame.trim()) continue;
+
+        let eventType = 'message';
+        let dataLines = [];
+
+        for (const line of frame.split('\n')) {
+          if (line.startsWith('event:')) {
+            eventType = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            dataLines.push(line.slice(5).trimStart());
+          }
+        }
+
+        const payload = dataLines.join('\n');
+        handleEvent(eventType, payload);
+      }
+    }
+
+    while (true) {
+      let res;
+      try {
+        res = await reader.read();
+      } catch (e) {
+        appendErrorMsg('stream read error: ' + e.message);
+        break;
+      }
+      if (res.done) break;
+      buf += decoder.decode(res.value, { stream: true });
+      processFrames();
+    }
+    // process any remaining
+    buf += '\n\n';
+    processFrames();
+  }
+
+  function handleEvent(type, payload) {
+    switch (type) {
+      case 'session': {
+        const sid = payload.trim();
+        if (sid) {
+          sessionId = sid;
+          localStorage.setItem(SESSION_KEY, sid);
+        }
+        break;
+      }
+      case 'token': {
+        processToken(payload);
+        break;
+      }
+      case 'tool_start': {
+        try {
+          const data = JSON.parse(payload);
+          handleToolStart(data);
+        } catch (e) { /* ignore malformed */ }
+        break;
+      }
+      case 'tool_result': {
+        try {
+          const data = JSON.parse(payload);
+          handleToolResult(data);
+        } catch (e) { /* ignore malformed */ }
+        break;
+      }
+      case 'done': {
+        finalizeElmsTurn();
+        setStatus('idle');
+        isStreaming = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+        break;
+      }
+      case 'error': {
+        appendErrorMsg(payload.trim() || 'unknown error');
+        setStatus('idle');
+        isStreaming = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  // ─── Send ────────────────────────────────────────────────────────────────
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || isStreaming) return;
+
+    isStreaming = true;
+    sendBtn.disabled = true;
+    setStatus('thinking');
+
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+
+    appendUserMsg(text);
+    createElmsTurn();
+
+    let response;
+    try {
+      response = await fetch('/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, session_id: sessionId }),
+      });
+    } catch (e) {
+      appendErrorMsg('connection error: ' + e.message);
+      setStatus('idle');
+      isStreaming = false;
+      sendBtn.disabled = false;
+      return;
+    }
+
+    if (!response.ok) {
+      let errText = 'server error ' + response.status;
+      try { errText = await response.text(); } catch (_) {}
+      appendErrorMsg(errText);
+      setStatus('idle');
+      isStreaming = false;
+      sendBtn.disabled = false;
+      return;
+    }
+
+    await readSSE(response);
+
+    // If server ended without sending 'done'
+    if (isStreaming) {
+      finalizeElmsTurn();
+      setStatus('idle');
+      isStreaming = false;
+      sendBtn.disabled = false;
+    }
+  }
+
+  // ─── Events ──────────────────────────────────────────────────────────────
+  sendBtn.addEventListener('click', sendMessage);
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // ─── Init ────────────────────────────────────────────────────────────────
+  inputEl.focus();
+})();
+</script>
+</body>
+</html>
