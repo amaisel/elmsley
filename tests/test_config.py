@@ -43,3 +43,11 @@ def test_save_default_config_does_not_overwrite(tmp_config):
     config_file.write_text('model_id = "custom"\n')
     save_default_config()
     assert 'model_id = "custom"' in config_file.read_text()
+
+
+class TestVisionModelConfig:
+    def test_default_vision_model_id(self) -> None:
+        from elmsley.config import ElmsleyConfig
+
+        config = ElmsleyConfig()
+        assert config.vision_model_id == "mlx-community/moondream2"

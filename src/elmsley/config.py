@@ -19,6 +19,7 @@ class ElmsleyConfig:
     max_tokens: int = 8192
     attachment_max_size_mb: int = 25
     credentials_path: str = "~/.config/elmsley/credentials.json"
+    vision_model_id: str = "mlx-community/moondream2"
 
 
 def load_config() -> ElmsleyConfig:
