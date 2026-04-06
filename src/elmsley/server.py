@@ -13,11 +13,21 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from elmsley.agent import run_agent_loop
-from elmsley.config import load_config
+from elmsley.config import ElmsleyConfig, load_config
 from elmsley.types import Message, ToolCall, ToolResult
 
 app = FastAPI(title="Elms")
 
+_config: ElmsleyConfig | None = None
+
+
+def configure(config: ElmsleyConfig) -> None:
+    global _config
+    _config = config
+
+
+# NOTE: In-memory session store — single-worker only.
+# Multi-worker deployments (uvicorn --workers N) would need a shared store.
 _sessions: dict[str, tuple[list[Message], float]] = {}
 _SESSION_TTL = 3600.0  # 1 hour
 
@@ -63,9 +73,13 @@ async def manifest() -> JSONResponse:
     })
 
 
+async def _auto_confirm(tc: ToolCall) -> bool:  # noqa: ARG001
+    return True
+
+
 @app.post("/chat")
 async def chat(req: ChatRequest) -> EventSourceResponse:
-    config = load_config()
+    config = _config if _config is not None else load_config()
     actual_session_id, history = _get_session(req.session_id)
     queue: asyncio.Queue[dict | None] = asyncio.Queue()
 
@@ -87,6 +101,7 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
                 req.message,
                 history=history,
                 config=config,
+                confirm_callback=_auto_confirm,
                 on_token=on_token,
                 on_tool_start=on_tool_start,
                 on_tool_result=on_tool_result,

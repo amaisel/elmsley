@@ -93,18 +93,50 @@ async def _repl(config: ElmsleyConfig | None = None) -> None:
 
 
 
+def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
+    try:
+        import uvicorn
+    except ImportError:
+        print("Web dependencies not installed. Run: uv pip install -e '.[web]'")
+        raise SystemExit(1)
+
+    from elmsley.server import app, configure
+
+    configure(config)
+    print(f"Elms web UI at http://{host}:{port}")
+    if host == "0.0.0.0":
+        import socket
+        local_ip = socket.gethostbyname(socket.gethostname())
+        print(f"  On your network (iOS): http://{local_ip}:{port}")
+    uvicorn.run(app, host=host, port=port)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="elms", description="Elms — AI assistant")
+    subparsers = parser.add_subparsers(dest="subcommand")
+
+    serve_parser = subparsers.add_parser("serve", help="Start the web UI server")
+    serve_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host (use 0.0.0.0 for LAN access from iOS)",
+    )
+    serve_parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
+
     parser.add_argument("prompt", nargs="*", help="Single command to run")
     parser.add_argument("--model", type=str, help="Override model ID")
     parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
     args = parser.parse_args()
 
     config = load_config()
-    if args.model:
+    if getattr(args, "model", None):
         config.model_id = args.model
-    if args.autonomy:
+    if getattr(args, "autonomy", None):
         config.autonomy_level = args.autonomy
+
+    if args.subcommand == "serve":
+        _run_server(args.host, args.port, config)
+        return
 
     import sys
     if args.prompt:

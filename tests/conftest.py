@@ -1,6 +1,5 @@
 
 import pytest
-
 from elmsley.config import ElmsleyConfig
 from elmsley.types import Message, Role
 
