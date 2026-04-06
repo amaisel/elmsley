@@ -1,0 +1,49 @@
+"""Tests for file reading tools."""
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+
+class TestReadDocx:
+    @pytest.mark.asyncio
+    async def test_read_docx_extracts_paragraphs(self) -> None:
+        mock_para_1 = MagicMock()
+        mock_para_1.text = "First paragraph"
+        mock_para_2 = MagicMock()
+        mock_para_2.text = "Second paragraph"
+
+        mock_doc = MagicMock()
+        mock_doc.paragraphs = [mock_para_1, mock_para_2]
+        mock_doc.tables = []
+
+        with patch("elmsley.tools.files.docx.Document", return_value=mock_doc):
+            from elmsley.tools.files import _read_docx
+
+            result = await _read_docx("/fake/doc.docx")
+
+        assert "First paragraph" in result
+        assert "Second paragraph" in result
+
+    @pytest.mark.asyncio
+    async def test_read_docx_includes_table_cells(self) -> None:
+        mock_doc = MagicMock()
+        mock_doc.paragraphs = []
+
+        mock_cell_1 = MagicMock()
+        mock_cell_1.text = "Cell A"
+        mock_cell_2 = MagicMock()
+        mock_cell_2.text = "Cell B"
+        mock_row = MagicMock()
+        mock_row.cells = [mock_cell_1, mock_cell_2]
+        mock_table = MagicMock()
+        mock_table.rows = [mock_row]
+        mock_doc.tables = [mock_table]
+
+        with patch("elmsley.tools.files.docx.Document", return_value=mock_doc):
+            from elmsley.tools.files import _read_docx
+
+            result = await _read_docx("/fake/doc.docx")
+
+        assert "Cell A" in result
+        assert "Cell B" in result
