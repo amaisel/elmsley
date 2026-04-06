@@ -5,6 +5,38 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 
+class TestOcrImage:
+    @pytest.mark.asyncio
+    async def test_ocr_returns_extracted_text(self) -> None:
+        from PIL import Image
+
+        img = Image.new("RGB", (100, 100), color="white")
+
+        mock_model = MagicMock()
+        mock_processor = MagicMock()
+
+        with patch("elmsley.mlx_vision._load_vision_model", return_value=(mock_model, mock_processor)):
+            with patch("elmsley.mlx_vision._run_inference", return_value="Hello world"):
+                from elmsley.mlx_vision import ocr_image
+
+                result = await ocr_image(img)
+
+        assert result == "Hello world"
+
+    @pytest.mark.asyncio
+    async def test_ocr_returns_none_on_load_failure(self) -> None:
+        from PIL import Image
+
+        img = Image.new("RGB", (100, 100), color="white")
+
+        with patch("elmsley.mlx_vision._load_vision_model", side_effect=Exception("model not found")):
+            from elmsley.mlx_vision import ocr_image
+
+            result = await ocr_image(img)
+
+        assert result is None
+
+
 class TestReadDocx:
     @pytest.mark.asyncio
     async def test_read_docx_extracts_paragraphs(self) -> None:
