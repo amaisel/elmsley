@@ -9,7 +9,7 @@ Give anyone a personal AI assistant they can start (and stop) using instantly â€
 ## Architecture
 
 **Backend:** Python (`src/elmsley/` layout)  
-**Frontend:** TBD â€” Swift (native macOS/iOS) planned long-term; CLI-first for now  
+**Frontend:** Web chat UI (`src/elmsley/static/index.html`) served by the FastAPI server; Swift (native macOS/iOS) planned long-term  
 **Agent framework:** Lightweight custom agent loop with tool calling (no LangChain/LangGraph)  
 **Local inference:** MLX (`mlx-lm`) on Apple Silicon; default model `mlx-community/Qwen3-8B-4bit`; cloud API fallback with explicit user opt-in  
 **Dependency management:** `uv`
@@ -31,6 +31,15 @@ Give anyone a personal AI assistant they can start (and stop) using instantly â€
 | v3 | Phone calls |
 | future | Native macOS/iOS app distribution |
 
+### Interface layers
+
+| Layer | Status |
+|-------|--------|
+| CLI (`elms`) | Complete |
+| Web chat UI (`http://localhost:8000`) | Complete â€” dark-mode chat with streaming tokens and inline tool pills |
+| macOS menu bar | Planned |
+| Native macOS/iOS app | Long-term |
+
 ## Dev Conventions
 
 - Python for all backend, agent, and orchestration code
@@ -40,6 +49,7 @@ Give anyone a personal AI assistant they can start (and stop) using instantly â€
 - Async-first where IO is involved
 - No LangChain/LangGraph â€” keep the agent loop thin and explicit
 - MLX (`mlx-lm`) for local inference; expose via OpenAI-compatible local server when needed
+- Web UI lives in a single `static/index.html` â€” no build step, no JS framework; vanilla JS + SSE via `fetch()`
 
 ## What Not To Do
 
