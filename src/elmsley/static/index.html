@@ -1,1 +1,586 @@
-<!DOCTYPE html><html><body>Elms</body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Elms</title>
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #151515;
+      --surface:    #1e1e1e;
+      --hi:         #272727;
+      --border:     #2e2e2e;
+      --border-hi:  #3d3d3d;
+      --text:       #dedad5;
+      --muted:      #63605b;
+      --accent:     #79b8f7;
+      --user-bg:    #18334d;
+      --user-text:  #b5d1ee;
+      --green:      #4db36a;
+      --red:        #e06c75;
+      --mono: "SF Mono", "Fira Code", ui-monospace, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    }
+
+    html, body { height: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.65;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Header ────────────────────────────────── */
+
+    #header {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    #dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+      transition: background 0.4s;
+    }
+    #dot.on  { background: var(--green); }
+    #dot.err { background: var(--red); }
+
+    .wordmark {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Thread ────────────────────────────────── */
+
+    #thread {
+      flex: 1;
+      overflow-y: auto;
+      padding: 28px 0 16px;
+    }
+
+    #empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 22vh;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .row {
+      display: flex;
+      padding: 4px 24px;
+      max-width: 760px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .row.user      { justify-content: flex-end;  }
+    .row.assistant { justify-content: flex-start; }
+    .row.error     { justify-content: flex-start; }
+
+    .bubble {
+      font-size: 14.5px;
+      line-height: 1.65;
+      word-break: break-word;
+    }
+
+    .row.user .bubble {
+      max-width: 68%;
+      background: var(--user-bg);
+      color: var(--user-text);
+      padding: 9px 14px;
+      border-radius: 14px;
+      border-bottom-right-radius: 4px;
+      white-space: pre-wrap;
+    }
+
+    .row.assistant .bubble {
+      max-width: 100%;
+      white-space: pre-wrap;
+    }
+
+    .row.error .bubble {
+      color: var(--red);
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+
+    /* ── Tool pills ────────────────────────────── */
+
+    .tool-wrap {
+      display: block;
+      margin: 5px 0;
+    }
+
+    .tool-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      background: var(--hi);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .tool-pill:hover           { border-color: var(--border-hi); color: var(--text); }
+    .tool-pill.done .pill-icon { color: var(--green); }
+
+    .pill-spinner {
+      width: 9px;
+      height: 9px;
+      border: 1.5px solid var(--border-hi);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pill-icon { flex-shrink: 0; font-style: normal; }
+
+    .pill-detail {
+      display: none;
+      margin-top: 6px;
+      padding: 9px 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: pre-wrap;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .pill-detail.open { display: block; }
+
+    .pill-section + .pill-section { margin-top: 8px; }
+
+    .pill-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #444;
+      margin-bottom: 3px;
+    }
+
+    /* ── Streaming cursor ──────────────────────── */
+
+    .streaming .bubble::after {
+      content: "▋";
+      animation: blink 0.9s step-end infinite;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ── Footer / input ────────────────────────── */
+
+    #footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+      padding: 10px 24px 20px;
+    }
+
+    #footer-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    #input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.5;
+      padding: 9px 13px;
+      resize: none;
+      outline: none;
+      min-height: 40px;
+      max-height: 120px;
+      overflow-y: auto;
+      transition: border-color 0.15s;
+    }
+    #input:focus       { border-color: var(--border-hi); }
+    #input::placeholder{ color: var(--muted); }
+    #input:disabled    { opacity: 0.45; cursor: not-allowed; }
+
+    #send-btn {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      border: none;
+      background: var(--accent);
+      color: #0a0a0a;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.15s;
+      line-height: 1;
+      padding: 0;
+    }
+    #send-btn:hover:not(:disabled) { opacity: 0.82; }
+    #send-btn:disabled { opacity: 0.3; cursor: default; }
+  </style>
+</head>
+<body>
+
+  <div id="header">
+    <span id="dot" title="Elms server status"></span>
+    <span class="wordmark">Elms</span>
+  </div>
+
+  <div id="thread">
+    <div id="empty-state">Ask me anything.</div>
+  </div>
+
+  <div id="footer">
+    <div id="footer-inner">
+      <textarea id="input" placeholder="Ask Elms anything…" rows="1" autofocus></textarea>
+      <button id="send-btn" aria-label="Send">↑</button>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const thread  = document.getElementById('thread');
+    const input   = document.getElementById('input');
+    const sendBtn = document.getElementById('send-btn');
+    const dot     = document.getElementById('dot');
+
+    let sessionId      = '';
+    let streaming      = false;
+    let pendingPills   = [];   // queue of pill objects awaiting tool_result
+    let currentRow     = null; // current .row.assistant element
+    let currentBubble  = null; // current .bubble element inside currentRow
+    let currentTextNode= null; // current TextNode receiving tokens
+
+    // ── Connection status ──────────────────────────────────────────────────
+
+    function setConnected(ok) {
+      dot.className = ok ? 'on' : 'err';
+    }
+
+    fetch('/manifest.json')
+      .then(() => setConnected(true))
+      .catch(() => { /* stays grey until first successful chat */ });
+
+    // ── Auto-resize textarea ───────────────────────────────────────────────
+
+    input.addEventListener('input', resizeInput);
+
+    function resizeInput() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    }
+
+    // ── Keyboard ───────────────────────────────────────────────────────────
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') input.focus();
+    });
+
+    sendBtn.addEventListener('click', send);
+
+    // ── Send ───────────────────────────────────────────────────────────────
+
+    async function send() {
+      const text = input.value.trim();
+      if (!text || streaming) return;
+
+      removeEmptyState();
+      input.value = '';
+      resizeInput();
+      setStreaming(true);
+
+      appendUserMsg(text);
+      startAssistantTurn();
+
+      try {
+        const res = await fetch('/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: text, session_id: sessionId }),
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        setConnected(true);
+
+        for await (const { event, data } of parseSSE(res)) {
+          handleEvent(event, data);
+        }
+      } catch (err) {
+        setConnected(false);
+        appendErrorMsg(err.message);
+        finalizeAssistantTurn(/* isError */ true);
+      } finally {
+        setStreaming(false);
+      }
+    }
+
+    function setStreaming(on) {
+      streaming = on;
+      input.disabled = on;
+      sendBtn.disabled = on;
+      input.placeholder = on ? '' : 'Ask Elms anything…';
+      if (!on) input.focus();
+    }
+
+    // ── Event dispatch ─────────────────────────────────────────────────────
+
+    function handleEvent(event, data) {
+      switch (event) {
+        case 'session':
+          sessionId = data;
+          break;
+
+        case 'token':
+          appendToken(data);
+          break;
+
+        case 'tool_start': {
+          try { const p = JSON.parse(data); onToolStart(p.name, p.args); } catch {}
+          break;
+        }
+
+        case 'tool_result': {
+          try { const p = JSON.parse(data); onToolResult(p.name, p.preview); } catch {}
+          break;
+        }
+
+        case 'done':
+          finalizeAssistantTurn(false);
+          break;
+
+        case 'error':
+          appendErrorMsg(data);
+          finalizeAssistantTurn(true);
+          break;
+      }
+    }
+
+    // ── DOM helpers ────────────────────────────────────────────────────────
+
+    function removeEmptyState() {
+      const el = document.getElementById('empty-state');
+      if (el) el.remove();
+    }
+
+    function appendUserMsg(text) {
+      const row    = mkEl('div', 'row user');
+      const bubble = mkEl('div', 'bubble');
+      bubble.textContent = text;
+      row.appendChild(bubble);
+      thread.appendChild(row);
+      scrollDown(true);
+    }
+
+    function startAssistantTurn() {
+      currentRow    = mkEl('div', 'row assistant streaming');
+      currentBubble = mkEl('div', 'bubble');
+      currentRow.appendChild(currentBubble);
+      thread.appendChild(currentRow);
+      currentTextNode = null;
+      pendingPills    = [];
+      scrollDown(true);
+    }
+
+    function appendToken(token) {
+      if (!currentBubble) return;
+      if (!currentTextNode) {
+        currentTextNode = document.createTextNode('');
+        currentBubble.appendChild(currentTextNode);
+      }
+      currentTextNode.data += token;
+      scrollDown();
+    }
+
+    function onToolStart(name, args) {
+      // Tokens after this point start a new segment
+      currentTextNode = null;
+
+      const wrap   = mkEl('div',  'tool-wrap');
+      const pill   = mkEl('div',  'tool-pill');
+      const spinner= mkEl('div',  'pill-spinner');
+      const label  = mkEl('span', 'pill-name');
+      label.textContent = name;
+
+      pill.appendChild(spinner);
+      pill.appendChild(label);
+
+      const detail = mkEl('div', 'pill-detail');
+
+      // Show args if non-trivial
+      const argsStr = args ? JSON.stringify(args, null, 2) : null;
+      if (argsStr && argsStr !== '{}' && argsStr !== 'null') {
+        detail.appendChild(pillSection('args', argsStr));
+      }
+
+      wrap.appendChild(pill);
+      wrap.appendChild(detail);
+      currentBubble.appendChild(wrap);
+
+      pill.addEventListener('click', () => detail.classList.toggle('open'));
+
+      pendingPills.push({ pill, spinner, detail });
+      scrollDown();
+    }
+
+    function onToolResult(name, preview) {
+      const entry = pendingPills.shift();
+      if (!entry) return;
+
+      const { pill, spinner, detail } = entry;
+
+      // Swap spinner → checkmark
+      pill.classList.add('done');
+      const check = mkEl('span', 'pill-icon');
+      check.textContent = '✓';
+      spinner.replaceWith(check);
+
+      // Add result preview
+      if (preview) {
+        detail.appendChild(pillSection('result', preview));
+      }
+
+      currentTextNode = null; // tokens after tool start fresh
+      scrollDown();
+    }
+
+    function appendErrorMsg(msg) {
+      const row    = mkEl('div', 'row error');
+      const bubble = mkEl('div', 'bubble');
+      bubble.textContent = 'Error: ' + msg;
+      row.appendChild(bubble);
+      thread.appendChild(row);
+      scrollDown(true);
+    }
+
+    function finalizeAssistantTurn(isError) {
+      if (currentRow) {
+        currentRow.classList.remove('streaming');
+        // Remove empty assistant bubble (e.g. when error fires before any tokens)
+        if (isError && !currentBubble.hasChildNodes()) {
+          thread.removeChild(currentRow);
+        }
+      }
+      currentRow      = null;
+      currentBubble   = null;
+      currentTextNode = null;
+      pendingPills    = [];
+      scrollDown(true);
+    }
+
+    // ── Utilities ──────────────────────────────────────────────────────────
+
+    function mkEl(tag, className) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      return el;
+    }
+
+    function pillSection(label, content) {
+      const sec  = mkEl('div', 'pill-section');
+      const lbl  = mkEl('div', 'pill-label');
+      lbl.textContent = label;
+      const body = mkEl('div', 'pill-body');
+      body.textContent = content;
+      sec.appendChild(lbl);
+      sec.appendChild(body);
+      return sec;
+    }
+
+    function scrollDown(force = false) {
+      const nearBottom =
+        thread.scrollHeight - thread.scrollTop - thread.clientHeight < 100;
+      if (force || nearBottom) thread.scrollTop = thread.scrollHeight;
+    }
+
+    // ── SSE stream parser ──────────────────────────────────────────────────
+    // Native EventSource only supports GET; the /chat endpoint is POST,
+    // so we parse the SSE format manually from the fetch response body.
+
+    async function* parseSSE(response) {
+      const reader = response.body.getReader();
+      const dec    = new TextDecoder();
+      let buf      = '';
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+
+          // Events are delimited by blank lines (\n\n or \r\n\r\n)
+          let boundary;
+          while ((boundary = buf.search(/\r?\n\r?\n/)) !== -1) {
+            const raw = buf.slice(0, boundary);
+            buf = buf.slice(boundary).replace(/^\r?\n\r?\n/, '');
+
+            if (!raw.trim()) continue;
+
+            let event     = 'message';
+            const parts   = [];
+
+            for (const line of raw.split(/\r?\n/)) {
+              if (line.startsWith('event:')) {
+                event = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                parts.push(line.slice(5).replace(/^ /, ''));
+              }
+            }
+
+            yield { event, data: parts.join('\n') };
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
+
+  })();
+  </script>
+</body>
+</html>
