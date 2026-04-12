@@ -20,11 +20,16 @@ app = FastAPI(title="Elms")
 
 _sessions: dict[str, tuple[list[Message], float]] = {}
 _SESSION_TTL = 3600.0  # 1 hour
+_pending_confirms: dict[str, "asyncio.Future[bool]"] = {}
 
 
 class ChatRequest(BaseModel):
     message: str
     session_id: str = ""
+
+
+class ConfirmRequest(BaseModel):
+    accept: bool
 
 
 def _get_session(session_id: str) -> tuple[str, list[Message]]:
@@ -57,7 +62,7 @@ async def manifest() -> JSONResponse:
         "short_name": "Elms",
         "start_url": "/",
         "display": "standalone",
-        "background_color": "#ffffff",
+        "background_color": "#151515",
         "theme_color": "#1a1a1a",
         "icons": [],
     })
@@ -81,12 +86,24 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
         payload = json.dumps({"name": tc.name, "preview": preview})
         queue.put_nowait({"event": "tool_result", "data": payload})
 
+    async def confirm_callback(tc: ToolCall) -> bool:
+        payload = json.dumps({"name": tc.name, "args": tc.arguments})
+        queue.put_nowait({"event": "confirm_request", "data": payload})
+        future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
+        _pending_confirms[actual_session_id] = future
+        try:
+            return await asyncio.wait_for(future, timeout=120.0)
+        except asyncio.TimeoutError:
+            _pending_confirms.pop(actual_session_id, None)
+            return False
+
     async def _run() -> None:
         try:
             new_history = await run_agent_loop(
                 req.message,
                 history=history,
                 config=config,
+                confirm_callback=confirm_callback,
                 on_token=on_token,
                 on_tool_start=on_tool_start,
                 on_tool_result=on_tool_result,
@@ -96,6 +113,7 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
         except Exception as exc:
             queue.put_nowait({"event": "error", "data": str(exc)})
         finally:
+            _pending_confirms.pop(actual_session_id, None)
             await queue.put(None)
 
     asyncio.create_task(_run())
@@ -110,3 +128,12 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
             yield item
 
     return EventSourceResponse(_generate())
+
+
+@app.post("/confirm/{session_id}")
+async def confirm(session_id: str, req: ConfirmRequest) -> JSONResponse:
+    future = _pending_confirms.pop(session_id, None)
+    if future is None or future.done():
+        return JSONResponse({"error": "no pending confirmation"}, status_code=404)
+    future.set_result(req.accept)
+    return JSONResponse({"ok": True})

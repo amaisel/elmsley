@@ -67,6 +67,27 @@
       letter-spacing: 0.04em;
     }
 
+    #new-chat-btn {
+      margin-left: auto;
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      font-size: 18px;
+      width: 28px;
+      height: 28px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, border-color 0.15s;
+      line-height: 1;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    #new-chat-btn:hover:not(:disabled) { color: var(--text); border-color: var(--border-hi); }
+    #new-chat-btn:disabled { opacity: 0.3; cursor: default; }
+
     /* ── Thread ────────────────────────────────── */
 
     #thread {
@@ -186,6 +207,92 @@
       margin-bottom: 3px;
     }
 
+    /* ── Confirm card ──────────────────────────── */
+
+    .confirm-card {
+      background: var(--surface);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 6px 0;
+      max-width: 400px;
+    }
+
+    .confirm-card.confirmed { border-color: var(--green); }
+    .confirm-card.declined  { border-color: var(--border); opacity: 0.55; }
+
+    .confirm-tool-name {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .confirm-args {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .confirm-arg-row {
+      display: flex;
+      gap: 8px;
+      line-height: 1.55;
+      min-width: 0;
+    }
+
+    .confirm-arg-key { color: var(--muted); flex-shrink: 0; }
+
+    .confirm-arg-val {
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .confirm-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .confirm-cancel,
+    .confirm-accept {
+      padding: 5px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    .confirm-cancel {
+      background: var(--hi);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .confirm-accept {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: #0a0a0a;
+      font-weight: 500;
+    }
+
+    .confirm-cancel:hover:not(:disabled),
+    .confirm-accept:hover:not(:disabled) { opacity: 0.8; }
+
+    .confirm-cancel:disabled,
+    .confirm-accept:disabled { opacity: 0.4; cursor: default; }
+
+    .confirm-status {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: right;
+    }
+
     /* ── Streaming cursor ──────────────────────── */
 
     .streaming .bubble::after {
@@ -260,6 +367,7 @@
   <div id="header">
     <span id="dot" title="Elms server status"></span>
     <span class="wordmark">Elms</span>
+    <button id="new-chat-btn" title="New conversation" aria-label="New conversation">+</button>
   </div>
 
   <div id="thread">
@@ -277,10 +385,11 @@
   (function () {
     'use strict';
 
-    const thread  = document.getElementById('thread');
-    const input   = document.getElementById('input');
-    const sendBtn = document.getElementById('send-btn');
-    const dot     = document.getElementById('dot');
+    const thread      = document.getElementById('thread');
+    const input       = document.getElementById('input');
+    const sendBtn     = document.getElementById('send-btn');
+    const dot         = document.getElementById('dot');
+    const newChatBtn  = document.getElementById('new-chat-btn');
 
     let sessionId      = '';
     let streaming      = false;
@@ -298,6 +407,19 @@
     fetch('/manifest.json')
       .then(() => setConnected(true))
       .catch(() => { /* stays grey until first successful chat */ });
+
+    // ── New chat ───────────────────────────────────────────────────────────
+
+    newChatBtn.addEventListener('click', () => {
+      if (streaming) return;
+      sessionId = '';
+      thread.innerHTML = '';
+      const el = mkEl('div', '');
+      el.id = 'empty-state';
+      el.textContent = 'Ask me anything.';
+      thread.appendChild(el);
+      input.focus();
+    });
 
     // ── Auto-resize textarea ───────────────────────────────────────────────
 
@@ -364,6 +486,7 @@
       streaming = on;
       input.disabled = on;
       sendBtn.disabled = on;
+      newChatBtn.disabled = on;
       input.placeholder = on ? '' : 'Ask Elms anything…';
       if (!on) input.focus();
     }
@@ -387,6 +510,11 @@
 
         case 'tool_result': {
           try { const p = JSON.parse(data); onToolResult(p.name, p.preview); } catch {}
+          break;
+        }
+
+        case 'confirm_request': {
+          try { const p = JSON.parse(data); onConfirmRequest(p.name, p.args); } catch {}
           break;
         }
 
@@ -438,13 +566,12 @@
     }
 
     function onToolStart(name, args) {
-      // Tokens after this point start a new segment
       currentTextNode = null;
 
-      const wrap   = mkEl('div',  'tool-wrap');
-      const pill   = mkEl('div',  'tool-pill');
-      const spinner= mkEl('div',  'pill-spinner');
-      const label  = mkEl('span', 'pill-name');
+      const wrap    = mkEl('div',  'tool-wrap');
+      const pill    = mkEl('div',  'tool-pill');
+      const spinner = mkEl('div',  'pill-spinner');
+      const label   = mkEl('span', 'pill-name');
       label.textContent = name;
 
       pill.appendChild(spinner);
@@ -452,7 +579,6 @@
 
       const detail = mkEl('div', 'pill-detail');
 
-      // Show args if non-trivial
       const argsStr = args ? JSON.stringify(args, null, 2) : null;
       if (argsStr && argsStr !== '{}' && argsStr !== 'null') {
         detail.appendChild(pillSection('args', argsStr));
@@ -473,20 +599,80 @@
       if (!entry) return;
 
       const { pill, spinner, detail } = entry;
-
-      // Swap spinner → checkmark
       pill.classList.add('done');
       const check = mkEl('span', 'pill-icon');
       check.textContent = '✓';
       spinner.replaceWith(check);
 
-      // Add result preview
-      if (preview) {
-        detail.appendChild(pillSection('result', preview));
+      if (preview) detail.appendChild(pillSection('result', preview));
+
+      currentTextNode = null;
+      scrollDown();
+    }
+
+    function onConfirmRequest(name, args) {
+      currentTextNode = null;
+
+      const card = mkEl('div', 'confirm-card');
+
+      const header = mkEl('div', 'confirm-tool-name');
+      header.textContent = name;
+      card.appendChild(header);
+
+      // Show up to 4 args
+      if (args && typeof args === 'object') {
+        const entries = Object.entries(args).slice(0, 4);
+        if (entries.length > 0) {
+          const argDiv = mkEl('div', 'confirm-args');
+          for (const [k, v] of entries) {
+            const row = mkEl('div', 'confirm-arg-row');
+            const key = mkEl('span', 'confirm-arg-key');
+            key.textContent = k + ':';
+            const val = mkEl('span', 'confirm-arg-val');
+            val.textContent = typeof v === 'string' ? v : JSON.stringify(v);
+            row.appendChild(key);
+            row.appendChild(val);
+            argDiv.appendChild(row);
+          }
+          card.appendChild(argDiv);
+        }
       }
 
-      currentTextNode = null; // tokens after tool start fresh
-      scrollDown();
+      const btns       = mkEl('div',    'confirm-btns');
+      const cancelBtn  = mkEl('button', 'confirm-cancel');
+      cancelBtn.textContent = 'Cancel';
+      const acceptBtn  = mkEl('button', 'confirm-accept');
+      acceptBtn.textContent = 'Confirm';
+
+      cancelBtn.addEventListener('click', () => respondToConfirm(false, card, cancelBtn, acceptBtn));
+      acceptBtn.addEventListener('click', () => respondToConfirm(true,  card, cancelBtn, acceptBtn));
+
+      btns.appendChild(cancelBtn);
+      btns.appendChild(acceptBtn);
+      card.appendChild(btns);
+
+      currentBubble.appendChild(card);
+      scrollDown(true);
+    }
+
+    async function respondToConfirm(accept, card, cancelBtn, acceptBtn) {
+      cancelBtn.disabled = true;
+      acceptBtn.disabled = true;
+
+      try {
+        await fetch(`/confirm/${sessionId}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accept }),
+        });
+        card.classList.add(accept ? 'confirmed' : 'declined');
+        const status = mkEl('div', 'confirm-status');
+        status.textContent = accept ? '✓ confirmed' : '✗ cancelled';
+        status.style.color = accept ? 'var(--green)' : 'var(--muted)';
+        cancelBtn.parentElement.replaceWith(status);
+      } catch (err) {
+        appendErrorMsg(err.message);
+      }
     }
 
     function appendErrorMsg(msg) {
@@ -501,7 +687,6 @@
     function finalizeAssistantTurn(isError) {
       if (currentRow) {
         currentRow.classList.remove('streaming');
-        // Remove empty assistant bubble (e.g. when error fires before any tokens)
         if (isError && !currentBubble.hasChildNodes()) {
           thread.removeChild(currentRow);
         }
@@ -553,7 +738,6 @@
           if (done) break;
           buf += dec.decode(value, { stream: true });
 
-          // Events are delimited by blank lines (\n\n or \r\n\r\n)
           let boundary;
           while ((boundary = buf.search(/\r?\n\r?\n/)) !== -1) {
             const raw = buf.slice(0, boundary);
@@ -561,8 +745,8 @@
 
             if (!raw.trim()) continue;
 
-            let event     = 'message';
-            const parts   = [];
+            let event   = 'message';
+            const parts = [];
 
             for (const line of raw.split(/\r?\n/)) {
               if (line.startsWith('event:')) {
