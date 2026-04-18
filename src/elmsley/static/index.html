@@ -1003,7 +1003,11 @@
           if (line.startsWith('event:')) {
             eventType = line.slice(6).trim();
           } else if (line.startsWith('data:')) {
-            dataLines.push(line.slice(5).trimStart());
+            let payload = line.slice(5);
+            if (payload.startsWith(' ')) {
+              payload = payload.slice(1);
+            }
+            dataLines.push(payload);
           }
         }
 

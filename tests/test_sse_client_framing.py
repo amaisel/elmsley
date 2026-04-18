@@ -19,7 +19,10 @@ def _frames_from_buffer(buf: str) -> tuple[list[tuple[str, str]], str]:
             if line.startswith("event:"):
                 event_type = line[6:].strip()
             elif line.startswith("data:"):
-                data_lines.append(line[5:].lstrip())
+                payload = line[5:]
+                if payload.startswith(" "):
+                    payload = payload[1:]
+                data_lines.append(payload)
         events.append((event_type, "\n".join(data_lines)))
     return events, buf
 
@@ -43,3 +46,10 @@ def test_crlf_split_across_chunks() -> None:
     assert ev == []
     ev2, _ = _frames_from_buffer(buf + "ta: hi\r\n\r\n")
     assert ev2 == [("token", "hi")]
+
+
+def test_preserves_leading_space_in_data_payload() -> None:
+    raw = "event: token\ndata:  I'm here\n\n"
+    ev, rest = _frames_from_buffer(raw)
+    assert ev == [("token", " I'm here")]
+    assert rest == ""
