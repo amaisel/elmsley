@@ -34,6 +34,10 @@ dev = [
     "pytest-asyncio>=0.24",
     "ruff>=0.8",
 ]
+e2e = [
+    "pytest-playwright>=0.5",
+    "playwright>=1.49",
+]
 
 [project.scripts]
 elms = "elmsley.cli:main"
@@ -51,7 +55,11 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
+ignore = ["UP042"]  # str + Enum pattern predates StrEnum; keep existing Role shape
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
+markers = [
+    "e2e: browser tests (uv sync --extra e2e && playwright install chromium; pytest tests/e2e)",
+]

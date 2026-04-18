@@ -1,4 +1,5 @@
 import pytest
+
 from elmsley.agent import _requires_confirmation, run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.types import Message, Role, ToolCall
@@ -54,6 +55,10 @@ async def test_max_iterations_guard(mock_generate, config):
     messages = await run_agent_loop("loop", config=config, max_iterations=3)
     tool_msgs = [m for m in messages if m.role == Role.TOOL]
     assert len(tool_msgs) == 3
+    assert any(
+        m.role == Role.ASSISTANT and "max_iterations" in m.content
+        for m in messages
+    )
 
 
 def test_requires_confirmation_low():
@@ -121,7 +126,10 @@ async def test_declined_tool_injects_user_message(mock_generate, config):
         confirm_callback=deny_with_fallback,
     )
     user_msgs = [m for m in messages if m.role == Role.USER]
-    assert any("I declined send_email" in m.content and "Please draft it instead." in m.content for m in user_msgs)
+    assert any(
+        "I declined send_email" in m.content and "Please draft it instead." in m.content
+        for m in user_msgs
+    )
 
 
 async def test_declined_tool_no_fallback_no_user_message(mock_generate, config):

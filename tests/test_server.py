@@ -1,14 +1,24 @@
 from unittest.mock import patch
 
 import pytest
-from elmsley.server import app
-from elmsley.types import Message, Role
 from fastapi.testclient import TestClient
+
+from elmsley.server import _get_session, app
+from elmsley.types import Message, Role, ToolCall
 
 
 @pytest.fixture()
 def client():
     return TestClient(app, raise_server_exceptions=True)
+
+
+@pytest.fixture(autouse=True)
+def clear_sessions():
+    from elmsley import server as srv
+
+    srv._sessions.clear()
+    yield
+    srv._sessions.clear()
 
 
 def _parse_sse(lines: list[str]) -> list[dict]:
@@ -60,6 +70,7 @@ def test_chat_streams_token_and_done(client):
     events = _parse_sse(lines)
     types = [e["event"] for e in events]
     assert "session" in types
+    assert "status" in types
     assert "token" in types
     assert "done" in types
     token_events = [e for e in events if e["event"] == "token"]
@@ -72,8 +83,10 @@ def test_session_history_persisted(client):
 
     async def fake_loop(user_input, history, config, on_token, **_kwargs):
         calls.append(list(history))
-        return [Message(role=Role.USER, content=user_input),
-                Message(role=Role.ASSISTANT, content="ok")]
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="ok"),
+        ]
 
     with patch("elmsley.server.run_agent_loop", new=fake_loop):
         session_id = None
@@ -88,5 +101,40 @@ def test_session_history_persisted(client):
             list(r.iter_lines())
 
     assert len(calls) == 2
-    assert len(calls[0]) == 0       # first turn: empty history
-    assert len(calls[1]) == 2       # second turn: 2 messages from first turn
+    assert len(calls[0]) == 0
+    assert len(calls[1]) == 2
+
+
+def test_chat_tool_start_non_serializable_args_still_completes(client):
+    class BadArg:
+        def __str__(self) -> str:
+            raise RuntimeError("cannot stringify")
+
+    async def fake_loop(user_input, history, config, on_tool_start=None, on_token=None, **_kwargs):
+        if on_tool_start:
+            tc = ToolCall(id="1", name="demo", arguments={"x": BadArg()})
+            on_tool_start(tc)
+        if on_token:
+            on_token("ok")
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="done"),
+        ]
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        with client.stream("POST", "/chat", json={"message": "hi", "session_id": ""}) as r:
+            lines = list(r.iter_lines())
+
+    events = _parse_sse(lines)
+    assert "done" in [e["event"] for e in events]
+
+
+def test_session_reuses_same_lock():
+    """Same session_id must map to the same asyncio.Lock (serializes /chat handlers)."""
+    from elmsley import server as srv
+
+    srv._sessions.clear()
+    sid1, _h1, lock1 = _get_session("", 256)
+    sid2, _h2, lock2 = _get_session(sid1, 256)
+    assert sid1 == sid2
+    assert lock1 is lock2

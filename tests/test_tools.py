@@ -1,8 +1,10 @@
 import pytest
+
 from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
 EXPECTED_TOOLS = {
     "web_search", "browse_webpage",
+    "read_file",
     "send_email", "read_emails", "read_email",
     "reply_email", "forward_email", "create_draft",
     "manage_email", "download_attachment",
@@ -43,6 +45,7 @@ def test_tools_as_json_schema():
 # Tools that are stubbed (return [STUB] strings) vs real implementations
 REAL_TOOLS = {
     "web_search", "browse_webpage",
+    "read_file",
     "read_emails", "read_email", "send_email",
     "reply_email", "forward_email", "create_draft",
     "manage_email", "download_attachment",
@@ -93,8 +96,9 @@ async def test_web_search_returns_string(monkeypatch):
 
 async def test_browse_webpage_extracts_text(monkeypatch):
     """browse_webpage is real but we mock the network call in tests."""
-    import elmsley.tools.browse as browse_mod
     import httpx
+
+    import elmsley.tools.browse as browse_mod
 
     html = "<html><body><p>Hello world</p><script>evil()</script></body></html>"
 

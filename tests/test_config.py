@@ -3,10 +3,12 @@ from elmsley.config import ElmsleyConfig, load_config, save_default_config
 
 def test_load_config_defaults(tmp_config):
     config = load_config()
-    assert config.model_id == "mlx-community/Qwen3-8B-4bit"
+    assert config.model_id == "mlx-community/phi-4-4bit"
     assert config.autonomy_level == "medium"
     assert config.cloud_fallback is False
     assert config.max_iterations == 10
+    assert config.generation_timeout_s == 300.0
+    assert config.max_sessions == 256
 
 
 def test_load_config_from_file(tmp_config):
@@ -23,10 +25,26 @@ def test_load_config_from_file(tmp_config):
 
 
 def test_load_config_ignores_unknown_keys(tmp_config):
+    from elmsley.config import _normalize_config
+
     config_file = tmp_config / "config.toml"
     config_file.write_text('unknown_key = "value"\n')
     config = load_config()
-    assert config == ElmsleyConfig()
+    assert config == _normalize_config(ElmsleyConfig())
+
+
+def test_load_config_invalid_autonomy_normalized(tmp_config):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text('autonomy_level = "nope"\n')
+    config = load_config()
+    assert config.autonomy_level == "medium"
+
+
+def test_load_config_clamps_max_iterations(tmp_config):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text("max_iterations = 500\n")
+    config = load_config()
+    assert config.max_iterations == 100
 
 
 def test_save_default_config(tmp_config):

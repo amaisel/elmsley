@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 import uuid
 from collections.abc import Callable
@@ -8,49 +9,130 @@ from typing import Any
 from elmsley.config import DEFAULT_MODEL, load_config
 from elmsley.types import Message, Role, ToolCall
 
+logger = logging.getLogger("elmsley.model")
+
 _loaded: dict[str, tuple[Any, Any]] = {}
+_native_tool_support: dict[str, bool] = {}
+
+_TOOL_INJECTION_PROMPT = """
+## Tool Calling
+
+To call a tool, respond with ONLY a `<tool_call>` block (nothing else on those lines):
+
+<tool_call>
+{{"name": "<tool_name>", "arguments": {{"param": "value"}}}}
+</tool_call>
+
+After the tool runs you will receive its output and should continue your response.
+Never fabricate tool results.
+
+## Available Tools
+
+{schemas}"""
+
+
+def _has_native_tool_support(tokenizer: Any, tools: list[dict]) -> bool:
+    """True if the tokenizer's chat template natively injects tool schemas into the prompt."""
+    test = [{"role": "user", "content": "x"}]
+    try:
+        with_tools = tokenizer.apply_chat_template(
+            test, tools=tools, add_generation_prompt=True, tokenize=False,
+        )
+        without_tools = tokenizer.apply_chat_template(
+            test, tools=None, add_generation_prompt=True, tokenize=False,
+        )
+        return with_tools != without_tools
+    except Exception:
+        return False
 
 
 async def ensure_model_downloaded(model_id: str | None = None) -> str:
     model_id = model_id or DEFAULT_MODEL
-    print(f"Loading model: {model_id} ...")
+    logger.info("Loading model: %s", model_id)
     await asyncio.to_thread(_load_model, model_id)
-    print("Model ready.")
+    logger.info("Model ready: %s", model_id)
     return model_id
 
 
 def _load_model(model_id: str) -> tuple[Any, Any]:
     if model_id in _loaded:
+        logger.info("reusing in-memory MLX model %s", model_id)
         return _loaded[model_id]
 
+    logger.info(
+        "mlx_lm.load(%r) starting — weights compile/load can take several minutes; "
+        "terminal may look idle until this returns.",
+        model_id,
+    )
     from mlx_lm import load
 
     model, tokenizer = load(model_id)
     _loaded[model_id] = (model, tokenizer)
+    logger.info("mlx_lm.load(%r) finished — model ready for inference", model_id)
     return model, tokenizer
 
 
 def _format_messages(
     messages: list[Message], tools: list[dict], tokenizer: Any
 ) -> str:
-    chat_messages = []
+    model_id: str = getattr(tokenizer, "name_or_path", "") or str(id(tokenizer))
+    if model_id not in _native_tool_support:
+        _native_tool_support[model_id] = bool(tools) and _has_native_tool_support(tokenizer, tools)
+    native = _native_tool_support[model_id]
+
+    chat_messages: list[dict[str, Any]] = []
     for m in messages:
-        msg: dict[str, Any] = {"role": m.role.value, "content": m.content}
-        if m.tool_calls:
-            msg["tool_calls"] = [
-                {
-                    "type": "function",
-                    "id": tc.id,
-                    "function": {"name": tc.name, "arguments": json.dumps(tc.arguments)},
-                }
-                for tc in m.tool_calls
-            ]
-        if m.tool_call_id:
-            msg["tool_call_id"] = m.tool_call_id
-        chat_messages.append(msg)
+        if m.role == Role.SYSTEM:
+            content = m.content
+            if not native and tools:
+                content += _TOOL_INJECTION_PROMPT.format(schemas=json.dumps(tools, indent=2))
+            chat_messages.append({"role": "system", "content": content})
+
+        elif m.role == Role.USER:
+            chat_messages.append({"role": "user", "content": m.content})
+
+        elif m.role == Role.ASSISTANT:
+            msg: dict[str, Any] = {"role": "assistant", "content": m.content or ""}
+            if m.tool_calls and native:
+                msg["tool_calls"] = [
+                    {
+                        "type": "function",
+                        "id": tc.id,
+                        "function": {"name": tc.name, "arguments": json.dumps(tc.arguments)},
+                    }
+                    for tc in m.tool_calls
+                ]
+            elif m.tool_calls and not native:
+                tool_text = "\n".join(
+                    (
+                        "<tool_call>\n"
+                        f'{{"name": "{tc.name}", "arguments": {json.dumps(tc.arguments)}}}'
+                        "\n</tool_call>"
+                    )
+                    for tc in m.tool_calls
+                )
+                if m.content:
+                    msg["content"] = (m.content + "\n" + tool_text).strip()
+                else:
+                    msg["content"] = tool_text
+            chat_messages.append(msg)
+
+        elif m.role == Role.TOOL:
+            if native:
+                chat_messages.append({
+                    "role": "tool",
+                    "content": m.content,
+                    "tool_call_id": m.tool_call_id,
+                })
+            else:
+                # Inject as user message so the model sees the result
+                chat_messages.append({
+                    "role": "user",
+                    "content": f"<tool_result>\n{m.content}\n</tool_result>",
+                })
 
     kwargs: dict[str, Any] = {
-        "tools": tools or None,
+        "tools": tools if native else None,
         "add_generation_prompt": True,
         "tokenize": False,
     }
@@ -63,8 +145,10 @@ def _format_messages(
 def _parse_tool_calls(raw_text: str) -> tuple[str, list[ToolCall]]:
     tool_calls: list[ToolCall] = []
 
-    # Strip Qwen3 thinking blocks before parsing
-    raw_text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL).strip()
+    # Strip thinking blocks before parsing
+    raw_text = re.sub(
+        r"<redacted_thinking>.*?</redacted_thinking>", "", raw_text, flags=re.DOTALL,
+    ).strip()
 
     pattern = r"<tool_call>\s*(\{.*?\})\s*</tool_call>"
     matches = re.findall(pattern, raw_text, re.DOTALL)
@@ -91,21 +175,37 @@ async def generate_response(
     model_id: str | None = None,
     max_tokens: int = 8192,
     on_token: Callable[[str], None] | None = None,
+    generation_timeout_s: float | None = None,
+    on_model_load_start: Callable[[], None] | None = None,
 ) -> Message:
-    model_id = model_id or load_config().model_id
-    model, tokenizer = _load_model(model_id)
+    cfg = load_config()
+    model_id = model_id or cfg.model_id
+    timeout = cfg.generation_timeout_s if generation_timeout_s is None else generation_timeout_s
+    if on_model_load_start and model_id not in _loaded:
+        on_model_load_start()
+    # Load in a worker thread so the asyncio loop keeps serving SSE (web UI) during HF/MLX load.
+    model, tokenizer = await asyncio.to_thread(_load_model, model_id)
 
     prompt = _format_messages(messages, tools, tokenizer)
+    logger.info(
+        "chat prompt built (%d chars); starting MLX stream_generate (timeout=%ss)",
+        len(prompt),
+        timeout if timeout else "off",
+    )
 
     def _run() -> str:
         from mlx_lm import stream_generate
 
         tokens: list[str] = []
         in_tool_call = False
+        saw_first_token = False
 
         for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens):
             token = response.text if hasattr(response, "text") else str(response)
             tokens.append(token)
+            if not saw_first_token:
+                saw_first_token = True
+                logger.info("first MLX token received — reply is streaming to the UI")
 
             if on_token and not in_tool_call:
                 acc = "".join(tokens)
@@ -116,6 +216,33 @@ async def generate_response(
 
         return "".join(tokens)
 
-    raw_text = await asyncio.to_thread(_run)
+    try:
+        if timeout and timeout > 0:
+            raw_text = await asyncio.wait_for(asyncio.to_thread(_run), timeout=timeout)
+        else:
+            raw_text = await asyncio.to_thread(_run)
+    except TimeoutError:
+        logger.warning("generate_response timed out after %ss (model=%s)", timeout, model_id)
+        return Message(
+            role=Role.ASSISTANT,
+            content=(
+                f"[Error: generation timed out after {timeout:.0f}s. "
+                "Try a shorter prompt, lower max_tokens, "
+                "or increase generation_timeout_s in config.]"
+            ),
+            tool_calls=[],
+        )
+    except Exception as exc:
+        logger.exception("generate_response failed (model=%s)", model_id)
+        return Message(
+            role=Role.ASSISTANT,
+            content=f"[Error: model generation failed: {exc}]",
+            tool_calls=[],
+        )
     content, tool_calls = _parse_tool_calls(raw_text)
+    logger.info(
+        "generate_response done (model=%s, ~%d chars in raw output)",
+        model_id,
+        len(raw_text),
+    )
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)

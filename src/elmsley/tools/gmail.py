@@ -315,7 +315,10 @@ async def _read_email(message_id: str) -> str:
         if attachments:
             result += "\n\nAttachments:\n"
             for att in attachments:
-                result += f"  - {att['filename']} ({att['mimeType']}, {att['size']} bytes, id={att['attachmentId']})\n"
+                result += (
+                    f"  - {att['filename']} ({att['mimeType']}, "
+                    f"{att['size']} bytes, id={att['attachmentId']})\n"
+                )
 
         return result
 

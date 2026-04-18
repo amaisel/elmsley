@@ -1,5 +1,6 @@
 
 import pytest
+
 from elmsley.config import ElmsleyConfig
 from elmsley.types import Message, Role
 
@@ -14,7 +15,7 @@ def mock_generate(monkeypatch):
     """Returns a function to set the next model response(s)."""
     responses: list[Message] = []
 
-    async def _generate(messages, tools, model_id=None, max_tokens=8192, on_token=None):
+    async def _generate(messages, tools, model_id=None, max_tokens=8192, on_token=None, **kwargs):
         if responses:
             return responses.pop(0)
         return Message(role=Role.ASSISTANT, content="Hello!")

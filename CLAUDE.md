@@ -11,7 +11,7 @@ Give anyone a personal AI assistant they can start (and stop) using instantly â€
 **Backend:** Python (`src/elmsley/` layout)  
 **Frontend:** TBD â€” Swift (native macOS/iOS) planned long-term; CLI-first for now  
 **Agent framework:** Lightweight custom agent loop with tool calling (no LangChain/LangGraph)  
-**Local inference:** MLX (`mlx-lm`) on Apple Silicon; default model `mlx-community/Qwen3-8B-4bit`; cloud API fallback with explicit user opt-in  
+**Local inference:** MLX (`mlx-lm`) on Apple Silicon; default model `mlx-community/phi-4-4bit`; cloud API fallback with explicit user opt-in  
 **Dependency management:** `uv`
 
 ## Product Principles

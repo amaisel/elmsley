@@ -1,29 +1,32 @@
 import argparse
 import asyncio
+import logging
+import sys
+import traceback
 
 from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import ensure_model_downloaded
 from elmsley.types import Message, ToolCall, ToolResult
 
-_DIM   = "\033[2m"
+_DIM = "\033[2m"
 _RESET = "\033[0m"
-_CYAN  = "\033[36m"
+_CYAN = "\033[36m"
 _GREEN = "\033[32m"
-_RED   = "\033[31m"
-_BOLD  = "\033[1m"
-_RULE  = f"{_DIM}{'─' * 40}{_RESET}"
+_RED = "\033[31m"
+_BOLD = "\033[1m"
+_RULE = f"{_DIM}{'─' * 40}{_RESET}"
 _in_think_block = False
 
 
 def _on_token(token: str) -> None:
     global _in_think_block
-    if "<think>" in token:
+    if "<redacted_thinking>" in token:
         _in_think_block = True
-        token = token.replace("<think>", f"\n{_DIM}[thinking] ")
-    if "</think>" in token:
+        token = token.replace("<redacted_thinking>", f"\n{_DIM}[thinking] ")
+    if "</redacted_thinking>" in token:
         _in_think_block = False
-        token = token.replace("</think>", f"{_RESET}\n")
+        token = token.replace("</redacted_thinking>", f"{_RESET}\n")
     print(token, end="", flush=True)
 
 
@@ -49,26 +52,50 @@ async def _confirm_prompt(tc: ToolCall) -> tuple[bool, str | None]:
     return False, fallback or None
 
 
-async def _single_command(prompt: str, config: ElmsleyConfig | None = None) -> None:
+async def _single_command(
+    prompt: str,
+    config: ElmsleyConfig | None = None,
+    verbose: bool = False,
+) -> int:
     config = config or load_config()
-    await ensure_model_downloaded(config.model_id)
+    try:
+        await ensure_model_downloaded(config.model_id)
+    except Exception as exc:
+        print(f"{_RED}Failed to load model:{_RESET} {exc}", file=sys.stderr)
+        if verbose:
+            traceback.print_exc()
+        return 1
     print(f"\n{_RULE}\n{_BOLD}elms>{_RESET} ", end="", flush=True)
-    await run_agent_loop(
-        prompt,
-        config=config,
-        confirm_callback=_confirm_prompt,
-        on_token=_on_token,
-        on_tool_start=_on_tool_start,
-        on_tool_result=_on_tool_result,
-    )
-    print()  # newline after streamed response
+    try:
+        await run_agent_loop(
+            prompt,
+            config=config,
+            confirm_callback=_confirm_prompt,
+            on_token=_on_token,
+            on_tool_start=_on_tool_start,
+            on_tool_result=_on_tool_result,
+        )
+    except Exception as exc:
+        print(f"\n{_RED}Error:{_RESET} {exc}", file=sys.stderr)
+        if verbose:
+            traceback.print_exc()
+        return 1
+    print()
+    return 0
 
 
-async def _repl(config: ElmsleyConfig | None = None) -> None:
+async def _repl(config: ElmsleyConfig | None = None, verbose: bool = False) -> int:
     config = config or load_config()
-    await ensure_model_downloaded(config.model_id)
+    try:
+        await ensure_model_downloaded(config.model_id)
+    except Exception as exc:
+        print(f"{_RED}Failed to load model:{_RESET} {exc}", file=sys.stderr)
+        if verbose:
+            traceback.print_exc()
+        return 1
     print("Elms ready. Type 'quit' to exit.\n")
     history: list[Message] = []
+    exit_code = 0
     while True:
         try:
             user_input = input("you> ").strip()
@@ -80,17 +107,23 @@ async def _repl(config: ElmsleyConfig | None = None) -> None:
         if not user_input:
             continue
         print(f"\n{_RULE}\n{_BOLD}elms>{_RESET} ", end="", flush=True)
-        history = await run_agent_loop(
-            user_input,
-            history=history,
-            config=config,
-            confirm_callback=_confirm_prompt,
-            on_token=_on_token,
-            on_tool_start=_on_tool_start,
-            on_tool_result=_on_tool_result,
-        )
+        try:
+            history = await run_agent_loop(
+                user_input,
+                history=history,
+                config=config,
+                confirm_callback=_confirm_prompt,
+                on_token=_on_token,
+                on_tool_start=_on_tool_start,
+                on_tool_result=_on_tool_result,
+            )
+        except Exception as exc:
+            print(f"\n{_RED}Error:{_RESET} {exc}", file=sys.stderr)
+            if verbose:
+                traceback.print_exc()
+            exit_code = 1
         print("\n")
-
+    return exit_code
 
 
 def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
@@ -102,46 +135,81 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
 
     from elmsley.server import app, configure
 
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
+
     configure(config)
     print(f"Elms web UI at http://{host}:{port}")
+    print(
+        f"{_DIM}First reply can take a while while the local MLX model loads; "
+        f"set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve tool actions in the browser.{_RESET}",
+    )
     if host == "0.0.0.0":
         import socket
+
         local_ip = socket.gethostbyname(socket.gethostname())
         print(f"  On your network (iOS): http://{local_ip}:{port}")
     uvicorn.run(app, host=host, port=port)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(prog="elms", description="Elms — AI assistant")
-    subparsers = parser.add_subparsers(dest="subcommand")
-
-    serve_parser = subparsers.add_parser("serve", help="Start the web UI server")
-    serve_parser.add_argument(
-        "--host",
-        default="127.0.0.1",
-        help="Bind host (use 0.0.0.0 for LAN access from iOS)",
-    )
-    serve_parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
-
-    parser.add_argument("prompt", nargs="*", help="Single command to run")
+def _add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", type=str, help="Override model ID")
     parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
-    args = parser.parse_args()
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="Print Python tracebacks on errors",
+    )
 
-    config = load_config()
+
+def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> None:
     if getattr(args, "model", None):
         config.model_id = args.model
     if getattr(args, "autonomy", None):
         config.autonomy_level = args.autonomy
 
-    if args.subcommand == "serve":
+
+def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "serve":
+        parser = argparse.ArgumentParser(
+            prog="elms serve",
+            description="Start the Elms web UI server",
+            formatter_class=argparse.RawDescriptionHelpFormatter,
+            epilog=(
+                "Web tool confirmations: set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve actions "
+                "in the browser, or use autonomy_level=high in config."
+            ),
+        )
+        parser.add_argument(
+            "--host",
+            default="127.0.0.1",
+            help="Bind host (use 0.0.0.0 for LAN access from iOS)",
+        )
+        parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
+        _add_common_args(parser)
+        args = parser.parse_args(sys.argv[2:])
+        config = load_config()
+        _apply_config_overrides(args, config)
         _run_server(args.host, args.port, config)
         return
 
-    import sys
+    parser = argparse.ArgumentParser(prog="elms", description="Elms — AI assistant")
+    parser.add_argument("prompt", nargs="*", help="Prompt to run (or start REPL if omitted)")
+    _add_common_args(parser)
+    args = parser.parse_args()
+
+    config = load_config()
+    _apply_config_overrides(args, config)
+    verbose = bool(getattr(args, "verbose", False))
+
     if args.prompt:
-        asyncio.run(_single_command(" ".join(args.prompt), config))
+        code = asyncio.run(_single_command(" ".join(args.prompt), config, verbose=verbose))
+        raise SystemExit(code)
     elif not sys.stdin.isatty():
-        asyncio.run(_single_command(sys.stdin.read().strip(), config))
+        code = asyncio.run(_single_command(sys.stdin.read().strip(), config, verbose=verbose))
+        raise SystemExit(code)
     else:
-        asyncio.run(_repl(config))
+        code = asyncio.run(_repl(config, verbose=verbose))
+        raise SystemExit(code)

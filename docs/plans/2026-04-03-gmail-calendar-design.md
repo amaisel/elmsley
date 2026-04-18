@@ -5,7 +5,7 @@
 
 ## Overview
 
-Replace the stub Gmail and Calendar tools with real Google API integrations. Add OAuth 2.0 auth with macOS Keychain token storage, full email operations (send, read, reply, forward, drafts, labels, attachments), full calendar operations (CRUD, attendees, recurrence, multi-calendar), and enable Qwen3 thinking mode for longer reasoning chains.
+Replace the stub Gmail and Calendar tools with real Google API integrations. Add OAuth 2.0 auth with macOS Keychain token storage, full email operations (send, read, reply, forward, drafts, labels, attachments), full calendar operations (CRUD, attendees, recurrence, multi-calendar), and enable phi-4 thinking mode for longer reasoning chains.
 
 ## Auth Module (`src/elmsley/auth.py`)
 
@@ -53,7 +53,7 @@ All write operations gated by autonomy confirmation system.
 ## Model Changes (`src/elmsley/model.py`)
 
 - **`max_tokens`**: bumped from 4096 to 8192, configurable via `ElmsleyConfig.max_tokens`
-- **Thinking mode**: enable Qwen3's native `<think>` blocks (remove `enable_thinking=False`)
+- **Thinking mode**: enable phi-4's native `<think>` blocks (remove `enable_thinking=False`)
 - **Think display**: stream `<think>` blocks to CLI with dim styling (for visibility), strip from `Message.content` before feeding back into conversation
 
 ## CLI Changes (`src/elmsley/cli.py`)

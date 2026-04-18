@@ -31,4 +31,4 @@ def tools_as_json_schema() -> list[dict]:
 
 
 # Import tool modules to trigger registration
-from elmsley.tools import browse, calendar, gmail, search, todo  # noqa: E402, F401
+from elmsley.tools import browse, calendar, files, gmail, search, todo  # noqa: E402, F401

@@ -98,6 +98,26 @@
       letter-spacing: 0.08em;
     }
 
+    #new-chat-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-family: var(--mono);
+      font-size: 15px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, border-color 0.15s;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    #new-chat-btn:hover:not(:disabled) { color: var(--amber); border-color: var(--amber-dim); }
+    #new-chat-btn:disabled { opacity: 0.25; cursor: default; }
+
     #header-status {
       display: flex;
       align-items: center;
@@ -309,6 +329,96 @@
     .tool-result-row .res-arrow { color: var(--text-muted); }
     .tool-result-preview { color: var(--text-dim); }
 
+    /* ─── Confirm card ─── */
+    .confirm-card {
+      background: var(--bg-raised);
+      border: 1px solid var(--amber-dim);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      margin: 6px 0;
+      max-width: 480px;
+      font-size: 12px;
+    }
+
+    .confirm-card.confirmed { border-color: var(--amber-dim); opacity: 0.6; }
+    .confirm-card.declined  { border-color: var(--border); opacity: 0.4; }
+
+    .confirm-tool-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--amber);
+      margin-bottom: 6px;
+      letter-spacing: 0.04em;
+    }
+
+    .confirm-args {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+    }
+
+    .confirm-arg-row {
+      display: flex;
+      gap: 6px;
+      line-height: 1.55;
+      min-width: 0;
+    }
+
+    .confirm-arg-key { color: var(--text-muted); flex-shrink: 0; }
+
+    .confirm-arg-val {
+      color: var(--text-dim);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .confirm-btns {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .confirm-cancel,
+    .confirm-accept {
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      letter-spacing: 0.04em;
+    }
+
+    .confirm-cancel {
+      background: var(--bg-raised);
+      border: 1px solid var(--border);
+      color: var(--text-dim);
+    }
+
+    .confirm-accept {
+      background: var(--amber-faint);
+      border: 1px solid var(--amber-dim);
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .confirm-cancel:hover:not(:disabled),
+    .confirm-accept:hover:not(:disabled) { opacity: 0.75; }
+
+    .confirm-cancel:disabled,
+    .confirm-accept:disabled { opacity: 0.3; cursor: default; }
+
+    .confirm-status {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-align: right;
+      color: var(--text-dim);
+    }
+
     /* ─── Streaming cursor ─── */
     .stream-cursor {
       display: inline-block;
@@ -447,6 +557,20 @@
       #input-bar { padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       .msg { max-width: 96%; }
     }
+
+    #elms-debug-panel {
+      display: none;
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      color: #888;
+      padding: 4px 12px 8px;
+      max-height: 140px;
+      overflow: auto;
+      border-top: 1px solid #2a2a2a;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    #elms-debug-panel.elms-debug-on { display: block; }
   </style>
 </head>
 <body>
@@ -460,6 +584,7 @@
       <span id="status-dot"></span>
       <span id="status-label">idle</span>
     </div>
+    <button id="new-chat-btn" title="New conversation">+</button>
   </header>
 
   <div id="messages-wrap">
@@ -491,16 +616,21 @@
       </button>
     </div>
   </div>
+  <div id="elms-debug-panel" aria-live="polite"></div>
 </div>
 
 <script>
 (function () {
   'use strict';
 
+  const _urlp = new URLSearchParams(location.search);
+  const DEBUG = _urlp.get('debug') === '1' || localStorage.getItem('elms_debug') === '1';
+
   // ─── State ───────────────────────────────────────────────────────────────
   const SESSION_KEY = 'elms_session_id';
   let sessionId = localStorage.getItem(SESSION_KEY) || '';
   let isStreaming = false;
+  let awaitingFirstToken = false;
 
   // Current Elms turn state (reset each turn)
   let currentElmsBubble = null;   // the .bubble element
@@ -518,9 +648,25 @@
   const messagesWrap = document.getElementById('messages-wrap');
   const inputEl      = document.getElementById('input');
   const sendBtn      = document.getElementById('send-btn');
+  const newChatBtn   = document.getElementById('new-chat-btn');
   const statusDot    = document.getElementById('status-dot');
   const statusLabel  = document.getElementById('status-label');
   const emptyState   = document.getElementById('empty-state');
+  const debugPanel   = document.getElementById('elms-debug-panel');
+
+  function dbgLine(msg) {
+    if (!DEBUG) return;
+    console.log('[elms]', msg);
+    if (debugPanel) {
+      debugPanel.classList.add('elms-debug-on');
+      debugPanel.textContent += msg + '\n';
+      debugPanel.scrollTop = debugPanel.scrollHeight;
+    }
+  }
+
+  if (DEBUG) {
+    dbgLine('debug on (?debug=1 or localStorage elms_debug=1) · SSE frames normalized (CRLF ok)');
+  }
 
   // ─── Utilities ───────────────────────────────────────────────────────────
   function escapeHtml(s) {
@@ -531,10 +677,14 @@
       .replace(/"/g, '&quot;');
   }
 
-  function setStatus(state) {
-    // state: 'idle' | 'thinking'
-    statusDot.className = state === 'thinking' ? 'active' : '';
-    statusLabel.textContent = state;
+  function setStatus(state, label) {
+    const busy = state !== 'idle';
+    statusDot.className = busy ? 'active' : '';
+    if (label) {
+      statusLabel.textContent = label;
+    } else {
+      statusLabel.textContent = state === 'idle' ? 'idle' : 'working…';
+    }
   }
 
   function scrollToBottom(force) {
@@ -548,6 +698,19 @@
   function hideEmpty() {
     if (emptyState) emptyState.style.display = 'none';
   }
+
+  // ─── New chat ────────────────────────────────────────────────────────────
+  newChatBtn.addEventListener('click', () => {
+    if (isStreaming) return;
+    sessionId = '';
+    localStorage.removeItem(SESSION_KEY);
+    messagesEl.innerHTML = '';
+    const es = document.createElement('div');
+    es.id = 'empty-state';
+    es.innerHTML = '<div id="empty-glyph">◈</div><div id="empty-hint">say something</div>';
+    messagesEl.appendChild(es);
+    inputEl.focus();
+  });
 
   // ─── Auto-grow textarea ──────────────────────────────────────────────────
   function autoGrow() {
@@ -814,14 +977,17 @@
     scrollToBottom(true);
   }
 
-  // Proper SSE reader
+  function normalizeSseBuffer(s) {
+    return s.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  }
+
+  // Proper SSE reader (normalize CRLF — servers/proxies may use \r\n; \n\n alone misses \r\n\r\n)
   async function readSSE(response) {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buf = '';
 
     function processFrames() {
-      // SSE frames are separated by blank lines (\n\n or \r\n\r\n)
       while (true) {
         const frameEnd = buf.indexOf('\n\n');
         if (frameEnd === -1) break;
@@ -856,14 +1022,19 @@
       }
       if (res.done) break;
       buf += decoder.decode(res.value, { stream: true });
+      buf = normalizeSseBuffer(buf);
       processFrames();
     }
-    // process any remaining
+    buf = normalizeSseBuffer(buf);
     buf += '\n\n';
     processFrames();
   }
 
   function handleEvent(type, payload) {
+    if (DEBUG) {
+      const prev = payload.length > 160 ? payload.slice(0, 160) + '…' : payload;
+      dbgLine('sse event=' + type + ' data_len=' + payload.length + ' preview=' + JSON.stringify(prev));
+    }
     switch (type) {
       case 'session': {
         const sid = payload.trim();
@@ -873,11 +1044,32 @@
         }
         break;
       }
+      case 'status': {
+        try {
+          const o = JSON.parse(payload);
+          if (o.phase === 'connected') {
+            setStatus('busy', 'Connected…');
+          } else if (o.phase === 'processing') {
+            setStatus('busy', 'Elms is processing…');
+          } else if (o.phase === 'loading_model') {
+            setStatus('busy', 'Loading local model (may take a while)…');
+          }
+        } catch (e) { /* ignore */ }
+        break;
+      }
       case 'token': {
+        if (awaitingFirstToken) {
+          awaitingFirstToken = false;
+          setStatus('busy', 'Responding…');
+        }
         processToken(payload);
         break;
       }
       case 'tool_start': {
+        if (awaitingFirstToken) {
+          awaitingFirstToken = false;
+          setStatus('busy', 'Running tools…');
+        }
         try {
           const data = JSON.parse(payload);
           handleToolStart(data);
@@ -892,6 +1084,7 @@
         break;
       }
       case 'done': {
+        awaitingFirstToken = false;
         finalizeElmsTurn();
         setStatus('idle');
         isStreaming = false;
@@ -900,6 +1093,7 @@
         break;
       }
       case 'error': {
+        awaitingFirstToken = false;
         appendErrorMsg(payload.trim() || 'unknown error');
         setStatus('idle');
         isStreaming = false;
@@ -919,7 +1113,8 @@
 
     isStreaming = true;
     sendBtn.disabled = true;
-    setStatus('thinking');
+    awaitingFirstToken = true;
+    setStatus('busy', 'Working… (local model can take a while)');
 
     inputEl.value = '';
     inputEl.style.height = 'auto';
@@ -935,6 +1130,7 @@
         body: JSON.stringify({ message: text, session_id: sessionId }),
       });
     } catch (e) {
+      awaitingFirstToken = false;
       appendErrorMsg('connection error: ' + e.message);
       setStatus('idle');
       isStreaming = false;
@@ -943,6 +1139,7 @@
     }
 
     if (!response.ok) {
+      awaitingFirstToken = false;
       let errText = 'server error ' + response.status;
       try { errText = await response.text(); } catch (_) {}
       appendErrorMsg(errText);
@@ -956,6 +1153,7 @@
 
     // If server ended without sending 'done'
     if (isStreaming) {
+      awaitingFirstToken = false;
       finalizeElmsTurn();
       setStatus('idle');
       isStreaming = false;

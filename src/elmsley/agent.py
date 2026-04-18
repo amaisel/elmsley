@@ -71,6 +71,7 @@ async def run_agent_loop(
     on_token: Callable[[str], None] | None = None,
     on_tool_start: Callable[[ToolCall], None] | None = None,
     on_tool_result: Callable[[ToolCall, ToolResult], None] | None = None,
+    on_model_load_start: Callable[[], None] | None = None,
 ) -> list[Message]:
     config = config or load_config()
     max_iterations = max_iterations or config.max_iterations
@@ -82,6 +83,7 @@ async def run_agent_loop(
     messages.append(Message(role=Role.USER, content=user_input))
     tools_schema = tools_as_json_schema()
 
+    stopped_early = False
     for _ in range(max_iterations):
         response = await generate_response(
             messages=messages,
@@ -89,10 +91,13 @@ async def run_agent_loop(
             model_id=config.model_id,
             max_tokens=config.max_tokens,
             on_token=on_token,
+            generation_timeout_s=config.generation_timeout_s,
+            on_model_load_start=on_model_load_start,
         )
         messages.append(response)
 
         if not response.tool_calls:
+            stopped_early = True
             break
 
         for tc in response.tool_calls:
@@ -129,6 +134,15 @@ async def run_agent_loop(
                 content=result.content,
                 tool_call_id=result.tool_call_id,
             ))
+
+    if not stopped_early and max_iterations > 0:
+        messages.append(Message(
+            role=Role.ASSISTANT,
+            content=(
+                "[Stopped: reached the maximum number of agent steps (max_iterations). "
+                "Ask me to continue or narrow the task.]"
+            ),
+        ))
 
     return messages
 

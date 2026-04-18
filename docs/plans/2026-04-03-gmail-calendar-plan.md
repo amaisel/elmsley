@@ -2,7 +2,7 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Replace stub Gmail and Calendar tools with real Google API integrations, add OAuth auth with Keychain storage, and enable Qwen3 thinking mode.
+**Goal:** Replace stub Gmail and Calendar tools with real Google API integrations, add OAuth auth with Keychain storage, and enable phi-4 thinking mode.
 
 **Architecture:** Shared `auth.py` module handles OAuth 2.0 flow and Keychain token storage, exposes `get_gmail_service()` / `get_calendar_service()` helpers. Gmail and Calendar tool modules call Google APIs directly. Model changes bump max_tokens and enable thinking.
 
