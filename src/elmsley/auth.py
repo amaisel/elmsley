@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import keyring
+from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
@@ -41,6 +42,14 @@ def _load_credentials_from_keychain() -> Credentials | None:
     return Credentials.from_authorized_user_info(data, ALL_SCOPES)
 
 
+def _delete_credentials_from_keychain() -> None:
+    """Remove stored OAuth credentials from macOS Keychain if present."""
+    try:
+        keyring.delete_password(_KEYCHAIN_SERVICE, _KEYCHAIN_USERNAME)
+    except keyring.errors.PasswordDeleteError:
+        pass
+
+
 def _get_authenticated_credentials() -> Credentials:
     """Return valid Google OAuth credentials, refreshing or re-authenticating as needed."""
     creds = _load_credentials_from_keychain()
@@ -49,9 +58,15 @@ def _get_authenticated_credentials() -> Credentials:
         return creds
 
     if creds and creds.expired and creds.refresh_token:
-        creds.refresh(Request())
-        _save_credentials_to_keychain(creds)
-        return creds
+        try:
+            creds.refresh(Request())
+            _save_credentials_to_keychain(creds)
+            return creds
+        except RefreshError as exc:
+            err = str(exc).lower()
+            if "invalid_grant" not in err and "expired or revoked" not in err:
+                raise
+            _delete_credentials_from_keychain()
 
     # No valid credentials — run OAuth flow
     config = load_config()

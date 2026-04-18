@@ -3,6 +3,8 @@
 import json
 from unittest.mock import MagicMock, patch
 
+from google.auth.exceptions import RefreshError
+
 
 class TestKeychainStorage:
     """Tests for Keychain-based credential storage."""
@@ -101,3 +103,40 @@ class TestGetService:
             mock_build.assert_called_once_with(
                 "calendar", "v3", credentials=mock_creds
             )
+
+
+class TestAuthenticationRecovery:
+    """Tests for refresh-token recovery behavior."""
+
+    def test_revoked_refresh_token_falls_back_to_oauth_flow(self) -> None:
+        stale_creds = MagicMock()
+        stale_creds.valid = False
+        stale_creds.expired = True
+        stale_creds.refresh_token = "refresh-token"
+        stale_creds.refresh.side_effect = RefreshError(
+            "('invalid_grant: Token has been expired or revoked.', {'error': 'invalid_grant'})"
+        )
+
+        fresh_creds = MagicMock()
+        flow = MagicMock()
+        flow.run_local_server.return_value = fresh_creds
+
+        with (
+            patch("elmsley.auth._load_credentials_from_keychain", return_value=stale_creds),
+            patch("elmsley.auth._save_credentials_to_keychain") as mock_save,
+            patch("elmsley.auth.keyring") as mock_keyring,
+            patch("elmsley.auth.load_config") as mock_load_config,
+            patch("elmsley.auth.Path.exists", return_value=True),
+            patch("elmsley.auth.InstalledAppFlow.from_client_secrets_file", return_value=flow),
+        ):
+            mock_load_config.return_value.credentials_path = "~/.config/elmsley/credentials.json"
+
+            from elmsley.auth import _get_authenticated_credentials
+
+            result = _get_authenticated_credentials()
+
+        assert result is fresh_creds
+        stale_creds.refresh.assert_called_once()
+        mock_keyring.delete_password.assert_called_once_with("elmsley", "google-oauth-token")
+        flow.run_local_server.assert_called_once_with(port=0)
+        mock_save.assert_called_once_with(fresh_creds)
