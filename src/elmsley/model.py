@@ -14,6 +14,14 @@ logger = logging.getLogger("elmsley.model")
 _loaded: dict[str, tuple[Any, Any]] = {}
 _native_tool_support: dict[str, bool] = {}
 
+
+def _is_gemma4(model_id: str) -> bool:
+    """Gemma 4 is published as an mlx-vlm model and uses a non-JSON tool-call format;
+    treat it as a distinct backend and force the prompt-injected tool-call path."""
+    lowered = (model_id or "").lower()
+    return "gemma-4" in lowered or "gemma4" in lowered
+
+
 _TOOL_INJECTION_PROMPT = """
 ## Tool Calling
 
@@ -59,26 +67,40 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
         logger.info("reusing in-memory MLX model %s", model_id)
         return _loaded[model_id]
 
+    backend = "mlx_vlm" if _is_gemma4(model_id) else "mlx_lm"
     logger.info(
-        "mlx_lm.load(%r) starting — weights compile/load can take several minutes; "
+        "%s.load(%r) starting — weights compile/load can take several minutes; "
         "terminal may look idle until this returns.",
+        backend,
         model_id,
     )
-    from mlx_lm import load
+    if backend == "mlx_vlm":
+        from mlx_vlm import load
+    else:
+        from mlx_lm import load
 
     model, tokenizer = load(model_id)
     _loaded[model_id] = (model, tokenizer)
-    logger.info("mlx_lm.load(%r) finished — model ready for inference", model_id)
+    logger.info("%s.load(%r) finished — model ready for inference", backend, model_id)
     return model, tokenizer
 
 
 def _format_messages(
-    messages: list[Message], tools: list[dict], tokenizer: Any
+    messages: list[Message], tools: list[dict], tokenizer: Any,
+    model_id: str | None = None,
 ) -> str:
-    model_id: str = getattr(tokenizer, "name_or_path", "") or str(id(tokenizer))
-    if model_id not in _native_tool_support:
-        _native_tool_support[model_id] = bool(tools) and _has_native_tool_support(tokenizer, tools)
-    native = _native_tool_support[model_id]
+    tok_id: str = model_id or getattr(tokenizer, "name_or_path", "") or str(id(tokenizer))
+    if _is_gemma4(tok_id):
+        # Gemma 4's trained tool-call format (<|tool_call>call:name{args}) is not
+        # compatible with our parser. Force the prompt-injection path so the model
+        # emits <tool_call>{JSON}</tool_call> instead.
+        native = False
+    else:
+        if tok_id not in _native_tool_support:
+            _native_tool_support[tok_id] = (
+                bool(tools) and _has_native_tool_support(tokenizer, tools)
+            )
+        native = _native_tool_support[tok_id]
 
     chat_messages: list[dict[str, Any]] = []
     for m in messages:
@@ -186,7 +208,7 @@ async def generate_response(
     # Load in a worker thread so the asyncio loop keeps serving SSE (web UI) during HF/MLX load.
     model, tokenizer = await asyncio.to_thread(_load_model, model_id)
 
-    prompt = _format_messages(messages, tools, tokenizer)
+    prompt = _format_messages(messages, tools, tokenizer, model_id=model_id)
     logger.info(
         "chat prompt built (%d chars); starting MLX stream_generate (timeout=%ss)",
         len(prompt),
@@ -194,7 +216,10 @@ async def generate_response(
     )
 
     def _run() -> str:
-        from mlx_lm import stream_generate
+        if _is_gemma4(model_id):
+            from mlx_vlm import stream_generate
+        else:
+            from mlx_lm import stream_generate
 
         tokens: list[str] = []
         in_tool_call = False

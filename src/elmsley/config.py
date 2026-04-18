@@ -5,7 +5,7 @@ from pathlib import Path
 CONFIG_DIR = Path.home() / ".config" / "elmsley"
 CONFIG_FILE = CONFIG_DIR / "config.toml"
 
-DEFAULT_MODEL = "mlx-community/phi-4-4bit"
+DEFAULT_MODEL = "mlx-community/gemma-4-e4b-it-4bit"
 
 _VALID_AUTONOMY = frozenset({"low", "medium", "high"})
 
@@ -104,3 +104,4 @@ def save_default_config() -> None:
         "# cloud_fallback: only for large read_file results; does not route MLX to the cloud.\n"
         "cloud_fallback = false\n"
     )
+

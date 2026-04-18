@@ -1,4 +1,4 @@
-from elmsley.model import _parse_tool_calls
+from elmsley.model import _is_gemma4, _parse_tool_calls
 
 
 def test_parse_no_tool_calls():
@@ -42,3 +42,18 @@ def test_parse_malformed_json():
     content, calls = _parse_tool_calls(raw)
     assert calls == []
     assert "Some text." in content
+
+
+def test_is_gemma4_matches_expected_ids():
+    assert _is_gemma4("mlx-community/gemma-4-e4b-it-4bit")
+    assert _is_gemma4("mlx-community/gemma-4-e2b-4bit")
+    assert _is_gemma4("google/gemma-4-e4b-it")
+    assert _is_gemma4("MLX-COMMUNITY/GEMMA4-FOO")
+
+
+def test_is_gemma4_rejects_other_models():
+    assert not _is_gemma4("mlx-community/phi-4-4bit")
+    assert not _is_gemma4("mlx-community/Qwen3-4B-Instruct-2507-4bit")
+    assert not _is_gemma4("mlx-community/gemma-3-9b-it-4bit")
+    assert not _is_gemma4("")
+    assert not _is_gemma4(None)  # type: ignore[arg-type]

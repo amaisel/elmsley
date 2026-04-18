@@ -517,6 +517,7 @@ dependencies = [
     { name = "httpx" },
     { name = "keyring" },
     { name = "mlx-lm" },
+    { name = "mlx-vlm" },
 ]
 
 [package.optional-dependencies]
@@ -533,7 +534,6 @@ e2e = [
     { name = "pytest-playwright" },
 ]
 files = [
-    { name = "mlx-vlm" },
     { name = "pdfplumber" },
     { name = "pillow" },
     { name = "pymupdf" },
@@ -556,7 +556,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "keyring", specifier = ">=25.0" },
     { name = "mlx-lm", specifier = ">=0.22.0" },
-    { name = "mlx-vlm", marker = "extra == 'files'", specifier = ">=0.1" },
+    { name = "mlx-vlm", specifier = ">=0.1" },
     { name = "openai", marker = "extra == 'cloud'", specifier = ">=1.0" },
     { name = "pdfplumber", marker = "extra == 'files'", specifier = ">=0.11" },
     { name = "pillow", marker = "extra == 'files'", specifier = ">=10.0" },
