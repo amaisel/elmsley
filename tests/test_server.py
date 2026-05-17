@@ -1,11 +1,11 @@
 import asyncio
+import json
 from unittest.mock import patch
 
 import pytest
-from fastapi.testclient import TestClient
-
 from elmsley.server import _get_session, app
 from elmsley.types import Message, Role, ToolCall
+from fastapi.testclient import TestClient
 
 
 @pytest.fixture()
@@ -18,8 +18,46 @@ def clear_sessions():
     from elmsley import server as srv
 
     srv._sessions.clear()
+    srv._pending_confirms.clear()
     yield
     srv._sessions.clear()
+    srv._pending_confirms.clear()
+
+
+@pytest.fixture()
+def confirm_env(monkeypatch):
+    """Factory: isolate confirmation tests from config/env state."""
+    from elmsley import server as srv
+    from elmsley.config import ElmsleyConfig
+
+    original = srv._config
+
+    def _apply(*, autonomy: str = "medium", auto_confirm: str | None = None):
+        if auto_confirm is None:
+            monkeypatch.delenv("ELMSLEY_WEB_AUTO_CONFIRM", raising=False)
+        else:
+            monkeypatch.setenv("ELMSLEY_WEB_AUTO_CONFIRM", auto_confirm)
+        srv.configure(ElmsleyConfig(autonomy_level=autonomy))
+        return srv
+
+    yield _apply
+    srv._config = original
+
+
+async def _consume_sse_lines(client, body: dict) -> list[str]:
+    async with client.stream("POST", "/chat", json=body) as r:
+        assert r.status_code == 200
+        return [line async for line in r.aiter_lines()]
+
+
+async def _wait_for_pending_confirm(srv, session_id: str, *, timeout: float = 5.0) -> None:
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + timeout
+    while loop.time() < deadline:
+        if session_id in srv._pending_confirms:
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("pending confirmation was not registered")
 
 
 def _parse_sse(lines: list[str]) -> list[dict]:
@@ -186,3 +224,196 @@ async def test_concurrent_chats_serialize_inference():
     assert max_in_flight == 1, (
         f"expected serialized inference; observed {max_in_flight} concurrent runs"
     )
+
+
+@pytest.mark.asyncio
+async def test_confirm_flow_accept_resolves_callback(confirm_env):
+    """Server emits confirm_request, then resumes confirm_callback with True."""
+    import httpx
+
+    srv = confirm_env()
+    session_id, _history, _lock = srv._get_session("", 256)
+    decision: dict = {}
+
+    async def fake_loop(user_input, history, config, confirm_callback=None, on_token=None, **_kw):
+        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        if confirm_callback:
+            accepted, fallback = await confirm_callback(tc)
+            decision["accepted"] = accepted
+            decision["fallback"] = fallback
+        if on_token:
+            on_token("done")
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="done"),
+        ]
+
+    async def poster_task(client: httpx.AsyncClient) -> None:
+        await _wait_for_pending_confirm(srv, session_id)
+        r = await client.post(f"/confirm/{session_id}", json={"accept": True})
+        assert r.status_code == 200
+        assert r.json() == {"ok": True}
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            lines, _ = await asyncio.wait_for(
+                asyncio.gather(
+                    _consume_sse_lines(ac, {"message": "send it", "session_id": session_id}),
+                    poster_task(ac),
+                ),
+                timeout=10,
+            )
+
+    events = _parse_sse(lines)
+    confirm_events = [e for e in events if e["event"] == "confirm_request"]
+    assert decision == {"accepted": True, "fallback": None}
+    assert json.loads(confirm_events[0]["data"]) == {
+        "name": "send_email",
+        "args": {"to": "x@y.com"},
+    }
+
+
+@pytest.mark.asyncio
+async def test_confirm_flow_decline_resolves_false(confirm_env):
+    """POST /confirm with accept=false makes confirm_callback return False."""
+    import httpx
+
+    srv = confirm_env()
+    session_id, _history, _lock = srv._get_session("", 256)
+    decision: dict = {}
+
+    async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
+        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        if confirm_callback:
+            accepted, fallback = await confirm_callback(tc)
+            decision["accepted"] = accepted
+            decision["fallback"] = fallback
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="ok"),
+        ]
+
+    async def poster_task(client: httpx.AsyncClient) -> None:
+        await _wait_for_pending_confirm(srv, session_id)
+        r = await client.post(f"/confirm/{session_id}", json={"accept": False})
+        assert r.status_code == 200
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            await asyncio.wait_for(
+                asyncio.gather(
+                    _consume_sse_lines(ac, {"message": "go", "session_id": session_id}),
+                    poster_task(ac),
+                ),
+                timeout=10,
+            )
+
+    assert decision == {"accepted": False, "fallback": None}
+
+
+@pytest.mark.asyncio
+async def test_confirm_flow_timeout_treated_as_decline(confirm_env, monkeypatch):
+    """If the user never POSTs /confirm, the server times out and returns False."""
+    import httpx
+
+    srv = confirm_env()
+    monkeypatch.setattr(srv, "_CONFIRM_TIMEOUT_S", 0.2)
+    decision: dict = {}
+
+    async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
+        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        if confirm_callback:
+            accepted, _fallback = await confirm_callback(tc)
+            decision["accepted"] = accepted
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="timed"),
+        ]
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            lines = await asyncio.wait_for(
+                _consume_sse_lines(ac, {"message": "go", "session_id": ""}),
+                timeout=5,
+            )
+
+    events = _parse_sse(lines)
+    assert decision == {"accepted": False}
+    assert "confirm_request" in [e["event"] for e in events]
+
+
+def test_confirm_unknown_session_returns_404(client):
+    r = client.post("/confirm/nonexistent-session-id", json={"accept": True})
+    assert r.status_code == 404
+    assert r.json() == {"error": "no pending confirmation"}
+
+
+@pytest.mark.asyncio
+async def test_autonomy_high_skips_confirm_request_CHARACTERIZATION(confirm_env):
+    """CHARACTERIZATION TEST: locks in known-wrong high-autonomy behavior.
+
+    At autonomy=high the server's confirm_callback returns True immediately and
+    never emits a confirm_request event, even for send_email. This contradicts
+    CLAUDE.md product principle #4. When the high-stakes carve-out lands, this
+    test should fail; update it to assert the new behavior then.
+    """
+    import httpx
+
+    confirm_env(autonomy="high")
+    decision: dict = {}
+
+    async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
+        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        if confirm_callback:
+            accepted, _fallback = await confirm_callback(tc)
+            decision["accepted"] = accepted
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="ok"),
+        ]
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            lines = await asyncio.wait_for(
+                _consume_sse_lines(ac, {"message": "go", "session_id": ""}),
+                timeout=5,
+            )
+
+    events_seen = [e["event"] for e in _parse_sse(lines)]
+    assert decision == {"accepted": True}
+    assert "confirm_request" not in events_seen
+
+
+@pytest.mark.asyncio
+async def test_env_auto_confirm_skips_confirm_request(confirm_env):
+    """ELMSLEY_WEB_AUTO_CONFIRM=1 short-circuits confirmation at medium autonomy."""
+    import httpx
+
+    confirm_env(autonomy="medium", auto_confirm="1")
+    decision: dict = {}
+
+    async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
+        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        if confirm_callback:
+            accepted, _fallback = await confirm_callback(tc)
+            decision["accepted"] = accepted
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="ok"),
+        ]
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            lines = await asyncio.wait_for(
+                _consume_sse_lines(ac, {"message": "go", "session_id": ""}),
+                timeout=5,
+            )
+
+    events_seen = [e["event"] for e in _parse_sse(lines)]
+    assert decision == {"accepted": True}
+    assert "confirm_request" not in events_seen

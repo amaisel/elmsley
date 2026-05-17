@@ -36,6 +36,7 @@ def configure(config: ElmsleyConfig) -> None:
 # Each entry: (history, last_touch_monotonic, lock)
 _sessions: dict[str, tuple[list[Message], float, asyncio.Lock]] = {}
 _SESSION_TTL = 3600.0  # 1 hour
+_CONFIRM_TIMEOUT_S = 120.0  # how long POST /confirm may take before treating as declined
 _pending_confirms: dict[str, "asyncio.Future[bool]"] = {}
 
 # Global inference lock: MLX/Metal aborts the process with an
@@ -167,7 +168,7 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
         future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
         _pending_confirms[actual_session_id] = future
         try:
-            accepted = await asyncio.wait_for(future, timeout=120.0)
+            accepted = await asyncio.wait_for(future, timeout=_CONFIRM_TIMEOUT_S)
             return accepted, None
         except TimeoutError:
             _pending_confirms.pop(actual_session_id, None)
