@@ -6,6 +6,7 @@ import logging
 import os
 import time
 import uuid
+import weakref
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
@@ -36,6 +37,24 @@ def configure(config: ElmsleyConfig) -> None:
 _sessions: dict[str, tuple[list[Message], float, asyncio.Lock]] = {}
 _SESSION_TTL = 3600.0  # 1 hour
 _pending_confirms: dict[str, "asyncio.Future[bool]"] = {}
+
+# Global inference lock: MLX/Metal aborts the process with an
+# `encodeSignalEvent: with uncommitted encoder` assertion when two stream_generate
+# calls overlap on the same model. The per-session lock above only serializes
+# within one session; this serializes across all sessions/tabs. Keyed by loop so
+# tests with multiple event loops don't deadlock on a stale lock.
+_inference_locks: "weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock]" = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _get_inference_lock() -> asyncio.Lock:
+    loop = asyncio.get_running_loop()
+    lock = _inference_locks.get(loop)
+    if lock is None:
+        lock = asyncio.Lock()
+        _inference_locks[loop] = lock
+    return lock
 
 
 class ChatRequest(BaseModel):
@@ -161,7 +180,7 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
         })
 
     async def _run() -> None:
-        async with session_lock:
+        async with session_lock, _get_inference_lock():
             try:
                 queue.put_nowait({
                     "event": "status",

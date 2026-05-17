@@ -1,3 +1,4 @@
+import asyncio
 from unittest.mock import patch
 
 import pytest
@@ -138,3 +139,50 @@ def test_session_reuses_same_lock():
     sid2, _h2, lock2 = _get_session(sid1, 256)
     assert sid1 == sid2
     assert lock1 is lock2
+
+
+@pytest.mark.asyncio
+async def test_concurrent_chats_serialize_inference():
+    """Two parallel /chat requests must not run inference concurrently.
+
+    MLX/Metal aborts the process with an `encodeSignalEvent` assertion when two
+    inference calls overlap on the same model. The per-session asyncio.Lock does
+    not protect against cross-session concurrency, so a global inference lock is
+    required around run_agent_loop. Uses httpx.AsyncClient on a single event
+    loop (Starlette's TestClient creates a fresh loop per call, so it can't
+    exercise the in-process lock).
+    """
+    import httpx
+
+    in_flight = 0
+    max_in_flight = 0
+
+    async def slow_loop(user_input, history, config, on_token=None, **_kw):
+        nonlocal in_flight, max_in_flight
+        in_flight += 1
+        max_in_flight = max(max_in_flight, in_flight)
+        await asyncio.sleep(0.15)
+        in_flight -= 1
+        if on_token:
+            on_token("ok")
+        return [
+            Message(role=Role.USER, content=user_input),
+            Message(role=Role.ASSISTANT, content="ok"),
+        ]
+
+    async def fire(client: httpx.AsyncClient, msg: str) -> None:
+        async with client.stream(
+            "POST", "/chat", json={"message": msg, "session_id": ""}
+        ) as r:
+            assert r.status_code == 200
+            async for _ in r.aiter_lines():
+                pass
+
+    with patch("elmsley.server.run_agent_loop", new=slow_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
+            await asyncio.gather(fire(ac, "a"), fire(ac, "b"))
+
+    assert max_in_flight == 1, (
+        f"expected serialized inference; observed {max_in_flight} concurrent runs"
+    )

@@ -635,7 +635,7 @@
   // Current Elms turn state (reset each turn)
   let currentElmsBubble = null;   // the .bubble element
   let currentElmsMsg    = null;   // the .msg.elms element
-  let rawBuffer         = '';     // accumulated raw text (may contain <think>)
+  let rawBuffer         = '';     // accumulated raw text (may contain <redacted_thinking>)
   let streamCursor      = null;   // the blinking cursor span
 
   // Think-block streaming state
@@ -815,19 +815,19 @@
     inThink = false;
   }
 
-  // ─── Process incoming token text (handles <think> tags) ──────────────────
+  // ─── Process incoming token text (handles <redacted_thinking> tags) ──────────────────
   function processToken(chunk) {
     // We process character-by-character only when we might be in a tag boundary.
-    // For performance: accumulate rawBuffer and scan for <think> / </think>.
+    // For performance: accumulate rawBuffer and scan for <redacted_thinking> / </redacted_thinking>.
     rawBuffer += chunk;
 
     while (rawBuffer.length > 0) {
       if (inThink) {
-        // Look for </think>
-        const closeTag = rawBuffer.indexOf('</think>');
+        // Look for </redacted_thinking>
+        const closeTag = rawBuffer.indexOf('</redacted_thinking>');
         if (closeTag === -1) {
           // Check if rawBuffer ends with a partial closing tag
-          const partial = partialSuffix(rawBuffer, '</think>');
+          const partial = partialSuffix(rawBuffer, '</redacted_thinking>');
           if (partial > 0) {
             // flush safe prefix, hold back potential-tag tail
             const safe = rawBuffer.slice(0, rawBuffer.length - partial);
@@ -841,15 +841,15 @@
         } else {
           // flush text before close tag
           if (closeTag > 0) appendTextToThink(rawBuffer.slice(0, closeTag));
-          rawBuffer = rawBuffer.slice(closeTag + '</think>'.length);
+          rawBuffer = rawBuffer.slice(closeTag + '</redacted_thinking>'.length);
           closeThinkBlock();
         }
       } else {
-        // Look for <think>
-        const openTag = rawBuffer.indexOf('<think>');
+        // Look for <redacted_thinking>
+        const openTag = rawBuffer.indexOf('<redacted_thinking>');
         if (openTag === -1) {
           // Check if rawBuffer ends with a partial opening tag
-          const partial = partialSuffix(rawBuffer, '<think>');
+          const partial = partialSuffix(rawBuffer, '<redacted_thinking>');
           if (partial > 0) {
             const safe = rawBuffer.slice(0, rawBuffer.length - partial);
             if (safe) appendTextToCurrent(safe);
@@ -862,7 +862,7 @@
         } else {
           // flush text before think tag
           if (openTag > 0) appendTextToCurrent(rawBuffer.slice(0, openTag));
-          rawBuffer = rawBuffer.slice(openTag + '<think>'.length);
+          rawBuffer = rawBuffer.slice(openTag + '<redacted_thinking>'.length);
           openThinkBlock();
         }
       }
@@ -951,6 +951,96 @@
       : preview;
     currentToolBlock = null;
     scrollToBottom(false);
+  }
+
+  // ─── Confirm request ─────────────────────────────────────────────────────
+  // Server suspends inside confirm_callback and waits up to 120s for a
+  // POST /confirm/{session_id}. We render an inline card with accept/cancel.
+  function handleConfirmRequest(data) {
+    if (!currentElmsBubble) return;
+
+    const card = document.createElement('div');
+    card.className = 'confirm-card';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'confirm-tool-name';
+    nameEl.textContent = data.name;
+    card.appendChild(nameEl);
+
+    const args = (data.args && typeof data.args === 'object') ? data.args : {};
+    if (Object.keys(args).length > 0) {
+      const argsEl = document.createElement('div');
+      argsEl.className = 'confirm-args';
+      for (const [k, v] of Object.entries(args)) {
+        const row = document.createElement('div');
+        row.className = 'confirm-arg-row';
+        const ke = document.createElement('span');
+        ke.className = 'confirm-arg-key';
+        ke.textContent = k + ':';
+        const ve = document.createElement('span');
+        ve.className = 'confirm-arg-val';
+        ve.textContent = typeof v === 'string' ? v : JSON.stringify(v);
+        ve.title = ve.textContent;
+        row.appendChild(ke);
+        row.appendChild(ve);
+        argsEl.appendChild(row);
+      }
+      card.appendChild(argsEl);
+    }
+
+    const btns = document.createElement('div');
+    btns.className = 'confirm-btns';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'confirm-cancel';
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'decline';
+    const acceptBtn = document.createElement('button');
+    acceptBtn.className = 'confirm-accept';
+    acceptBtn.type = 'button';
+    acceptBtn.textContent = 'allow';
+    btns.appendChild(cancelBtn);
+    btns.appendChild(acceptBtn);
+    card.appendChild(btns);
+
+    currentElmsBubble.insertBefore(card, streamCursor);
+    scrollToBottom(false);
+
+    let settled = false;
+    async function decide(accept) {
+      if (settled) return;
+      settled = true;
+      cancelBtn.disabled = true;
+      acceptBtn.disabled = true;
+      try {
+        const r = await fetch('/confirm/' + encodeURIComponent(sessionId), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accept }),
+        });
+        if (!r.ok) {
+          const status = document.createElement('div');
+          status.className = 'confirm-status';
+          status.textContent = 'error: ' + r.status;
+          card.appendChild(status);
+          return;
+        }
+      } catch (e) {
+        const status = document.createElement('div');
+        status.className = 'confirm-status';
+        status.textContent = 'connection error';
+        card.appendChild(status);
+        return;
+      }
+      card.classList.add(accept ? 'confirmed' : 'declined');
+      btns.remove();
+      const status = document.createElement('div');
+      status.className = 'confirm-status';
+      status.textContent = accept ? 'allowed' : 'declined';
+      card.appendChild(status);
+    }
+
+    acceptBtn.addEventListener('click', () => decide(true));
+    cancelBtn.addEventListener('click', () => decide(false));
   }
 
   // ─── Finalize Elms turn ──────────────────────────────────────────────────
@@ -1084,6 +1174,19 @@
         try {
           const data = JSON.parse(payload);
           handleToolResult(data);
+        } catch (e) { /* ignore malformed */ }
+        break;
+      }
+      case 'confirm_request': {
+        if (awaitingFirstToken) {
+          awaitingFirstToken = false;
+          setStatus('busy', 'Waiting for confirmation…');
+        } else {
+          setStatus('busy', 'Waiting for confirmation…');
+        }
+        try {
+          const data = JSON.parse(payload);
+          handleConfirmRequest(data);
         } catch (e) { /* ignore malformed */ }
         break;
       }

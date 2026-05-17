@@ -1,4 +1,12 @@
-from elmsley.model import _is_gemma4, _parse_tool_calls
+from elmsley.model import (
+    _CANONICAL_THINK_CLOSE,
+    _CANONICAL_THINK_OPEN,
+    ThinkingFormat,
+    _is_gemma4,
+    _parse_tool_calls,
+    _ThinkingTranslator,
+    _thinking_format_for,
+)
 
 
 def test_parse_no_tool_calls():
@@ -56,4 +64,106 @@ def test_is_gemma4_rejects_other_models():
     assert not _is_gemma4("mlx-community/Qwen3-4B-Instruct-2507-4bit")
     assert not _is_gemma4("mlx-community/gemma-3-9b-it-4bit")
     assert not _is_gemma4("")
+
+
+# ─── Thinking format / translator ──────────────────────────────────────────
+
+
+def test_thinking_format_for_gemma4_returns_native_markers():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    assert fmt is not None
+    assert fmt.open == "<|channel>thought"
+    assert fmt.close == "<channel|>"
+
+
+def test_thinking_format_for_unknown_model_returns_none():
+    assert _thinking_format_for("mlx-community/something-new") is None
+    assert _thinking_format_for("") is None
+
+
+def test_thinking_format_strip_removes_single_block():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    raw = "before<|channel>thought\nplanning...\n<channel|>after"
+    assert fmt.strip(raw) == "beforeafter"
+
+
+def test_thinking_format_strip_removes_multiple_blocks():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    raw = "<|channel>thought\na\n<channel|>mid<|channel>thought\nb\n<channel|>end"
+    assert fmt.strip(raw) == "midend"
+
+
+def test_thinking_format_strip_handles_no_thinking_block():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    assert fmt.strip("plain text") == "plain text"
+
+
+def _drive(translator: _ThinkingTranslator, chunks: list[str]) -> str:
+    out: list[str] = []
+    for c in chunks:
+        out.extend(translator.feed(c))
+    out.append(translator.flush())
+    return "".join(out)
+
+
+def test_translator_passes_through_when_no_markers():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    tr = _ThinkingTranslator(fmt)
+    assert _drive(tr, ["hello ", "world"]) == "hello world"
+
+
+def test_translator_translates_complete_block_in_one_chunk():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    tr = _ThinkingTranslator(fmt)
+    raw = "pre<|channel>thought\nplan\n<channel|>post"
+    assert _drive(tr, [raw]) == (
+        f"pre{_CANONICAL_THINK_OPEN}\nplan\n{_CANONICAL_THINK_CLOSE}post"
+    )
+
+
+def test_translator_buffers_marker_split_across_chunks():
+    """The open marker arrives one character at a time — the translator must not leak any
+    of the marker's characters as visible text."""
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    tr = _ThinkingTranslator(fmt)
+    chunks = list("pre<|channel>thought\nbody<channel|>after")
+    assert _drive(tr, chunks) == (
+        f"pre{_CANONICAL_THINK_OPEN}\nbody{_CANONICAL_THINK_CLOSE}after"
+    )
+
+
+def test_translator_handles_multiple_consecutive_blocks():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    tr = _ThinkingTranslator(fmt)
+    raw = (
+        "<|channel>thought\nA\n<channel|>mid"
+        "<|channel>thought\nB\n<channel|>tail"
+    )
+    out = _drive(tr, [raw])
+    assert out == (
+        f"{_CANONICAL_THINK_OPEN}\nA\n{_CANONICAL_THINK_CLOSE}mid"
+        f"{_CANONICAL_THINK_OPEN}\nB\n{_CANONICAL_THINK_CLOSE}tail"
+    )
+
+
+def test_translator_flush_closes_unterminated_thinking():
+    """If the stream cuts off mid-thinking we still emit a close so the UI doesn't hang."""
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    tr = _ThinkingTranslator(fmt)
+    out = _drive(tr, ["<|channel>thought\nincomplete"])
+    assert out.startswith(_CANONICAL_THINK_OPEN)
+    assert out.endswith(_CANONICAL_THINK_CLOSE)
+    assert "incomplete" in out
+
+
+def test_parse_tool_calls_strips_gemma_thinking_when_format_given():
+    fmt = _thinking_format_for("mlx-community/gemma-4-e4b-it-4bit")
+    raw = (
+        "<|channel>thought\nlet me think\n<channel|>"
+        '<tool_call>\n{"name": "x", "arguments": {}}\n</tool_call>'
+    )
+    content, calls = _parse_tool_calls(raw, thinking_format=fmt)
+    assert content == ""
+    assert len(calls) == 1
+    assert calls[0].name == "x"
     assert not _is_gemma4(None)  # type: ignore[arg-type]

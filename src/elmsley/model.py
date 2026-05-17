@@ -3,7 +3,8 @@ import json
 import logging
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from typing import Any
 
 from elmsley.config import DEFAULT_MODEL, load_config
@@ -20,6 +21,96 @@ def _is_gemma4(model_id: str) -> bool:
     treat it as a distinct backend and force the prompt-injected tool-call path."""
     lowered = (model_id or "").lower()
     return "gemma-4" in lowered or "gemma4" in lowered
+
+
+# ─── Thinking-channel adapter ──────────────────────────────────────────────
+#
+# Different model families emit thinking in different formats:
+#   Gemma 4:           <|channel>thought\n...\n<channel|>
+#   Qwen 3:            <think>...</think>
+#   GPT-OSS / harmony: <|channel|>analysis<|message|>...<|channel|>final<|message|>
+#
+# We translate all of them to a single canonical wire form before invoking
+# on_token, so the CLI and SPA only need to know one pair of markers.
+
+_CANONICAL_THINK_OPEN = "<redacted_thinking>"
+_CANONICAL_THINK_CLOSE = "</redacted_thinking>"
+
+
+@dataclass(frozen=True)
+class ThinkingFormat:
+    open: str
+    close: str
+
+    def strip(self, text: str) -> str:
+        pattern = re.escape(self.open) + r".*?" + re.escape(self.close)
+        return re.sub(pattern, "", text, flags=re.DOTALL)
+
+
+_THINKING_FORMATS: dict[str, ThinkingFormat] = {
+    "gemma4": ThinkingFormat(open="<|channel>thought", close="<channel|>"),
+}
+
+
+def _thinking_format_for(model_id: str) -> ThinkingFormat | None:
+    if _is_gemma4(model_id):
+        return _THINKING_FORMATS["gemma4"]
+    return None
+
+
+def _partial_suffix(s: str, needle: str) -> int:
+    """Return the longest k such that s[-k:] is a prefix of needle (0 if none)."""
+    max_len = min(len(needle) - 1, len(s))
+    for length in range(max_len, 0, -1):
+        if needle.startswith(s[-length:]):
+            return length
+    return 0
+
+
+class _ThinkingTranslator:
+    """Translates a native thinking format to the canonical wire form on a token stream.
+
+    Buffers across token boundaries because markers can straddle them. `feed` may yield
+    zero, one, or many output strings per call; `flush` is called at end-of-stream and
+    will auto-close an unterminated thinking block so downstream UIs don't hang open.
+    """
+
+    def __init__(self, fmt: ThinkingFormat) -> None:
+        self._open = fmt.open
+        self._close = fmt.close
+        self._buf = ""
+        self._in_think = False
+
+    def feed(self, chunk: str) -> Iterator[str]:
+        self._buf += chunk
+        while self._buf:
+            needle = self._close if self._in_think else self._open
+            idx = self._buf.find(needle)
+            if idx == -1:
+                partial = _partial_suffix(self._buf, needle)
+                if partial > 0:
+                    safe = self._buf[:-partial]
+                    if safe:
+                        yield safe
+                    self._buf = self._buf[-partial:]
+                    return
+                yield self._buf
+                self._buf = ""
+                return
+            pre = self._buf[:idx]
+            if pre:
+                yield pre
+            yield _CANONICAL_THINK_CLOSE if self._in_think else _CANONICAL_THINK_OPEN
+            self._buf = self._buf[idx + len(needle):]
+            self._in_think = not self._in_think
+
+    def flush(self) -> str:
+        out = self._buf
+        self._buf = ""
+        if self._in_think:
+            out += _CANONICAL_THINK_CLOSE
+            self._in_think = False
+        return out
 
 
 _TOOL_INJECTION_PROMPT = """
@@ -164,12 +255,21 @@ def _format_messages(
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
 
 
-def _parse_tool_calls(raw_text: str) -> tuple[str, list[ToolCall]]:
+def _parse_tool_calls(
+    raw_text: str,
+    thinking_format: ThinkingFormat | None = None,
+) -> tuple[str, list[ToolCall]]:
     tool_calls: list[ToolCall] = []
 
-    # Strip thinking blocks before parsing
+    # Strip thinking blocks before parsing — both the model-native form (if known)
+    # and the canonical wire form (in case the stream was already translated).
+    if thinking_format is not None:
+        raw_text = thinking_format.strip(raw_text)
     raw_text = re.sub(
-        r"<redacted_thinking>.*?</redacted_thinking>", "", raw_text, flags=re.DOTALL,
+        re.escape(_CANONICAL_THINK_OPEN) + r".*?" + re.escape(_CANONICAL_THINK_CLOSE),
+        "",
+        raw_text,
+        flags=re.DOTALL,
     ).strip()
 
     pattern = r"<tool_call>\s*(\{.*?\})\s*</tool_call>"
@@ -215,6 +315,8 @@ async def generate_response(
         timeout if timeout else "off",
     )
 
+    fmt = _thinking_format_for(model_id)
+
     def _run() -> str:
         if _is_gemma4(model_id):
             from mlx_vlm import stream_generate
@@ -224,6 +326,16 @@ async def generate_response(
         tokens: list[str] = []
         in_tool_call = False
         saw_first_token = False
+        translator = _ThinkingTranslator(fmt) if fmt else None
+
+        def _emit(chunk: str) -> None:
+            if not on_token or in_tool_call:
+                return
+            if translator is None:
+                on_token(chunk)
+                return
+            for out in translator.feed(chunk):
+                on_token(out)
 
         for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens):
             token = response.text if hasattr(response, "text") else str(response)
@@ -236,8 +348,17 @@ async def generate_response(
                 acc = "".join(tokens)
                 if "<tool_call>" in acc:
                     in_tool_call = True
+                    if translator is not None:
+                        leftover = translator.flush()
+                        if leftover:
+                            on_token(leftover)
                 else:
-                    on_token(token)
+                    _emit(token)
+
+        if on_token and not in_tool_call and translator is not None:
+            leftover = translator.flush()
+            if leftover:
+                on_token(leftover)
 
         return "".join(tokens)
 
@@ -264,7 +385,7 @@ async def generate_response(
             content=f"[Error: model generation failed: {exc}]",
             tool_calls=[],
         )
-    content, tool_calls = _parse_tool_calls(raw_text)
+    content, tool_calls = _parse_tool_calls(raw_text, thinking_format=fmt)
     logger.info(
         "generate_response done (model=%s, ~%d chars in raw output)",
         model_id,
