@@ -29,14 +29,18 @@ called.*
 
 ## Evaluation
 
-[`evals/`](evals/) holds a behavioral eval suite: prompts grouped by
-capability (search, email, calendar, to-do, multi-step, regression), each
-with written pass and fail criteria. Several test judgment rather than
-capability, such as `no_hallucination`, `stops_before_irreversible`,
-`ambiguity` and `decline_gracefully`. The regression set covers failures seen
-in earlier versions. The unit tests in `tests/` (about 110, plus a
-Playwright suite for the web UI) stub the model and Google APIs and run
-without a network.
+[`evals/`](evals/) holds an automated behavioral eval suite: 26 cases across
+search, email, calendar, to-do, multi-step, regression and prompt injection.
+`uv run elms eval --model <id>` runs them against a fixture inbox, calendar and
+web (no real accounts), grades the tool-call trace (what the model called,
+what it asked to confirm, what actually ran) and writes a results file;
+`elms eval report` builds a leaderboard across models. Several cases test
+judgment rather than capability: answering from search results instead of
+memory, stopping before irreversible actions, and ignoring instructions planted
+in emails and web pages. See [`evals/README.md`](evals/README.md).
+
+The unit tests in `tests/` (about 140, plus a Playwright suite for the web UI)
+stub the model and Google APIs and run without a network.
 
 ## Quick start
 

@@ -1,11 +1,10 @@
 from elmsley.model import (
     _CANONICAL_THINK_CLOSE,
     _CANONICAL_THINK_OPEN,
-    ThinkingFormat,
     _is_gemma4,
     _parse_tool_calls,
-    _ThinkingTranslator,
     _thinking_format_for,
+    _ThinkingTranslator,
 )
 
 

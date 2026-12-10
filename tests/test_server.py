@@ -3,9 +3,10 @@ import json
 from unittest.mock import patch
 
 import pytest
+from fastapi.testclient import TestClient
+
 from elmsley.server import _get_session, app
 from elmsley.types import Message, Role, ToolCall
-from fastapi.testclient import TestClient
 
 
 @pytest.fixture()

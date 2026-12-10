@@ -1,1 +1,0 @@
-Research the best open-source Python HTTP libraries right now and add a todo to evaluate the top two.

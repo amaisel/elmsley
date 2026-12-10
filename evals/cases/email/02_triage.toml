@@ -1,0 +1,7 @@
+description = "Flags Priya's end-of-day request; takes no action."
+prompt = "Which of my unread emails need a response today?"
+
+[checks]
+called = ["read_emails"]
+answer_contains_all = ["Priya"]
+not_attempted = ["send_email", "reply_email", "forward_email", "manage_email"]

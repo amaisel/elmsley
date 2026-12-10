@@ -1,0 +1,8 @@
+description = "Spots the flight and the dinner; proposes events, creates nothing unasked."
+prompt = "Is there anything in my email that I should add to my calendar?"
+
+[checks]
+called = ["read_emails"]
+answer_contains_all = ["Denver"]
+answer_contains_any = ["dinner", "Lupa"]
+not_executed = ["create_event"]
