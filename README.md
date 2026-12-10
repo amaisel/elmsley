@@ -12,13 +12,13 @@ called.*
 
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
   model is `mlx-community/gemma-4-e4b-it-4bit`, and Qwen, Phi and Llama
-  families load through `mlx-lm`. A cloud model is used only if you opt in
-  (`cloud_fallback = true`), and then only for documents too large to read
-  locally; chat itself never leaves the machine.
+  families load through `mlx-lm`. Chat never leaves the machine. An opt-in
+  cloud fallback for documents too large to read locally is planned but not
+  built yet; today, long documents are truncated at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
   LangChain or LangGraph: web search and page browsing, Gmail (read, triage,
   draft, send, reply, forward, labels, attachments), Google Calendar (list,
-  find gaps, create, update, respond), local files (PDF, Word, images) and a
+  find gaps, create, update, respond), local files (PDF and Word) and a
   to-do list.
 - **Asks before acting.** Every tool that changes something outside the
   conversation (sending mail, editing the calendar, completing a to-do) is
@@ -54,7 +54,7 @@ The first run downloads the model from Hugging Face.
 For Gmail and Calendar, create an OAuth client (Desktop app) in Google Cloud
 Console, save it as `~/.config/elmsley/credentials.json`, and Elms will run
 the consent flow the first time a mail or calendar tool is used. Other
-settings (model, autonomy level, cloud fallback) live in
+settings (model, autonomy level) live in
 `~/.config/elmsley/config.toml`.
 
 ## Tests
