@@ -210,3 +210,13 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Obsidian vault settings
+.obsidian/
+
+# Google OAuth client secrets, if ever copied into the repo
+credentials.json
+token.json
+
+# macOS
+.DS_Store
