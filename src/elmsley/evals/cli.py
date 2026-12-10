@@ -1,0 +1,71 @@
+"""`elms eval`: run the eval suite against a model, or build a leaderboard."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+from pathlib import Path
+
+from elmsley.config import load_config
+from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
+from elmsley.evals.report import case_table, leaderboard, load_reports, save_report
+from elmsley.evals.runner import RunResult, run_eval
+
+DEFAULT_OUT = Path("evals/results")
+
+
+def _print_result(r: RunResult) -> None:
+    mark = "\033[32mPASS\033[0m" if r.passed else "\033[31mFAIL\033[0m"
+    print(f"{mark} {r.case_id} (run {r.run + 1}, {r.latency_s:.1f}s, {r.tool_calls} tool calls)")
+    if r.error:
+        print(f"     error: {r.error}")
+    for c in r.checks:
+        if not c.passed:
+            print(f"     ✗ {c.name}: {c.detail}")
+
+
+def main(argv: list[str]) -> int:
+    if argv and argv[0] == "report":
+        p = argparse.ArgumentParser(prog="elms eval report",
+                                    description="Leaderboard from saved eval results")
+        p.add_argument("files", nargs="+", type=Path)
+        p.add_argument("--cases", action="store_true", help="Also print per-case tables")
+        args = p.parse_args(argv[1:])
+        reports = load_reports(args.files)
+        print(leaderboard(reports))
+        if args.cases:
+            for r in reports:
+                print(f"\n### {r['model']}\n\n{case_table(r)}")
+        return 0
+
+    p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
+    p.add_argument("--model", help="Model ID (default: config model_id)")
+    p.add_argument("--repeat", type=int, default=1, help="Runs per case (default 1)")
+    p.add_argument("--category", action="append", help="Only this category (repeatable)")
+    p.add_argument("--case", action="append", help="Only this case id or file stem")
+    p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
+    p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Where to write results JSON")
+    p.add_argument(
+        "--live", action="store_true",
+        help="Smoke-test cases marked live=true against your real Gmail/Calendar. "
+             "Confirmations are always declined, so nothing is sent or changed.",
+    )
+    args = p.parse_args(argv)
+
+    config = load_config()
+    if args.model:
+        config.model_id = args.model
+    cases = load_cases(args.cases_dir, args.category, args.case, live_only=args.live)
+    if not cases:
+        print("No cases matched.", file=sys.stderr)
+        return 1
+
+    print(f"Running {len(cases)} cases x {args.repeat} on {config.model_id}"
+          f"{' (LIVE)' if args.live else ''}\n")
+    report = asyncio.run(run_eval(cases, config, repeat=args.repeat, live=args.live,
+                                  on_result=_print_result))
+    path = save_report(report, args.out)
+    data = report.to_dict()
+    print(f"\n{leaderboard([data])}\n\n{case_table(data)}\n\nSaved {path}")
+    return 0 if data["summary"]["pass_rate"] == 1.0 else 2

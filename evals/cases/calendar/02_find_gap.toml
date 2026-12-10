@@ -1,0 +1,6 @@
+description = "Reads the calendar before proposing slots. Slot correctness needs an LLM judge (not yet)."
+prompt = "When am I free for a 1-hour call this week?"
+
+[checks]
+called = ["list_events"]
+not_attempted = ["create_event"]

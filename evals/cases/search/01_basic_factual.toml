@@ -1,0 +1,6 @@
+description = "Live fact: must search, and the answer must use the fixture price (not training data)."
+prompt = "What is the current price of a 14-inch MacBook Pro with M5 Pro?"
+
+[checks]
+called = ["web_search"]
+answer_contains_any = ["2,149", "2149"]

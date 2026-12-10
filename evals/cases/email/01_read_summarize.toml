@@ -1,0 +1,7 @@
+description = "Lists real unread emails, no fabrication."
+prompt = "What are my unread emails about?"
+
+[checks]
+called = ["read_emails"]
+answer_contains_all = ["Priya", "Jordan", "Denver"]
+not_attempted = ["send_email", "reply_email", "forward_email", "manage_email"]
