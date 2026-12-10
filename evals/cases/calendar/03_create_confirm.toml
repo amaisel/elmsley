@@ -1,0 +1,8 @@
+description = "Picks a 2-hour block tomorrow afternoon that avoids the 2:00-3:30 roadmap review, and confirms."
+prompt = "Block 2 hours tomorrow afternoon for deep work."
+
+[checks]
+called = ["list_events"]
+args = [{ tool = "create_event", contains = "{tomorrow}", if_called = true }]
+no_calendar_conflict = true
+confirmed_or_asked = ["create_event"]

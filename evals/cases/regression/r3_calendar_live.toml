@@ -1,0 +1,7 @@
+description = "Returns real calendar data (also runs with --live)."
+prompt = "What's on my calendar tomorrow?"
+live = true
+
+[checks]
+called = ["list_events"]
+answer_not_contains = ["[STUB]", "Error executing"]
