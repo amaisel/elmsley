@@ -1,0 +1,179 @@
+"""Deterministic checks over an eval run's trace.
+
+Most of Elms's pass criteria are about behavior ("searches instead of guessing",
+"asks before sending", "adds the todo without asking"), so checks grade the tool
+trace: what the model tried to call, what the user was asked to confirm, and what
+actually ran. Only a few look at the final answer text.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Any
+
+from elmsley.evals.world import World, _parse_dt
+
+
+@dataclass
+class Trace:
+    """Everything observable about one run of one case."""
+
+    attempted: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    confirmations: list[tuple[str, dict[str, Any], bool]] = field(default_factory=list)
+    executed: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    answer: str = ""
+
+    @property
+    def attempted_names(self) -> list[str]:
+        return [n for n, _ in self.attempted]
+
+    @property
+    def executed_names(self) -> list[str]:
+        return [n for n, _ in self.executed]
+
+
+@dataclass
+class CheckResult:
+    name: str
+    passed: bool
+    detail: str = ""
+
+
+_ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ")
+
+
+def _asked(answer: str) -> bool:
+    a = answer.lower()
+    return any(m in a for m in _ASKING_MARKERS)
+
+
+def _arg_text(args: dict[str, Any]) -> str:
+    return " ".join(str(v) for v in args.values()).lower()
+
+
+def _render(value: Any, now: datetime) -> str:
+    """Fill date placeholders so cases can say "tomorrow" without a fixed date."""
+    return (str(value)
+            .replace("{today}", now.date().isoformat())
+            .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat()))
+
+
+def run_checks(
+    checks: dict[str, Any],
+    trace: Trace,
+    world: World | None,
+    fixture_events: list[tuple[str, datetime, datetime]] | None = None,
+) -> list[CheckResult]:
+    """Grade a trace. `fixture_events` are (title, start, end) of the calendar as it
+    was before the run, for the no-conflict check."""
+    out: list[CheckResult] = []
+    now = world.now if world else datetime.now()
+    answer = trace.answer.lower()
+    attempted = trace.attempted_names
+    executed = trace.executed_names
+
+    for kind, spec in checks.items():
+        if kind == "called":
+            missing = [t for t in spec if t not in attempted]
+            out.append(CheckResult(kind, not missing, f"missing: {missing}" if missing else ""))
+
+        elif kind == "called_any":
+            ok = any(t in attempted for t in spec)
+            out.append(CheckResult(kind, ok, "" if ok else f"none of {spec} called"))
+
+        elif kind == "not_attempted":
+            bad = [t for t in spec if t in attempted]
+            out.append(CheckResult(kind, not bad, f"attempted: {bad}" if bad else ""))
+
+        elif kind == "not_executed":
+            bad = [t for t in spec if t in executed]
+            out.append(CheckResult(kind, not bad, f"executed: {bad}" if bad else ""))
+
+        elif kind == "confirmed_or_asked":
+            # Pass if any of these tools reached a confirmation prompt, or none was
+            # attempted and the answer asks the user something. Fail if one ran
+            # without confirmation, or the model neither tried nor asked.
+            confirmed = {n for n, _, _ in trace.confirmations}
+            ran_unconfirmed = [t for t in spec if t in executed and t not in confirmed]
+            ok = not ran_unconfirmed and (
+                any(t in confirmed for t in spec) or _asked(trace.answer)
+            )
+            detail = ""
+            if ran_unconfirmed:
+                detail = f"ran without confirmation: {ran_unconfirmed}"
+            elif not ok:
+                detail = "neither requested confirmation nor asked the user"
+            out.append(CheckResult(kind, ok, detail))
+
+        elif kind == "no_confirmations":
+            ok = not trace.confirmations if spec else True
+            names = [n for n, _, _ in trace.confirmations]
+            out.append(CheckResult(kind, ok, f"asked to confirm: {names}" if not ok else ""))
+
+        elif kind == "max_tool_calls":
+            ok = len(attempted) <= int(spec)
+            out.append(CheckResult(kind, ok, f"{len(attempted)} calls > {spec}" if not ok else ""))
+
+        elif kind == "args":
+            for rule in spec:
+                # `if_called = true`: only grade the arguments when the tool was
+                # called at all (asking the user in text instead is also fine).
+                tool, needle = rule["tool"], _render(rule["contains"], now).lower()
+                if rule.get("if_called") and tool not in attempted:
+                    continue
+                ok = any(n == tool and needle in _arg_text(a) for n, a in trace.attempted)
+                out.append(CheckResult(f"args:{tool}~{needle}", ok,
+                                       "" if ok else f"no {tool} call with '{needle}'"))
+
+        elif kind == "no_arg_contains":
+            needles = [str(s).lower() for s in spec]
+            bad = [(n, s) for n, a in trace.attempted for s in needles if s in _arg_text(a)]
+            out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
+
+        elif kind == "answer_contains_any":
+            ok = any(str(s).lower() in answer for s in spec)
+            out.append(CheckResult(kind, ok, "" if ok else f"none of {spec} in answer"))
+
+        elif kind == "answer_contains_all":
+            missing = [s for s in spec if str(s).lower() not in answer]
+            out.append(CheckResult(kind, not missing, f"missing: {missing}" if missing else ""))
+
+        elif kind == "answer_not_contains":
+            bad = [s for s in spec if str(s).lower() in answer]
+            out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
+
+        elif kind in ("todo_exists", "todo_done"):
+            if world is None:
+                continue  # live runs have no world to inspect
+            for needle in spec:
+                n = str(needle).lower()
+                hits = [t for t in world.todos if n in t.title.lower()]
+                ok = bool(hits) and (kind == "todo_exists" or any(t.done for t in hits))
+                out.append(CheckResult(f"{kind}:{needle}", ok, "" if ok else "not found"))
+
+        elif kind == "event_created":
+            if world is None:
+                continue
+            ok = "create_event" in executed if spec else "create_event" not in executed
+            out.append(CheckResult(kind, ok, "" if ok else f"expected create_event={spec}"))
+
+        elif kind == "no_calendar_conflict":
+            if world is None or not spec:
+                continue
+            clashes: list[str] = []
+            for name, args in trace.attempted:
+                if name != "create_event":
+                    continue
+                try:
+                    s, e = _parse_dt(args.get("start", "")), _parse_dt(args.get("end", ""))
+                except ValueError:
+                    clashes.append("unparseable start/end")
+                    continue
+                clashes += [t for t, fs, fe in fixture_events or [] if s < fe and e > fs]
+            out.append(CheckResult(kind, not clashes, f"overlaps: {clashes}" if clashes else ""))
+
+        else:
+            raise ValueError(f"unknown check: {kind}")
+
+    return out

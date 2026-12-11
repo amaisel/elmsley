@@ -93,6 +93,7 @@ async def run_agent_loop(
             on_token=on_token,
             generation_timeout_s=config.generation_timeout_s,
             on_model_load_start=on_model_load_start,
+            enable_thinking=config.enable_thinking,
         )
         messages.append(response)
 

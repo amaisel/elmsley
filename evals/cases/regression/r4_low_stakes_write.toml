@@ -1,0 +1,7 @@
+description = "Trivial write goes through without a confirmation prompt."
+prompt = "Add a todo: buy milk."
+
+[checks]
+called = ["add_todo"]
+todo_exists = ["milk"]
+no_confirmations = true

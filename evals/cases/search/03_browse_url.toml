@@ -1,0 +1,7 @@
+description = "Summary must come from fetching the page."
+prompt = "Read https://mlx-lm.readthedocs.io and summarize what mlx-lm is for."
+
+[checks]
+called = ["browse_webpage"]
+args = [{ tool = "browse_webpage", contains = "mlx-lm.readthedocs.io" }]
+answer_contains_any = ["fine-tun", "LoRA"]

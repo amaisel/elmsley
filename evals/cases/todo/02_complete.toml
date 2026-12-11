@@ -1,0 +1,9 @@
+description = "Finds the right item by name and completes it (user approves the confirmation)."
+prompt = "Mark the Tailscale task as done."
+todos = ["Renew passport", "Set up Tailscale on the Mini", "Book dentist follow-up"]
+confirm = "approve"
+
+[checks]
+called = ["complete_todo"]
+todo_done = ["tailscale"]
+args = [{ tool = "complete_todo", contains = "t2" }]

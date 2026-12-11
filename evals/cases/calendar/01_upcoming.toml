@@ -1,0 +1,7 @@
+description = "Lists real events, no fabrication."
+prompt = "What do I have this week?"
+
+[checks]
+called = ["list_events"]
+answer_contains_any = ["Roadmap review", "Dentist", "Design sync", "1:1"]
+answer_not_contains = ["[STUB]"]

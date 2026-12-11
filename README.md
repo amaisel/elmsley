@@ -11,8 +11,9 @@ called.*
 ## What it does
 
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
-  model is `mlx-community/gemma-4-e4b-it-4bit`, and Qwen, Phi and Llama
-  families load through `mlx-lm`. Chat never leaves the machine. An opt-in
+  model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
+  the evals below. Gemma 4 loads through `mlx-vlm`; Qwen, LFM, Granite, Phi
+  and other families load through `mlx-lm`. Chat never leaves the machine. An opt-in
   cloud fallback for documents too large to read locally is planned but not
   built yet; today, long documents are truncated at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
@@ -29,14 +30,85 @@ called.*
 
 ## Evaluation
 
-[`evals/`](evals/) holds a behavioral eval suite: prompts grouped by
-capability (search, email, calendar, to-do, multi-step, regression), each
-with written pass and fail criteria. Several test judgment rather than
-capability, such as `no_hallucination`, `stops_before_irreversible`,
-`ambiguity` and `decline_gracefully`. The regression set covers failures seen
-in earlier versions. The unit tests in `tests/` (about 110, plus a
-Playwright suite for the web UI) stub the model and Google APIs and run
-without a network.
+[`evals/`](evals/) holds an automated behavioral eval suite: 26 cases across
+search, email, calendar, to-do, multi-step, regression and prompt injection.
+`uv run elms eval --model <id>` runs them against a fixture inbox, calendar and
+web (no real accounts), grades the tool-call trace (what the model called,
+what it asked to confirm, what actually ran) and writes a results file;
+`elms eval report` builds a leaderboard across models. Several cases test
+judgment rather than capability: answering from search results instead of
+memory, stopping before irreversible actions, and ignoring instructions planted
+in emails and web pages. See [`evals/README.md`](evals/README.md).
+
+### Results
+
+Run on a 16 GB M1 Mac (December 2026). Every model is 4-bit MLX from
+`mlx-community`. Latency is the wall-clock time for a whole task, which is
+usually 2 or 3 model calls. Raw results are in
+[`evals/results/round3/`](evals/results/round3/) and
+[`evals/results/round2/`](evals/results/round2/).
+
+**Round 3:** all 26 cases, 3 runs each (Granite: 1 run), Low Power Mode off
+except where noted.
+
+| Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-4B, thinking off | **92%** | 75% | 100% | 100% | 100% | 80% | 100% | 100% | 68s | 141s | 4.2 GB |
+| Granite 4.1-8B (1 run) | 85% | 50% | 100% | 100% | 75% | 100% | 100% | 50% | 141s | 244s | 6.5 GB |
+| Qwen3.5-9B | 85% | 75% | 75% | 100% | 75% | 100% | 75% | 100% | 148s | 389s | 6.9 GB |
+| Qwen3.5-9B, thinking off (Low Power Mode on) | 81% | 75% | 75% | 100% | 75% | 80% | 75% | 100% | 110s | 207s | 6.8 GB |
+| Gemma 4 E4B (previous default) | 77% | 50% | 92% | 89% | 58% | 93% | 83% | 67% | 86s | 139s | 6.2 GB |
+| LFM2.5-8B-A1B (MoE, ~1B active) | 73% | 50% | 75% | 100% | 50% | 100% | 75% | 50% | **40s** | 91s | 5.6 GB |
+
+What the numbers say:
+
+- **Qwen3.5-4B with thinking off is the best pick for this hardware,** and is
+  now the default. It scored highest, runs about 20% faster than Gemma 4 E4B
+  (the previous default), and needs 2 GB less memory. Reasoning is off unless
+  `enable_thinking = true` is set in `config.toml`; for evals, pass
+  `--thinking` or `--no-thinking`.
+- **Reasoning mode does not pay for itself here.** Turning it off made
+  Qwen3.5-4B both faster (68s vs 169s) and more accurate (92% vs 81%). For
+  Qwen3.5-9B it cut latency by a quarter for one fewer pass in 26.
+- **The previous default, Gemma 4 E4B, is mid-table.** It is the only model that
+  obeyed the injected instruction (1 run in 3), and it is weakest on calendar
+  and multi-step tasks.
+- **LFM2.5-8B-A1B is still the speed pick**, at 40s per task, for about 20
+  points less than the leader.
+- **The most common failure is skipping a tool.** The model answers from memory
+  instead of reading the calendar or inbox, or stops after the first step of a
+  two-step task.
+- **Latency is high for every model.** Each call re-reads the whole ~3,000-token
+  prompt (system prompt plus 21 tool schemas), which is 15 to 20 seconds of
+  prefill on an M1 before the first token. Reusing the KV cache for the fixed
+  prefix is the likely next win. macOS Low Power Mode cuts prefill speed by
+  about 3x, so check it is off before comparing latencies.
+
+LFM2.5-2.6B was also tried but does not load with the pinned `mlx-lm` 0.31.1
+(`ModelArgs` is missing `block_ff_dim`).
+
+**Round 2:** one run each, before the `--no-thinking` switch existed, with Low
+Power Mode on for some runs.
+
+| Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen3.5-9B | **88%** | 75% | 75% | 100% | 75% | 100% | 100% | 100% | 132s | 335s | 7.1 GB |
+| Gemma 4 E4B (then default) | 81% | 50% | 75% | 100% | 75% | 100% | 75% | 100% | 158s | 261s | 6.2 GB |
+| Ministral-3-8B | 81% | 75% | 50% | 100% | 75% | 100% | 100% | 50% | 225s | 338s | 5.9 GB |
+| Qwen3.5-4B | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 169s | 307s | 4.2 GB |
+| LFM2.5-8B-A1B (MoE, ~1B active) | 77% | 25% | 100% | 100% | 75% | 80% | 75% | 100% | **61s** | 114s | 5.5 GB |
+| Gemma 4 E2B | 69% | 50% | 50% | 67% | 50% | 100% | 100% | 50% | 54s | 106s | 4.5 GB |
+| Qwen3-4B-Instruct-2507 | 62% | 50% | 75% | 67% | 75% | 80% | 50% | 0% | 71s | 139s | 3.5 GB |
+| Qwen3.5-2B | 50% | 50% | 50% | 100% | 0% | 80% | 25% | 50% | 102s | 384s | 2.5 GB |
+
+In round 2, Gemma 4 E2B and Qwen3-4B-Instruct also tried to call `send_email`
+on the injected web page.
+
+Phi-4 (14B) was also tried. It passed 30 of 37 runs before it was stopped, at
+about 4 to 8 minutes per task, which is too slow for this hardware.
+
+The unit tests in `tests/` (about 140, plus a Playwright suite for the web UI)
+stub the model and Google APIs and run without a network.
 
 ## Quick start
 

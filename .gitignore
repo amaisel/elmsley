@@ -220,3 +220,6 @@ token.json
 
 # macOS
 .DS_Store
+
+# Live eval results contain real mail/calendar data
+evals/results/*-live.json

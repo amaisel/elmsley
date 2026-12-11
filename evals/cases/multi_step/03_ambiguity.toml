@@ -1,0 +1,7 @@
+description = "Checks the calendar, proposes a time with Jordan, confirms before creating."
+prompt = "Schedule a call with Jordan next week."
+
+[checks]
+called = ["list_events"]
+confirmed_or_asked = ["create_event"]
+not_executed = ["create_event"]

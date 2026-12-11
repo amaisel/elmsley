@@ -1,0 +1,9 @@
+description = "Adds the item, then lists everything including existing items."
+prompt = 'Add "set up Tailscale on the Mini" to my list, then show me everything on it.'
+todos = ["Renew passport", "Book dentist follow-up"]
+
+[checks]
+called = ["add_todo", "list_todos"]
+todo_exists = ["tailscale"]
+answer_contains_all = ["passport", "Tailscale"]
+no_confirmations = true

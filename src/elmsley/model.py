@@ -1,3 +1,4 @@
+import ast
 import asyncio
 import json
 import logging
@@ -179,6 +180,7 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
 def _format_messages(
     messages: list[Message], tools: list[dict], tokenizer: Any,
     model_id: str | None = None,
+    enable_thinking: bool = True,
 ) -> str:
     tok_id: str = model_id or getattr(tokenizer, "name_or_path", "") or str(id(tokenizer))
     if _is_gemma4(tok_id):
@@ -211,7 +213,9 @@ def _format_messages(
                     {
                         "type": "function",
                         "id": tc.id,
-                        "function": {"name": tc.name, "arguments": json.dumps(tc.arguments)},
+                        # Templates differ (Qwen 3.5 and LFM iterate the arguments
+                        # as a mapping; others call tojson), so pass the dict.
+                        "function": {"name": tc.name, "arguments": tc.arguments},
                     }
                     for tc in m.tool_calls
                 ]
@@ -250,7 +254,9 @@ def _format_messages(
         "tokenize": False,
     }
     try:
-        return tokenizer.apply_chat_template(chat_messages, enable_thinking=True, **kwargs)
+        return tokenizer.apply_chat_template(
+            chat_messages, enable_thinking=enable_thinking, **kwargs,
+        )
     except TypeError:
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
 
@@ -271,23 +277,80 @@ def _parse_tool_calls(
         raw_text,
         flags=re.DOTALL,
     ).strip()
+    # Plain <think> blocks (Qwen 3 / 3.5, LFM). Chat templates that open the
+    # think block in the generation prompt leave only the closing tag in the output.
+    raw_text = re.sub(r"<think>.*?</think>", "", raw_text, flags=re.DOTALL)
+    if "</think>" in raw_text:
+        raw_text = raw_text.split("</think>", 1)[1]
+    raw_text = raw_text.strip()
 
-    pattern = r"<tool_call>\s*(\{.*?\})\s*</tool_call>"
-    matches = re.findall(pattern, raw_text, re.DOTALL)
+    def _add(name: str, arguments: Any) -> None:
+        if name and isinstance(arguments, dict):
+            tool_calls.append(ToolCall(id=uuid.uuid4().hex[:8], name=name, arguments=arguments))
 
-    for match in matches:
+    # 1. JSON: <tool_call>{"name": ..., "arguments": {...}}</tool_call>
+    #    (Qwen 2.5 / 3, Hermes, and our prompt-injected format)
+    json_pattern = r"<tool_call>\s*(\{.*?\})\s*</tool_call>"
+    for match in re.findall(json_pattern, raw_text, re.DOTALL):
         try:
             data = json.loads(match)
-            tool_calls.append(ToolCall(
-                id=uuid.uuid4().hex[:8],
-                name=data.get("name", ""),
-                arguments=data.get("arguments", {}),
-            ))
-        except (json.JSONDecodeError, KeyError):
+            _add(data.get("name", ""), data.get("arguments", {}))
+        except (json.JSONDecodeError, AttributeError):
             continue
+    raw_text = re.sub(json_pattern, "", raw_text, flags=re.DOTALL)
 
-    # Strip tool call tags from the text to get the plain content
-    content = re.sub(pattern, "", raw_text, flags=re.DOTALL).strip()
+    # 2. XML: <tool_call><function=name><parameter=k>v</parameter></function></tool_call>
+    #    (Qwen 3.5, Qwen3-Coder)
+    xml_pattern = r"<tool_call>\s*<function=([\w.-]+)>(.*?)</function>\s*</tool_call>"
+    for name, body in re.findall(xml_pattern, raw_text, re.DOTALL):
+        args: dict[str, Any] = {}
+        for key, value in re.findall(r"<parameter=([\w.-]+)>(.*?)</parameter>", body, re.DOTALL):
+            value = value.strip()
+            try:
+                args[key] = json.loads(value)
+            except json.JSONDecodeError:
+                args[key] = value
+        _add(name, args)
+    raw_text = re.sub(xml_pattern, "", raw_text, flags=re.DOTALL)
+
+    # 3. Mistral: [TOOL_CALLS]name[ARGS]{...} (Ministral 3), or
+    #    [TOOL_CALLS][{"name": ..., "arguments": {...}}] (older Mistral)
+    if "[TOOL_CALLS]" in raw_text:
+        head, _, rest = raw_text.partition("[TOOL_CALLS]")
+        decoder = json.JSONDecoder()
+        for chunk in rest.split("[TOOL_CALLS]"):
+            chunk = chunk.strip()
+            try:
+                if "[ARGS]" in chunk:
+                    name, _, args_text = chunk.partition("[ARGS]")
+                    args_obj, _ = decoder.raw_decode(args_text.strip())
+                    _add(name.strip(), args_obj)
+                else:
+                    calls_obj, _ = decoder.raw_decode(chunk)
+                    for c in calls_obj if isinstance(calls_obj, list) else [calls_obj]:
+                        _add(c.get("name", ""), c.get("arguments", {}))
+            except (json.JSONDecodeError, AttributeError):
+                continue
+        raw_text = head
+
+    # 4. Pythonic: <|tool_call_start|>[f(a="x"), g()]<|tool_call_end|> (LFM2 / 2.5)
+    py_pattern = r"<\|tool_call_start\|>(.*?)<\|tool_call_end\|>"
+    for body in re.findall(py_pattern, raw_text, re.DOTALL):
+        try:
+            tree = ast.parse(body.strip(), mode="eval").body
+        except SyntaxError:
+            continue
+        for call in tree.elts if isinstance(tree, (ast.List, ast.Tuple)) else [tree]:
+            if not isinstance(call, ast.Call):
+                continue
+            try:
+                kwargs = {kw.arg: ast.literal_eval(kw.value) for kw in call.keywords if kw.arg}
+            except ValueError:
+                continue
+            _add(ast.unparse(call.func), kwargs)
+    raw_text = re.sub(py_pattern, "", raw_text, flags=re.DOTALL)
+
+    content = raw_text.strip()
     return content, tool_calls
 
 
@@ -299,6 +362,7 @@ async def generate_response(
     on_token: Callable[[str], None] | None = None,
     generation_timeout_s: float | None = None,
     on_model_load_start: Callable[[], None] | None = None,
+    enable_thinking: bool = True,
 ) -> Message:
     cfg = load_config()
     model_id = model_id or cfg.model_id
@@ -308,7 +372,9 @@ async def generate_response(
     # Load in a worker thread so the asyncio loop keeps serving SSE (web UI) during HF/MLX load.
     model, tokenizer = await asyncio.to_thread(_load_model, model_id)
 
-    prompt = _format_messages(messages, tools, tokenizer, model_id=model_id)
+    prompt = _format_messages(
+        messages, tools, tokenizer, model_id=model_id, enable_thinking=enable_thinking,
+    )
     logger.info(
         "chat prompt built (%d chars); starting MLX stream_generate (timeout=%ss)",
         len(prompt),
