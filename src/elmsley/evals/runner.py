@@ -191,7 +191,7 @@ async def run_eval(
     on_result: Callable[[RunResult], None] | None = None,
 ) -> EvalReport:
     report = EvalReport(
-        model=config.model_id + ("" if config.enable_thinking else " (no thinking)"),
+        model=config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)"),
         started_at=datetime.now().isoformat(timespec="seconds"),
         git_sha=_git_sha(),
         repeat=repeat,

@@ -5,7 +5,9 @@ from pathlib import Path
 CONFIG_DIR = Path.home() / ".config" / "elmsley"
 CONFIG_FILE = CONFIG_DIR / "config.toml"
 
-DEFAULT_MODEL = "mlx-community/gemma-4-e4b-it-4bit"
+# Qwen3.5-4B with reasoning off led the round-3 evals (see README): 92% pass,
+# 68s per task and 4.2 GB on a 16 GB M1, ahead of Gemma 4 E4B (77%, 6.2 GB).
+DEFAULT_MODEL = "mlx-community/Qwen3.5-4B-4bit"
 
 _VALID_AUTONOMY = frozenset({"low", "medium", "high"})
 
@@ -28,8 +30,9 @@ class ElmsleyConfig:
     tool_thread_timeout_s: float = 60.0
     max_sessions: int = 256
     # Ask the chat template to turn on reasoning (Qwen 3/3.5, Gemma 4, LFM). Off
-    # is much faster on small hardware; templates without the switch ignore it.
-    enable_thinking: bool = True
+    # by default: in the evals it made Qwen3.5-4B faster and more accurate.
+    # Templates without the switch ignore it.
+    enable_thinking: bool = False
 
 
 def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
@@ -104,6 +107,7 @@ def save_default_config() -> None:
         return
     CONFIG_FILE.write_text(
         f'model_id = "{DEFAULT_MODEL}"\n'
+        "enable_thinking = false\n"
         'autonomy_level = "medium"\n'
         "# cloud_fallback: only for large read_file results; does not route MLX to the cloud.\n"
         "cloud_fallback = false\n"
