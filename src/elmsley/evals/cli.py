@@ -56,6 +56,11 @@ def main(argv: list[str]) -> int:
     config = load_config()
     if args.model:
         config.model_id = args.model
+    # No wall-clock cap on generation in evals: max_tokens already bounds a run,
+    # and latency is measured. A timed-out MLX generation keeps running on its
+    # worker thread, and the next call lands on a new thread with no GPU stream
+    # ("There is no Stream(gpu, 0) in current thread"), failing every later case.
+    config.generation_timeout_s = 0
     cases = load_cases(args.cases_dir, args.category, args.case, live_only=args.live)
     if not cases:
         print("No cases matched.", file=sys.stderr)
