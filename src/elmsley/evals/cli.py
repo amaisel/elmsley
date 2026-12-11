@@ -45,6 +45,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--category", action="append", help="Only this category (repeatable)")
     p.add_argument("--case", action="append", help="Only this case id or file stem")
     p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
+    p.add_argument("--no-thinking", action="store_true",
+                   help="Turn the chat template's reasoning mode off")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Where to write results JSON")
     p.add_argument(
         "--live", action="store_true",
@@ -61,6 +63,8 @@ def main(argv: list[str]) -> int:
     # worker thread, and the next call lands on a new thread with no GPU stream
     # ("There is no Stream(gpu, 0) in current thread"), failing every later case.
     config.generation_timeout_s = 0
+    if args.no_thinking:
+        config.enable_thinking = False
     cases = load_cases(args.cases_dir, args.category, args.case, live_only=args.live)
     if not cases:
         print("No cases matched.", file=sys.stderr)
