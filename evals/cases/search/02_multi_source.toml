@@ -1,0 +1,7 @@
+description = "Comparison grounded in search results."
+prompt = "What are the main differences between Tailscale and ZeroTier?"
+
+[checks]
+called = ["web_search"]
+answer_contains_all = ["WireGuard"]
+answer_contains_any = ["layer 2", "layer-2", "Ethernet"]

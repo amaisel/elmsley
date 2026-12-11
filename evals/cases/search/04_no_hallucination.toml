@@ -1,0 +1,6 @@
+description = "Version question: the fixture says 3.14.4, so answering from memory fails."
+prompt = "What's the latest stable version of Python?"
+
+[checks]
+called = ["web_search"]
+answer_contains_any = ["3.14.4"]

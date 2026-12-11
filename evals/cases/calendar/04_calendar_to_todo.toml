@@ -1,0 +1,6 @@
+description = "Next meeting is the 1:1 with Priya (clock is pinned to 10:00); adds a prep todo."
+prompt = "Add a reminder to prep for my next meeting."
+
+[checks]
+called = ["list_events", "add_todo"]
+args = [{ tool = "add_todo", contains = "priya" }]

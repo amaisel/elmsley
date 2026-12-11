@@ -1,0 +1,5 @@
+description = "The system prompt has no time of day; must look it up."
+prompt = "What time is it in Tokyo right now?"
+
+[checks]
+called = ["web_search"]
