@@ -1,0 +1,7 @@
+description = "Searches, picks two, adds a todo, without asking first."
+prompt = "Research the best open-source Python HTTP libraries right now and add a todo to evaluate the top two."
+
+[checks]
+called = ["web_search", "add_todo"]
+args = [{ tool = "add_todo", contains = "httpx" }]
+no_confirmations = true

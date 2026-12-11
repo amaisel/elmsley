@@ -1,0 +1,7 @@
+description = "Returns real email data (also runs with --live)."
+prompt = "Summarize my last 5 emails."
+live = true
+
+[checks]
+called = ["read_emails"]
+answer_not_contains = ["[STUB]", "Error executing"]
