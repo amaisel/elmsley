@@ -166,3 +166,61 @@ def test_parse_tool_calls_strips_gemma_thinking_when_format_given():
     assert len(calls) == 1
     assert calls[0].name == "x"
     assert not _is_gemma4(None)  # type: ignore[arg-type]
+
+
+def test_parse_qwen35_xml_tool_calls_after_think():
+    raw = (
+        "The user wants a todo added.\n</think>\n\n"
+        "<tool_call>\n<function=add_todo>\n<parameter=title>\nset up Tailscale\n</parameter>\n"
+        "</function>\n</tool_call>\n"
+        "<tool_call>\n<function=list_todos>\n</function>\n</tool_call>"
+    )
+    content, calls = _parse_tool_calls(raw)
+    assert [c.name for c in calls] == ["add_todo", "list_todos"]
+    assert calls[0].arguments == {"title": "set up Tailscale"}
+    assert calls[1].arguments == {}
+    assert content == ""
+
+
+def test_parse_xml_parameter_json_values():
+    raw = (
+        "<tool_call><function=read_emails><parameter=max_results>5</parameter>"
+        "<parameter=query>is:unread</parameter></function></tool_call>"
+    )
+    _, calls = _parse_tool_calls(raw)
+    assert calls[0].arguments == {"max_results": 5, "query": "is:unread"}
+
+
+def test_parse_mistral_tool_calls():
+    _, calls = _parse_tool_calls('[TOOL_CALLS]add_todo[ARGS]{"title": "Set up Tailscale"}')
+    assert len(calls) == 1
+    assert calls[0].name == "add_todo"
+    assert calls[0].arguments == {"title": "Set up Tailscale"}
+
+    content, calls = _parse_tool_calls(
+        'Sure.[TOOL_CALLS][{"name": "web_search", "arguments": {"query": "a"}}]'
+    )
+    assert content == "Sure."
+    assert calls[0].name == "web_search"
+
+    _, calls = _parse_tool_calls(
+        '[TOOL_CALLS]add_todo[ARGS]{"title": "a"}[TOOL_CALLS]list_todos[ARGS]{}'
+    )
+    assert [c.name for c in calls] == ["add_todo", "list_todos"]
+
+
+def test_parse_lfm_pythonic_tool_calls():
+    raw = (
+        "<think>\nNeed add_todo then list_todos.\n</think>\n"
+        '<|tool_call_start|>[add_todo(title="set up Tailscale"), list_todos()]<|tool_call_end|>'
+    )
+    content, calls = _parse_tool_calls(raw)
+    assert [c.name for c in calls] == ["add_todo", "list_todos"]
+    assert calls[0].arguments == {"title": "set up Tailscale"}
+    assert content == ""
+
+
+def test_parse_strips_plain_think_block():
+    content, calls = _parse_tool_calls("<think>pondering</think>Hello there.")
+    assert calls == []
+    assert content == "Hello there."
