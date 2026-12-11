@@ -3,7 +3,8 @@ from elmsley.config import ElmsleyConfig, load_config, save_default_config
 
 def test_load_config_defaults(tmp_config):
     config = load_config()
-    assert config.model_id == "mlx-community/gemma-4-e4b-it-4bit"
+    assert config.model_id == "mlx-community/Qwen3.5-4B-4bit"
+    assert config.enable_thinking is False
     assert config.autonomy_level == "medium"
     assert config.cloud_fallback is False
     assert config.max_iterations == 10

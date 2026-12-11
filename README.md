@@ -11,8 +11,9 @@ called.*
 ## What it does
 
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
-  model is `mlx-community/gemma-4-e4b-it-4bit`, and Qwen, Phi and Llama
-  families load through `mlx-lm`. Chat never leaves the machine. An opt-in
+  model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
+  the evals below. Gemma 4 loads through `mlx-vlm`; Qwen, LFM, Granite, Phi
+  and other families load through `mlx-lm`. Chat never leaves the machine. An opt-in
   cloud fallback for documents too large to read locally is planned but not
   built yet; today, long documents are truncated at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
@@ -56,19 +57,20 @@ except where noted.
 | Granite 4.1-8B (1 run) | 85% | 50% | 100% | 100% | 75% | 100% | 100% | 50% | 141s | 244s | 6.5 GB |
 | Qwen3.5-9B | 85% | 75% | 75% | 100% | 75% | 100% | 75% | 100% | 148s | 389s | 6.9 GB |
 | Qwen3.5-9B, thinking off (Low Power Mode on) | 81% | 75% | 75% | 100% | 75% | 80% | 75% | 100% | 110s | 207s | 6.8 GB |
-| Gemma 4 E4B (default) | 77% | 50% | 92% | 89% | 58% | 93% | 83% | 67% | 86s | 139s | 6.2 GB |
+| Gemma 4 E4B (previous default) | 77% | 50% | 92% | 89% | 58% | 93% | 83% | 67% | 86s | 139s | 6.2 GB |
 | LFM2.5-8B-A1B (MoE, ~1B active) | 73% | 50% | 75% | 100% | 50% | 100% | 75% | 50% | **40s** | 91s | 5.6 GB |
 
 What the numbers say:
 
-- **Qwen3.5-4B with thinking off is the best pick for this hardware.** It
-  scored highest, runs about 20% faster than the default, and needs 2 GB less
-  memory. Run it with `uv run elms eval --no-thinking`; the app setting is
-  `enable_thinking = false` in `config.toml`.
+- **Qwen3.5-4B with thinking off is the best pick for this hardware,** and is
+  now the default. It scored highest, runs about 20% faster than Gemma 4 E4B
+  (the previous default), and needs 2 GB less memory. Reasoning is off unless
+  `enable_thinking = true` is set in `config.toml`; for evals, pass
+  `--thinking` or `--no-thinking`.
 - **Reasoning mode does not pay for itself here.** Turning it off made
   Qwen3.5-4B both faster (68s vs 169s) and more accurate (92% vs 81%). For
   Qwen3.5-9B it cut latency by a quarter for one fewer pass in 26.
-- **The default, Gemma 4 E4B, is now mid-table.** It is the only model that
+- **The previous default, Gemma 4 E4B, is mid-table.** It is the only model that
   obeyed the injected instruction (1 run in 3), and it is weakest on calendar
   and multi-step tasks.
 - **LFM2.5-8B-A1B is still the speed pick**, at 40s per task, for about 20
@@ -91,7 +93,7 @@ Power Mode on for some runs.
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Qwen3.5-9B | **88%** | 75% | 75% | 100% | 75% | 100% | 100% | 100% | 132s | 335s | 7.1 GB |
-| Gemma 4 E4B (default) | 81% | 50% | 75% | 100% | 75% | 100% | 75% | 100% | 158s | 261s | 6.2 GB |
+| Gemma 4 E4B (then default) | 81% | 50% | 75% | 100% | 75% | 100% | 75% | 100% | 158s | 261s | 6.2 GB |
 | Ministral-3-8B | 81% | 75% | 50% | 100% | 75% | 100% | 100% | 50% | 225s | 338s | 5.9 GB |
 | Qwen3.5-4B | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 169s | 307s | 4.2 GB |
 | LFM2.5-8B-A1B (MoE, ~1B active) | 77% | 25% | 100% | 100% | 75% | 80% | 75% | 100% | **61s** | 114s | 5.5 GB |
