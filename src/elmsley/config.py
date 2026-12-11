@@ -27,6 +27,9 @@ class ElmsleyConfig:
     generation_timeout_s: float = 300.0
     tool_thread_timeout_s: float = 60.0
     max_sessions: int = 256
+    # Ask the chat template to turn on reasoning (Qwen 3/3.5, Gemma 4, LFM). Off
+    # is much faster on small hardware; templates without the switch ignore it.
+    enable_thinking: bool = True
 
 
 def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
@@ -81,6 +84,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         generation_timeout_s=gto,
         tool_thread_timeout_s=tto,
         max_sessions=ms,
+        enable_thinking=bool(c.enable_thinking),
     )
 
 

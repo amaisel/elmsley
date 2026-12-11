@@ -180,6 +180,7 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
 def _format_messages(
     messages: list[Message], tools: list[dict], tokenizer: Any,
     model_id: str | None = None,
+    enable_thinking: bool = True,
 ) -> str:
     tok_id: str = model_id or getattr(tokenizer, "name_or_path", "") or str(id(tokenizer))
     if _is_gemma4(tok_id):
@@ -253,7 +254,9 @@ def _format_messages(
         "tokenize": False,
     }
     try:
-        return tokenizer.apply_chat_template(chat_messages, enable_thinking=True, **kwargs)
+        return tokenizer.apply_chat_template(
+            chat_messages, enable_thinking=enable_thinking, **kwargs,
+        )
     except TypeError:
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
 
@@ -359,6 +362,7 @@ async def generate_response(
     on_token: Callable[[str], None] | None = None,
     generation_timeout_s: float | None = None,
     on_model_load_start: Callable[[], None] | None = None,
+    enable_thinking: bool = True,
 ) -> Message:
     cfg = load_config()
     model_id = model_id or cfg.model_id
@@ -368,7 +372,9 @@ async def generate_response(
     # Load in a worker thread so the asyncio loop keeps serving SSE (web UI) during HF/MLX load.
     model, tokenizer = await asyncio.to_thread(_load_model, model_id)
 
-    prompt = _format_messages(messages, tools, tokenizer, model_id=model_id)
+    prompt = _format_messages(
+        messages, tools, tokenizer, model_id=model_id, enable_thinking=enable_thinking,
+    )
     logger.info(
         "chat prompt built (%d chars); starting MLX stream_generate (timeout=%ss)",
         len(prompt),
