@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
+from elmsley.tools.calendar import _exclusive_end
 
 USER_EMAIL = "me@example.com"
 
@@ -287,16 +288,13 @@ def _days_until(today: date, weekday: int) -> int:
 # ─── Fake tool implementations ──────────────────────────────────────────────
 
 
-def _parse_dt(value: str, end_of_day: bool = False) -> datetime:
+def _parse_dt(value: str) -> datetime:
     value = (value or "").strip().replace("Z", "")
     value = re.sub(r"[+-]\d\d:\d\d$", "", value)
     try:
-        parsed = datetime.fromisoformat(value)
+        return datetime.fromisoformat(value)
     except ValueError:
-        parsed = datetime.combine(date.fromisoformat(value[:10]), time())
-    if len(value) <= 10 and end_of_day:
-        parsed = datetime.combine(parsed.date(), time(23, 59))
-    return parsed
+        return datetime.combine(date.fromisoformat(value[:10]), time())
 
 
 def _match_email(e: Email, query: str) -> bool:
@@ -359,11 +357,11 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
 
     async def list_events(start_date: str, end_date: str, **kw: Any) -> str:
         try:
-            lo, hi = _parse_dt(start_date), _parse_dt(end_date, end_of_day=True)
+            lo, hi = _parse_dt(start_date), _parse_dt(_exclusive_end(end_date))
         except ValueError:
             return log("list_events", {"start_date": start_date, "end_date": end_date},
                        "Error: dates must be ISO 8601")
-        hits = sorted((e for e in world.events if e.end >= lo and e.start <= hi),
+        hits = sorted((e for e in world.events if e.end > lo and e.start < hi),
                       key=lambda e: e.start)
         out = ("\n\n".join(e.render() for e in hits)
                if hits else "No events found in this date range.")

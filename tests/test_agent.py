@@ -183,6 +183,8 @@ async def test_declined_tool_no_fallback_no_user_message(mock_generate, config):
     # Guests see the event and its description: it leaves the machine.
     ("create_event", {"title": "x", "attendees": ["someone@example.com"]}),
     ("update_event", {"event_id": "e1", "attendees": ["someone@example.com"]}),
+    ("update_event", {"event_id": "e1", "description": "New meeting notes"}),
+    ("update_event", {"event_id": "e1", "attendees": []}),
     # The organiser is told the answer.
     ("respond_to_event", {"event_id": "e1", "response": "accepted"}),
 ])

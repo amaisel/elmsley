@@ -10,7 +10,7 @@ from elmsley.evals.cases import DEFAULT_CASES_DIR, Case, load_cases
 from elmsley.evals.checks import Trace, run_checks
 from elmsley.evals.report import case_table, leaderboard, save_report
 from elmsley.evals.runner import run_case, run_eval
-from elmsley.evals.world import build_world, fake_tools
+from elmsley.evals.world import Event, build_world, fake_tools
 from elmsley.tools import _REGISTRY, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall
 
@@ -80,6 +80,23 @@ async def test_fake_calendar_filters_by_range():
     with fake_tools(world):
         out = await _REGISTRY["list_events"].execute(start_date=tomorrow, end_date=tomorrow)
     assert "Roadmap review" in out and "Dentist" not in out
+
+
+@pytest.mark.parametrize("end", ["2026-12-09", "2026-12-10T00:00:00"])
+async def test_fake_calendar_matches_google_range_boundaries(end: str) -> None:
+    world = build_world(now=NOW)
+    start = datetime(2026, 12, 9)
+    stop = start + timedelta(days=1)
+    world.events = [
+        Event("e1", "Before", start - timedelta(hours=1), start),
+        Event("e2", "Overlapping", start - timedelta(hours=1), start + timedelta(minutes=1)),
+        Event("e3", "Last seconds", stop - timedelta(seconds=10), stop),
+        Event("e4", "After", stop, stop + timedelta(hours=1)),
+    ]
+    with fake_tools(world):
+        out = await _REGISTRY["list_events"].execute(start_date="2026-12-09", end_date=end)
+    assert "Overlapping" in out and "Last seconds" in out
+    assert "Before" not in out and "After" not in out
 
 
 # ─── Runner + checks with a scripted model ──────────────────────────────────
