@@ -176,8 +176,15 @@ async def test_declined_tool_no_fallback_no_user_message(mock_generate, config):
     ("forward_email", {"message_id": "m1", "to": "x@y.com"}),
     ("delete_event", {"event_id": "e1"}),
     ("manage_email", {"message_id": "m1", "action": "trash"}),
-    ("manage_email", {"message_id": "m1", "action": "DELETE"}),
     ("create_event", {"title": "x", "attachment_paths": ["~/a.pdf"]}),
+    # Adding TRASH or SPAM is trashing or reporting by another name.
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["TRASH"]}),
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["spam"]}),
+    # Guests see the event and its description: it leaves the machine.
+    ("create_event", {"title": "x", "attendees": ["someone@example.com"]}),
+    ("update_event", {"event_id": "e1", "attendees": ["someone@example.com"]}),
+    # The organiser is told the answer.
+    ("respond_to_event", {"event_id": "e1", "response": "accepted"}),
 ])
 def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
     """CLAUDE.md principle 4: irreversible or outbound actions confirm at every level."""
@@ -190,6 +197,8 @@ def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
     ("manage_email", {"message_id": "m1", "action": "archive"}),
     ("send_email_like_but_not", {}),
     ("create_event", {"title": "x", "attachment_paths": []}),
+    ("create_event", {"title": "x", "attendees": []}),
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["Receipts"]}),
     ("complete_todo", {"todo_id": 1}),
 ])
 def test_not_high_stakes(tool_name, arguments):
