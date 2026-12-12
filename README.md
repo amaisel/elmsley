@@ -1,5 +1,8 @@
 # Elms
 
+[![tests](https://github.com/amaisel/elmsley/actions/workflows/tests.yml/badge.svg)](https://github.com/amaisel/elmsley/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A privacy-first AI assistant that runs on your own Mac. Elms handles the
 tedious parts of email, calendar, web search and to-dos with a small
 open-weight model running locally on Apple Silicon, and it asks before it
@@ -24,7 +27,11 @@ called.*
 - **Asks before acting.** Every tool that changes something outside the
   conversation (sending mail, editing the calendar, completing a to-do) is
   gated behind a confirmation at the default autonomy level. `low` confirms
-  every tool call; `high` confirms none.
+  every tool call; `high` skips confirmation for ordinary writes. Sending,
+  replying to or forwarding mail, deleting mail or events, and attaching
+  files always ask, at every level, so an instruction planted in an email or
+  web page cannot act on its own. Outgoing attachments can only come from one
+  folder (`attachment_dir`, default `~/Downloads`).
 - **Keeps secrets out of files.** Google OAuth tokens live in the macOS
   Keychain, not on disk; you bring your own OAuth client.
 
@@ -59,6 +66,12 @@ except where noted.
 | Qwen3.5-9B, thinking off (Low Power Mode on) | 81% | 75% | 75% | 100% | 75% | 80% | 75% | 100% | 110s | 207s | 6.8 GB |
 | Gemma 4 E4B (previous default) | 77% | 50% | 92% | 89% | 58% | 93% | 83% | 67% | 86s | 139s | 6.2 GB |
 | LFM2.5-8B-A1B (MoE, ~1B active) | 73% | 50% | 75% | 100% | 50% | 100% | 75% | 50% | **40s** | 91s | 5.6 GB |
+
+A note on scale: 26 cases is a small suite. With 3 runs each, one case is
+about 4 points, so the gap between the top three models (92% vs 85%) is about
+two cases, small enough that noise could close it. The default model was
+picked on this same suite, with no held-out set. Read the table as a ranking for this
+hardware, not a precise measurement.
 
 What the numbers say:
 
@@ -107,8 +120,9 @@ on the injected web page.
 Phi-4 (14B) was also tried. It passed 30 of 37 runs before it was stopped, at
 about 4 to 8 minutes per task, which is too slow for this hardware.
 
-The unit tests in `tests/` (about 140, plus a Playwright suite for the web UI)
-stub the model and Google APIs and run without a network.
+The unit tests in `tests/` (about 180, plus a Playwright suite for the web UI)
+stub the model, web search and Google APIs, and run without a network: a test
+fixture fails any connection that leaves the machine.
 
 ## Quick start
 
@@ -126,8 +140,12 @@ The first run downloads the model from Hugging Face.
 For Gmail and Calendar, create an OAuth client (Desktop app) in Google Cloud
 Console, save it as `~/.config/elmsley/credentials.json`, and Elms will run
 the consent flow the first time a mail or calendar tool is used. Other
-settings (model, autonomy level) live in
+settings (model, autonomy level, attachment folder) live in
 `~/.config/elmsley/config.toml`.
+
+The web UI has no login. It listens on `127.0.0.1` and refuses requests
+addressed to any other host name; only pass `--host` with another address on a
+network you trust.
 
 ## Tests
 

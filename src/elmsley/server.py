@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
-from elmsley.agent import run_agent_loop
+from elmsley.agent import is_high_stakes, run_agent_loop
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.types import Message, ToolCall, ToolResult
 
@@ -161,7 +161,8 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
 
     async def confirm_callback(tc: ToolCall) -> tuple[bool, str | None]:
         env = os.environ.get("ELMSLEY_WEB_AUTO_CONFIRM", "").strip().lower()
-        if env in ("1", "true", "yes") or config.autonomy_level == "high":
+        auto = env in ("1", "true", "yes") or config.autonomy_level == "high"
+        if auto and not is_high_stakes(tc):
             return True, None
         payload = _sse_json_dumps({"name": tc.name, "args": tc.arguments})
         queue.put_nowait({"event": "confirm_request", "data": payload})

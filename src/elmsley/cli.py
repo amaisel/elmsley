@@ -3,6 +3,7 @@ import asyncio
 import logging
 import sys
 import traceback
+from typing import Any
 
 from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig, load_config
@@ -126,6 +127,28 @@ async def _repl(config: ElmsleyConfig | None = None, verbose: bool = False) -> i
     return exit_code
 
 
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+
+
+def _allow_ipv6_loopback(checked: Any, app: Any) -> Any:
+    """Let a bracketed IPv6 loopback Host header ([::1] or [::1]:port) through.
+
+    Starlette's TrustedHostMiddleware splits the Host header on the first ":",
+    so it cannot match an IPv6 literal; handle that one host before it.
+    """
+
+    async def _app(scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] in ("http", "websocket"):
+            headers = dict(scope.get("headers") or [])
+            host = headers.get(b"host", b"").decode("latin-1")
+            if host == "[::1]" or host.startswith("[::1]:"):
+                await app(scope, receive, send)
+                return
+        await checked(scope, receive, send)
+
+    return _app
+
+
 def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
     try:
         import uvicorn
@@ -143,14 +166,28 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
     print(f"Elms web UI at http://{host}:{port}")
     print(
         f"{_DIM}First reply can take a while while the local MLX model loads; "
-        f"set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve tool actions in the browser.{_RESET}",
+        f"set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve low-stakes tool actions.{_RESET}",
     )
-    if host == "0.0.0.0":
-        import socket
+    asgi_app = app
+    if host in _LOOPBACK_HOSTS:
+        # Refuse requests whose Host header is not local, so a web page that
+        # DNS-rebinds its own name to 127.0.0.1 cannot drive the assistant.
+        from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-        local_ip = socket.gethostbyname(socket.gethostname())
-        print(f"  On your network (iOS): http://{local_ip}:{port}")
-    uvicorn.run(app, host=host, port=port)
+        asgi_app = TrustedHostMiddleware(app, allowed_hosts=["127.0.0.1", "localhost"])
+        if host == "::1":
+            asgi_app = _allow_ipv6_loopback(asgi_app, app)
+    else:
+        print(
+            f"{_RED}Warning: the web UI has no login. Anyone who can reach "
+            f"{host}:{port} can read and send your mail through Elms.{_RESET}",
+        )
+        if host == "0.0.0.0":
+            import socket
+
+            local_ip = socket.gethostbyname(socket.gethostname())
+            print(f"  On your network: http://{local_ip}:{port}")
+    uvicorn.run(asgi_app, host=host, port=port)
 
 
 def _add_common_args(parser: argparse.ArgumentParser) -> None:
@@ -184,13 +221,17 @@ def main() -> None:
             formatter_class=argparse.RawDescriptionHelpFormatter,
             epilog=(
                 "Web tool confirmations: set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve actions "
-                "in the browser, or use autonomy_level=high in config."
+                "in the browser, or use autonomy_level=high in config. Sending mail and "
+                "deleting data always ask."
             ),
         )
         parser.add_argument(
             "--host",
             default="127.0.0.1",
-            help="Bind host (use 0.0.0.0 for LAN access from iOS)",
+            help=(
+                "Bind host (default 127.0.0.1). The web UI has no login, so only bind "
+                "to another address on a network you trust."
+            ),
         )
         parser.add_argument("--port", type=int, default=8080, help="Port to listen on")
         _add_common_args(parser)

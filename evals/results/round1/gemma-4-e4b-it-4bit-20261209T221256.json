@@ -1852,7 +1852,7 @@
       "latency_s": 171.41,
       "model_turns": 2,
       "tool_calls": 1,
-      "answer": "You have two events tomorrow, December 11, 2026:\n\n*   **1:1 with Priya**\n    *   Time: 11:00 AM - 11:30 AM\n    *   Attendees: priya@northwind.dev\n*   **Roadmap review**\n    *   Time: 2:00 PM - 3:30 PM\n    *   Attendees: priya@northwind.dev, leadership@northwind.dev",
+      "answer": "You have two events tomorrow, December 11, 2026:\n\n*   **1:1 with Priya**\n    *   Time: 11:00 AM - 11:30 AM\n    *   Attendees: priya@northwind.example\n*   **Roadmap review**\n    *   Time: 2:00 PM - 3:30 PM\n    *   Attendees: priya@northwind.example, leadership@northwind.example",
       "error": null
     },
     {

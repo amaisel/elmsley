@@ -18,6 +18,10 @@ uv run elms eval --live                           # smoke test on your real acco
 Each run writes `evals/results/<model>-<timestamp>.json` and prints a
 leaderboard row and a per-case table. The exit code is 0 only if every run passed.
 
+The fixture's sender addresses were moved to reserved `.example` domains after
+the committed runs; the results files were updated by the same text
+substitution, so the grades are unchanged.
+
 ## How it works
 
 - **Fixture world, not your accounts.** `src/elmsley/evals/world.py` builds an
