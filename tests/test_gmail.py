@@ -623,3 +623,16 @@ class TestDownloadFilenameSanitized:
 
         assert result.startswith("Blocked")
         assert not (tmp_path / "payload.sh").exists()
+
+
+@pytest.mark.asyncio
+async def test_permanent_delete_is_not_offered() -> None:
+    """users.messages.delete needs the full mail.google.com scope, which Elms
+    doesn't request, so "delete" could only ever fail with a 403."""
+    service = _mock_gmail_service()
+    with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+        from elmsley.tools.gmail import _manage_email
+
+        result = await _manage_email(message_id="msg1", action="delete")
+    assert "unknown action" in result.lower()
+    service.users().messages().delete.assert_not_called()
