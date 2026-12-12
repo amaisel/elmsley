@@ -24,7 +24,7 @@ give an accurate answer.
 - **reply_email** — reply to an email, maintaining the thread.
 - **forward_email** — forward an email to another recipient.
 - **create_draft** — create an email draft without sending.
-- **manage_email** — archive, trash, delete, or relabel an email.
+- **manage_email** — archive, trash, or relabel an email.
 - **download_attachment** — download an email attachment (safety-checked).
 - **list_events** / **get_event** — view calendar events.
 - **create_event** — create a calendar event with optional attendees and recurrence.
@@ -67,8 +67,12 @@ WRITE_TOOLS = frozenset({
 # mail or delete data on its own.
 HIGH_STAKES_TOOLS = frozenset({
     "send_email", "reply_email", "forward_email", "delete_event",
+    # The organiser is notified of the answer.
+    "respond_to_event",
 })
 _DESTRUCTIVE_EMAIL_ACTIONS = frozenset({"trash", "delete"})
+# Adding one of these labels trashes or reports the message by another route.
+_DESTRUCTIVE_LABELS = frozenset({"TRASH", "SPAM"})
 
 
 def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
@@ -86,7 +90,12 @@ def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
         return not url or url not in seen_text
     if tc.name == "manage_email":
         action = str(tc.arguments.get("action", "")).strip().lower()
+        if action == "add_labels":
+            labels = tc.arguments.get("label_ids") or []
+            return any(str(label).strip().upper() in _DESTRUCTIVE_LABELS for label in labels)
         return action in _DESTRUCTIVE_EMAIL_ACTIONS
+    if tc.name in ("create_event", "update_event") and tc.arguments.get("attendees"):
+        return True  # guests see the event, description included
     return bool(tc.arguments.get("attachment_paths"))
 
 
