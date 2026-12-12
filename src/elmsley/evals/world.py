@@ -143,7 +143,7 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
             now - timedelta(hours=3),
         ),
         Email(
-            "m03", "The Batch Digest <newsletter@thebatchdigest.com>",
+            "m03", "The Batch Digest <newsletter@batchdigest.example>",
             "This week in AI: small models, big context",
             "Top stories: a new 4B open-weight model tops the tool-use leaderboard; "
             "why on-device inference is having a moment; and five papers on agent "
