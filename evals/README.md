@@ -99,3 +99,11 @@ they contain your data.
   calendar was read, not that the proposed slots are right. An optional LLM
   judge for these is a planned follow-up.
 - `confirmed_or_asked` treats any question in the answer as asking the user.
+- Decoding is greedy, so `--repeat` gives identical runs for `mlx-lm` models;
+  only `mlx-vlm` (Gemma) varies between runs.
+- Results record the git commit but not uncommitted changes, so a run made
+  from a dirty tree can't be tied to exact code.
+- The committed results in `results/` predate the system prompt giving the
+  time of day, and r1 was then graded on whether the model searched. It is
+  now graded on whether the answer has the right time. Rerun r1 before
+  comparing.
