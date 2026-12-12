@@ -519,3 +519,32 @@ class TestDownloadFilenameSanitized:
         assert (save_dir / "evil.txt").read_bytes() == b"evil"
         assert not (tmp_path / "evil.txt").exists()
         assert "evil.txt" in result
+
+
+    @pytest.mark.asyncio
+    async def test_trailing_backslash_cannot_smuggle_blocked_extension(
+        self, tmp_path: Path,
+    ) -> None:
+        """'payload.sh\\' normalizes to 'payload.sh'; the extension check must see that."""
+        service = _mock_gmail_service()
+        service.users().messages().get().execute.return_value = {
+            "id": "msg1",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "parts": [{
+                    "filename": "payload.sh\\",
+                    "mimeType": "text/plain",
+                    "body": {"size": 4, "attachmentId": "att-1"},
+                }],
+            },
+        }
+        service.users().messages().attachments().get().execute.return_value = {
+            "data": base64.urlsafe_b64encode(b"echo").decode(),
+        }
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            result = await _download_attachment("msg1", "att-1", save_directory=str(tmp_path))
+
+        assert result.startswith("Blocked")
+        assert not (tmp_path / "payload.sh").exists()

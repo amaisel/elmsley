@@ -417,8 +417,15 @@ async def _download_attachment(
         mime_type = target["mimeType"]
         size = target["size"]
 
+        # Keep only the final path component of the sender-chosen filename, so a
+        # name like "../../.zshrc" cannot escape save_directory. Every check below
+        # runs on this name, the one actually written to disk.
+        safe_name = Path(filename.replace("\\", "/")).name
+        if not safe_name or safe_name in (".", ".."):
+            return f"Blocked: attachment filename {filename!r} is not a valid file name."
+
         # Check extension against blocked list
-        ext = Path(filename).suffix.lower()
+        ext = Path(safe_name).suffix.lower()
         if ext in BLOCKED_EXTENSIONS:
             return f"Blocked: file extension '{ext}' is not allowed for security reasons."
 
@@ -442,11 +449,7 @@ async def _download_attachment(
 
         data = base64.urlsafe_b64decode(att_data["data"])
 
-        # Write to disk. Keep only the final path component of the sender-chosen
-        # filename, so a name like "../../.zshrc" cannot escape save_directory.
-        safe_name = Path(filename.replace("\\", "/")).name
-        if not safe_name or safe_name in (".", ".."):
-            return f"Blocked: attachment filename {filename!r} is not a valid file name."
+        # Write to disk
         save_path = Path(save_directory).expanduser() / safe_name
         save_path.parent.mkdir(parents=True, exist_ok=True)
         save_path.write_bytes(data)
