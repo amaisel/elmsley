@@ -16,15 +16,13 @@ _VALID_AUTONOMY = frozenset({"low", "medium", "high"})
 class ElmsleyConfig:
     model_id: str = DEFAULT_MODEL
     autonomy_level: str = "medium"  # "low", "medium", "high"
-    # When read_file output exceeds the local character cap (MLX chat still stays local).
-    cloud_fallback: bool = False
-    cloud_api_key: str | None = None
-    cloud_model: str = "gpt-4o-mini"
     max_iterations: int = 10
     max_tokens: int = 8192
     attachment_max_size_mb: int = 25
     credentials_path: str = "~/.config/elmsley/credentials.json"
-    vision_model_id: str = "mlx-community/moondream2"
+    # Outgoing mail may only attach files from inside this folder, so a planted
+    # instruction cannot mail out arbitrary files from the home directory.
+    attachment_dir: str = "~/Downloads"
     # 0 disables the watchdog (not recommended for the web UI).
     generation_timeout_s: float = 300.0
     tool_thread_timeout_s: float = 60.0
@@ -70,20 +68,16 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         ms = 256
     ms = max(1, min(ms, 10_000))
     mid = str(c.model_id).strip() or DEFAULT_MODEL
-    vmid = str(c.vision_model_id).strip() or "mlx-community/moondream2"
+    adir = str(c.attachment_dir).strip() or "~/Downloads"
     cred = str(c.credentials_path).strip() or "~/.config/elmsley/credentials.json"
-    cm = str(c.cloud_model).strip() or "gpt-4o-mini"
     return ElmsleyConfig(
         model_id=mid,
         autonomy_level=al,
-        cloud_fallback=bool(c.cloud_fallback),
-        cloud_api_key=c.cloud_api_key,
-        cloud_model=cm,
         max_iterations=mi,
         max_tokens=mt,
         attachment_max_size_mb=amb,
         credentials_path=cred,
-        vision_model_id=vmid,
+        attachment_dir=adir,
         generation_timeout_s=gto,
         tool_thread_timeout_s=tto,
         max_sessions=ms,
@@ -109,7 +103,7 @@ def save_default_config() -> None:
         f'model_id = "{DEFAULT_MODEL}"\n'
         "enable_thinking = false\n"
         'autonomy_level = "medium"\n'
-        "# cloud_fallback: only for large read_file results; does not route MLX to the cloud.\n"
-        "cloud_fallback = false\n"
+        "# Mail can only attach files from inside this folder.\n"
+        'attachment_dir = "~/Downloads"\n'
     )
 
