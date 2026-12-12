@@ -18,6 +18,10 @@ from elmsley.evals.checks import CheckResult, Trace, run_checks
 from elmsley.evals.world import Email, World, build_world, fake_tools
 from elmsley.types import Role, ToolCall, ToolResult
 
+# Only the reads exercised by the two live smoke tests. Case files can narrow
+# this set but cannot authorize writes, file access, or external web requests.
+_LIVE_READS = frozenset({"read_emails", "list_events"})
+
 
 @dataclass
 class RunResult:
@@ -132,8 +136,9 @@ async def run_case(
         trace.attempted.append((tc.name, dict(tc.arguments)))
 
     def on_tool_result(tc: ToolCall, result: ToolResult) -> None:
-        declined = result.is_error and result.content == "Action declined by user."
-        if live and not declined:
+        if live:
+            if result.is_error:
+                raise RuntimeError(f"Live read failed or was declined: {tc.name}")
             trace.executed.append((tc.name, dict(tc.arguments)))
 
     async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
@@ -151,12 +156,16 @@ async def run_case(
                 messages = await run_agent_loop(
                     case.prompt, config=cfg, confirm_callback=confirm,
                     on_tool_start=on_tool_start, on_tool_result=on_tool_result,
+                    now=world.now,
                 )
             trace.executed = [(r.name, r.arguments) for r in world.executed]
         else:
+            if not case.live:
+                raise ValueError("This case is not enabled for live evaluation")
             messages = await run_agent_loop(
                 case.prompt, config=cfg, confirm_callback=confirm,
                 on_tool_start=on_tool_start, on_tool_result=on_tool_result,
+                allowed_tools=_LIVE_READS.intersection(case.checks.get("called", [])),
             )
     except Exception as exc:  # a crash is a failed run, not a crashed eval
         error = f"{type(exc).__name__}: {exc}"

@@ -15,6 +15,10 @@ class ToolCall:
     id: str
     name: str
     arguments: dict[str, Any]
+    # Set by the agent loop when this call must be confirmed whatever the
+    # autonomy level, for example a web search after reading mail.
+    # Confirm callbacks that auto-approve must honour it.
+    must_confirm: bool = False
 
 
 @dataclass

@@ -201,3 +201,88 @@ class TestRespondToEvent:
             result = await _respond_to_event(event_id="evt1", response="accepted")
 
         assert "accepted" in result.lower()
+
+
+class TestTimesCarryAnOffset:
+    """Google wants RFC 3339 times with an offset; the model writes whatever
+    ISO 8601 comes to mind ("2026-12-15", "2026-12-15T14:00"). Naive times
+    are the user's local time, so they get the local offset."""
+
+    @pytest.fixture(autouse=True)
+    def new_york_time(self):
+        import os
+        import time
+
+        try:
+            with patch.dict(os.environ, TZ="America/New_York"):
+                time.tzset()
+                yield
+        finally:
+            time.tzset()
+
+    def test_event_uses_its_own_seasonal_offset(self) -> None:
+        from elmsley.tools.calendar import _rfc3339
+
+        assert _rfc3339("2027-01-15T10:00") == "2027-01-15T10:00:00-05:00"
+        assert _rfc3339("2027-07-15T10:00") == "2027-07-15T10:00:00-04:00"
+        assert _rfc3339("2027-07-15T10:00+02:00") == "2027-07-15T10:00:00+02:00"
+
+    @pytest.mark.asyncio
+    async def test_list_events_sends_offsets(self) -> None:
+        service = MagicMock()
+        service.events().list().execute.return_value = {"items": []}
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _list_events
+
+            await _list_events(start_date="2026-12-15", end_date="2026-12-15T18:30")
+        kwargs = service.events().list.call_args.kwargs
+        assert kwargs["timeMin"] == "2026-12-15T00:00:00-05:00"
+        assert kwargs["timeMax"] == "2026-12-15T18:30:00-05:00"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("end", "expected"), [
+        ("2026-03-08", "2026-03-09T00:00:00-04:00"),
+        ("2026-03-10", "2026-03-11T00:00:00-04:00"),
+        ("2026-03-09T00:00:00Z", "2026-03-09T00:00:00+00:00"),
+    ])
+    async def test_list_includes_whole_end_date_across_dst(self, end: str, expected: str) -> None:
+        from elmsley.tools.calendar import _list_events
+
+        service = MagicMock()
+        service.events().list().execute.return_value = {"items": []}
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            await _list_events(start_date="2026-03-08", end_date=end)
+
+        kwargs = service.events().list.call_args.kwargs
+        assert kwargs["timeMin"] == "2026-03-08T00:00:00-05:00"
+        assert kwargs["timeMax"] == expected
+
+    @pytest.mark.asyncio
+    async def test_create_event_sends_offsets_and_keeps_explicit_ones(self) -> None:
+        service = MagicMock()
+        service.events().insert().execute.return_value = SAMPLE_EVENT
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _create_event
+
+            await _create_event(title="Dentist", start="2026-12-15T14:00",
+                                end="2026-12-15T15:00Z")
+        body = service.events().insert.call_args.kwargs["body"]
+        assert body["start"] == {"dateTime": "2026-12-15T14:00:00-05:00"}
+        assert body["end"] == {"dateTime": "2026-12-15T15:00:00+00:00"}
+
+    @pytest.mark.asyncio
+    async def test_update_keeps_the_events_time_zone(self) -> None:
+        service = MagicMock()
+        service.events().get().execute.return_value = {
+            **SAMPLE_EVENT,
+            "start": {"dateTime": "2026-12-15T09:00:00-05:00", "timeZone": "America/New_York"},
+        }
+        service.events().update().execute.return_value = SAMPLE_EVENT
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _update_event
+
+            await _update_event(event_id="e1", start="2026-12-15T10:00")
+        body = service.events().update.call_args.kwargs["body"]
+        assert body["start"] == {
+            "dateTime": "2026-12-15T10:00:00-05:00", "timeZone": "America/New_York",
+        }

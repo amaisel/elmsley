@@ -222,4 +222,4 @@ token.json
 .DS_Store
 
 # Live eval results contain real mail/calendar data
-evals/results/*-live.json
+evals/results/**/*-live.json

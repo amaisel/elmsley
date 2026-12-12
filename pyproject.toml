@@ -5,10 +5,9 @@ description = "Elms — a privacy-first AI productivity assistant"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
-    "mlx-lm>=0.22.0",
-    "mlx-vlm>=0.1",
+    "mlx-lm>=0.31",
     "httpx>=0.27",
-    "ddgs>=0.1",
+    "ddgs>=9.0",
     "beautifulsoup4>=4.12",
     "google-api-python-client>=2.100",
     "google-auth-oauthlib>=1.2",
@@ -17,6 +16,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Gemma 4 loads through mlx-vlm, which pulls in transformers, opencv and more.
+gemma = [
+    "mlx-vlm>=0.8",
+]
 web = [
     "fastapi>=0.111",
     "uvicorn[standard]>=0.29",
@@ -24,7 +27,6 @@ web = [
 ]
 files = [
     "pdfplumber>=0.11",
-    "pymupdf>=1.24",
     "python-docx>=1.1",
 ]
 dev = [

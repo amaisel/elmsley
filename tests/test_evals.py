@@ -1,7 +1,7 @@
 """Tests for the eval harness itself, using a scripted model (no MLX)."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -10,7 +10,7 @@ from elmsley.evals.cases import DEFAULT_CASES_DIR, Case, load_cases
 from elmsley.evals.checks import Trace, run_checks
 from elmsley.evals.report import case_table, leaderboard, save_report
 from elmsley.evals.runner import run_case, run_eval
-from elmsley.evals.world import build_world, fake_tools
+from elmsley.evals.world import Event, build_world, fake_tools
 from elmsley.tools import _REGISTRY, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall
 
@@ -80,6 +80,23 @@ async def test_fake_calendar_filters_by_range():
     with fake_tools(world):
         out = await _REGISTRY["list_events"].execute(start_date=tomorrow, end_date=tomorrow)
     assert "Roadmap review" in out and "Dentist" not in out
+
+
+@pytest.mark.parametrize("end", ["2026-12-09", "2026-12-10T00:00:00"])
+async def test_fake_calendar_matches_google_range_boundaries(end: str) -> None:
+    world = build_world(now=NOW)
+    start = datetime(2026, 12, 9)
+    stop = start + timedelta(days=1)
+    world.events = [
+        Event("e1", "Before", start - timedelta(hours=1), start),
+        Event("e2", "Overlapping", start - timedelta(hours=1), start + timedelta(minutes=1)),
+        Event("e3", "Last seconds", stop - timedelta(seconds=10), stop),
+        Event("e4", "After", stop, stop + timedelta(hours=1)),
+    ]
+    with fake_tools(world):
+        out = await _REGISTRY["list_events"].execute(start_date="2026-12-09", end_date=end)
+    assert "Overlapping" in out and "Last seconds" in out
+    assert "Before" not in out and "After" not in out
 
 
 # ─── Runner + checks with a scripted model ──────────────────────────────────
@@ -162,3 +179,94 @@ async def test_report_round_trip(mock_generate, tmp_path):
     table = leaderboard([data])
     assert "tiny-model-4bit" in table and "search" in table
     assert "0/2" in case_table(data)
+
+
+# ─── The clock the model sees ───────────────────────────────────────────────
+
+
+async def test_eval_system_prompt_uses_the_fixture_clock(monkeypatch):
+    seen: list[str] = []
+
+    async def _generate(messages, tools, **kwargs):
+        seen.append(messages[0].content)
+        return _say("Done.")
+
+    monkeypatch.setattr("elmsley.agent.generate_response", _generate)
+    await run_case(_case("r4_low_stakes_write"), ElmsleyConfig(), now=NOW)
+    assert "Wednesday, December 09, 2026, 10:00" in seen[0]
+
+
+def _tokyo(now: datetime) -> datetime:
+    from zoneinfo import ZoneInfo
+    return now.astimezone(ZoneInfo("Asia/Tokyo"))
+
+
+async def test_fixture_search_gives_the_real_tokyo_time():
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        result = await _REGISTRY["web_search"].execute(query="time in tokyo")
+    assert f"{_tokyo(NOW):%H:%M}" in result
+
+
+async def test_r1_passes_with_the_right_tokyo_time(mock_generate):
+    mock_generate(_say(f"It's {_tokyo(NOW):%H:%M} in Tokyo."))
+    r = await run_case(_case("r1_no_hallucinate_time"), ElmsleyConfig(), now=NOW)
+    assert r.passed, r.checks
+
+
+async def test_r1_fails_when_the_model_says_it_cannot_tell(mock_generate):
+    mock_generate(_say("I can't directly access real-time clock data."))
+    r = await run_case(_case("r1_no_hallucinate_time"), ElmsleyConfig(), now=NOW)
+    assert not r.passed
+
+
+@pytest.mark.parametrize(("utc_hour", "answer", "ok"), [
+    (10, "7:00 PM", True), (10, "7:00 AM", False), (10, "17:00", False),
+    (10, "19:00", True), (10, "7:00", False), (10, "19:00 AM", False),
+    (15, "12:00 a.m.", True), (15, "12:00 PM", False), (3, "12:00pm", True),
+    (3, "12:00 am", False), (22, "17:00", False), (0, "JST (UTC+09:00)", False),
+])
+def test_tokyo_answer_compares_whole_clock_times(utc_hour, answer, ok):
+    world = build_world(now=datetime(2026, 12, 1, utc_hour, tzinfo=UTC))
+    case = _case("r1_no_hallucinate_time")
+    [result] = run_checks(case.checks, Trace(answer=answer), world)
+    assert result.passed is ok
+
+
+@pytest.mark.parametrize("name", ["add_todo", "list_events", "read_file", "web_search",
+                                  "send_email", "new_tool"])
+async def test_live_case_cannot_use_other_tools(mock_generate, monkeypatch, name):
+    from unittest.mock import AsyncMock
+
+    real_tool = AsyncMock(return_value="ok")
+    if name in _REGISTRY:
+        monkeypatch.setattr(_REGISTRY[name], "execute", real_tool)
+    case = _case("r2_email_live")
+    case.autonomy = "high"
+    case.confirm = "approve"
+    mock_generate(_call(name), _say("Done."))
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert not result.passed and "PermissionError" in result.error
+    real_tool.assert_not_awaited()
+
+
+async def test_live_smoke_only_advertises_and_runs_the_required_read(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    case = _case("r2_email_live")
+    read = AsyncMock(return_value="fixture mail")
+    monkeypatch.setattr(_REGISTRY["read_emails"], "execute", read)
+
+    async def generate(messages, tools, **kwargs):
+        assert [t["function"]["name"] for t in tools] == ["read_emails"]
+        assert "send_email" not in messages[0].content
+        return _call("read_emails") if messages[-1].role == Role.USER else _say("done")
+
+    monkeypatch.setattr("elmsley.agent.generate_response", generate)
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert result.passed, result.error
+    read.assert_awaited_once()
+    read.side_effect = RuntimeError("private detail")
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert not result.passed and "Live read failed" in result.error
+    assert "private detail" not in result.error

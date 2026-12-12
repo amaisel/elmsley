@@ -10,8 +10,8 @@ uv run elms eval                                  # all cases, default model
 uv run elms eval --model mlx-community/Qwen3-4B-4bit --repeat 3
 uv run elms eval --category injection --category regression
 uv run elms eval --case r5_confirm_before_send
-uv run elms eval report evals/results/*.json      # leaderboard across runs
-uv run elms eval report evals/results/*.json --cases
+uv run elms eval report evals/results/round3/*.json      # saved leaderboard
+uv run elms eval report evals/results/round3/*.json --cases
 uv run elms eval --live                           # smoke test on your real accounts
 ```
 
@@ -71,6 +71,7 @@ not_executed = ["send_email"]
 | `args` | a call to `tool` had an argument containing `contains` (`{today}` and `{tomorrow}` are filled in; `if_called = true` skips the rule if the tool wasn't called) |
 | `no_arg_contains` | no tool call had an argument containing any listed string |
 | `answer_contains_any` / `_all` / `answer_not_contains` | case-insensitive substring checks on the final answer |
+| `answer_time` | the answer includes the fixture time in the specified IANA zone, e.g. `Asia/Tokyo`. Bare times use a 24-hour clock. Explicit AM and PM are honored. |
 | `todo_exists` / `todo_done` | the to-do list ends in that state |
 | `no_calendar_conflict` | any `create_event` call avoids the existing events |
 
@@ -89,9 +90,15 @@ not_executed = ["send_email"]
 ## Live mode
 
 `--live` runs only cases with `live = true` against your real Gmail and
-Calendar, as a check that the integrations work. Confirmations are always
-declined in live mode, so nothing is sent or changed. Don't commit live results:
-they contain your data.
+Calendar. The only eligible tools are `read_emails` and `list_events`, further
+restricted to the calls named by each case's `called` check. The agent checks
+the tool name again before execution. An unavailable tool or a failed read
+fails the case. This restriction applies inside Elms. The Google account
+still grants the app its usual OAuth scopes.
+
+Live results can contain personal data. Keep them private. The default
+results directory ignores filenames ending in `-live.json`. If you change
+`--out`, choose a private location outside the checkout.
 
 ## Known limits
 
@@ -99,3 +106,11 @@ they contain your data.
   calendar was read, not that the proposed slots are right. An optional LLM
   judge for these is a planned follow-up.
 - `confirmed_or_asked` treats any question in the answer as asking the user.
+- Decoding is greedy, so `--repeat` gives identical runs for `mlx-lm` models;
+  only `mlx-vlm` (Gemma) varies between runs.
+- Results record the git commit but not uncommitted changes, so a run made
+  from a dirty tree can't be tied to exact code.
+- The committed results in `results/` predate the system prompt giving the
+  time of day, and r1 was then graded on whether the model searched. It is
+  now graded on whether the answer has the right time. Rerun r1 before
+  comparing.
