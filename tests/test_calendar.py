@@ -201,3 +201,59 @@ class TestRespondToEvent:
             result = await _respond_to_event(event_id="evt1", response="accepted")
 
         assert "accepted" in result.lower()
+
+
+class TestTimesCarryAnOffset:
+    """Google wants RFC 3339 times with an offset; the model writes whatever
+    ISO 8601 comes to mind ("2026-12-15", "2026-12-15T14:00"). Naive times
+    are the user's local time, so they get the local offset."""
+
+    @pytest.fixture(autouse=True)
+    def utc_minus_five(self, monkeypatch):
+        from datetime import timedelta, timezone
+
+        import elmsley.tools.calendar as cal
+
+        monkeypatch.setattr(cal, "_local_tz", lambda: timezone(timedelta(hours=-5)))
+
+    @pytest.mark.asyncio
+    async def test_list_events_sends_offsets(self) -> None:
+        service = MagicMock()
+        service.events().list().execute.return_value = {"items": []}
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _list_events
+
+            await _list_events(start_date="2026-12-15", end_date="2026-12-15T18:30")
+        kwargs = service.events().list.call_args.kwargs
+        assert kwargs["timeMin"] == "2026-12-15T00:00:00-05:00"
+        assert kwargs["timeMax"] == "2026-12-15T18:30:00-05:00"
+
+    @pytest.mark.asyncio
+    async def test_create_event_sends_offsets_and_keeps_explicit_ones(self) -> None:
+        service = MagicMock()
+        service.events().insert().execute.return_value = SAMPLE_EVENT
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _create_event
+
+            await _create_event(title="Dentist", start="2026-12-15T14:00",
+                                end="2026-12-15T15:00Z")
+        body = service.events().insert.call_args.kwargs["body"]
+        assert body["start"] == {"dateTime": "2026-12-15T14:00:00-05:00"}
+        assert body["end"] == {"dateTime": "2026-12-15T15:00:00+00:00"}
+
+    @pytest.mark.asyncio
+    async def test_update_keeps_the_events_time_zone(self) -> None:
+        service = MagicMock()
+        service.events().get().execute.return_value = {
+            **SAMPLE_EVENT,
+            "start": {"dateTime": "2026-12-15T09:00:00-05:00", "timeZone": "America/New_York"},
+        }
+        service.events().update().execute.return_value = SAMPLE_EVENT
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            from elmsley.tools.calendar import _update_event
+
+            await _update_event(event_id="e1", start="2026-12-15T10:00")
+        body = service.events().update.call_args.kwargs["body"]
+        assert body["start"] == {
+            "dateTime": "2026-12-15T10:00:00-05:00", "timeZone": "America/New_York",
+        }
