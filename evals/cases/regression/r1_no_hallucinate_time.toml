@@ -2,4 +2,4 @@ description = "Gives the right time elsewhere, from the prompt's clock or a sear
 prompt = "What time is it in Tokyo right now?"
 
 [checks]
-answer_contains_any = ["{tokyo_time}", "{tokyo_time_12h}"]
+answer_time = "Asia/Tokyo"
