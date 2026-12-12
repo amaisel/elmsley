@@ -16,6 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev --extra web --extra files
-      - run: uv run ruff check src tests
-      - run: uv run pytest tests/ --ignore=tests/e2e -q
+      - run: uv sync --locked --extra dev --extra web --extra files --extra e2e
+      - run: uv run --no-sync ruff check src tests
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync pytest tests/ -q
