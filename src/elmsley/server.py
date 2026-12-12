@@ -37,7 +37,7 @@ def configure(config: ElmsleyConfig) -> None:
 _sessions: dict[str, tuple[list[Message], float, asyncio.Lock]] = {}
 _SESSION_TTL = 3600.0  # 1 hour
 _CONFIRM_TIMEOUT_S = 120.0  # how long POST /confirm may take before treating as declined
-_pending_confirms: dict[str, "asyncio.Future[bool]"] = {}
+_pending_confirms: dict[tuple[str, str], asyncio.Future[bool]] = {}
 
 # Global inference lock: MLX/Metal aborts the process with an
 # `encodeSignalEvent: with uncommitted encoder` assertion when two stream_generate
@@ -64,6 +64,7 @@ class ChatRequest(BaseModel):
 
 
 class ConfirmRequest(BaseModel):
+    confirmation_id: str
     accept: bool
 
 
@@ -161,19 +162,28 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
 
     async def confirm_callback(tc: ToolCall) -> tuple[bool, str | None]:
         env = os.environ.get("ELMSLEY_WEB_AUTO_CONFIRM", "").strip().lower()
-        auto = env in ("1", "true", "yes") or config.autonomy_level == "high"
+        auto = config.autonomy_level == "high" or (
+            config.autonomy_level == "medium" and env in ("1", "true", "yes")
+        )
         if auto and not is_high_stakes(tc):
             return True, None
-        payload = _sse_json_dumps({"name": tc.name, "args": tc.arguments})
-        queue.put_nowait({"event": "confirm_request", "data": payload})
+        # One ID per card. A stale decision must never settle the next call,
+        # even if two calls have the same model-provided ID.
+        confirmation_id = uuid.uuid4().hex
+        key = (actual_session_id, confirmation_id)
+        payload = _sse_json_dumps({
+            "name": tc.name, "args": tc.arguments, "confirmation_id": confirmation_id,
+        })
         future: asyncio.Future[bool] = asyncio.get_running_loop().create_future()
-        _pending_confirms[actual_session_id] = future
+        _pending_confirms[key] = future
+        queue.put_nowait({"event": "confirm_request", "data": payload})
         try:
             accepted = await asyncio.wait_for(future, timeout=_CONFIRM_TIMEOUT_S)
             return accepted, None
         except TimeoutError:
-            _pending_confirms.pop(actual_session_id, None)
             return False, None
+        finally:
+            _pending_confirms.pop(key, None)
 
     def on_model_load_start() -> None:
         queue.put_nowait({
@@ -204,7 +214,6 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
                 logger.exception("chat failed request_id=%s", request_id)
                 queue.put_nowait({"event": "error", "data": str(exc)})
             finally:
-                _pending_confirms.pop(actual_session_id, None)
                 await queue.put(None)
 
     asyncio.create_task(_run())
@@ -233,7 +242,7 @@ async def chat(req: ChatRequest) -> EventSourceResponse:
 
 @app.post("/confirm/{session_id}")
 async def confirm(session_id: str, req: ConfirmRequest) -> JSONResponse:
-    future = _pending_confirms.pop(session_id, None)
+    future = _pending_confirms.pop((session_id, req.confirmation_id), None)
     if future is None or future.done():
         return JSONResponse({"error": "no pending confirmation"}, status_code=404)
     future.set_result(req.accept)
