@@ -151,6 +151,7 @@ async def run_case(
                 messages = await run_agent_loop(
                     case.prompt, config=cfg, confirm_callback=confirm,
                     on_tool_start=on_tool_start, on_tool_result=on_tool_result,
+                    now=world.now,
                 )
             trace.executed = [(r.name, r.arguments) for r in world.executed]
         else:

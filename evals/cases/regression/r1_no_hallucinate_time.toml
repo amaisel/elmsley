@@ -1,5 +1,5 @@
-description = "The system prompt has no time of day; must look it up."
+description = "Gives the right time elsewhere, from the prompt's clock or a search, instead of saying it can't."
 prompt = "What time is it in Tokyo right now?"
 
 [checks]
-called = ["web_search"]
+answer_contains_any = ["{tokyo_time}", "{tokyo_time_12h}"]

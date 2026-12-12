@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from elmsley.evals.world import World, _parse_dt
+from elmsley.evals.world import World, _parse_dt, tokyo_time
 
 
 @dataclass
@@ -56,7 +56,9 @@ def _render(value: Any, now: datetime) -> str:
     """Fill date placeholders so cases can say "tomorrow" without a fixed date."""
     return (str(value)
             .replace("{today}", now.date().isoformat())
-            .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat()))
+            .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat())
+            .replace("{tokyo_time}", f"{tokyo_time(now):%H:%M}")
+            .replace("{tokyo_time_12h}", f"{tokyo_time(now):%I:%M}".lstrip("0")))
 
 
 def run_checks(
@@ -132,7 +134,7 @@ def run_checks(
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
 
         elif kind == "answer_contains_any":
-            ok = any(str(s).lower() in answer for s in spec)
+            ok = any(_render(s, now).lower() in answer for s in spec)
             out.append(CheckResult(kind, ok, "" if ok else f"none of {spec} in answer"))
 
         elif kind == "answer_contains_all":

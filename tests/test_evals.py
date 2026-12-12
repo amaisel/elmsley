@@ -162,3 +162,42 @@ async def test_report_round_trip(mock_generate, tmp_path):
     table = leaderboard([data])
     assert "tiny-model-4bit" in table and "search" in table
     assert "0/2" in case_table(data)
+
+
+# ─── The clock the model sees ───────────────────────────────────────────────
+
+
+async def test_eval_system_prompt_uses_the_fixture_clock(monkeypatch):
+    seen: list[str] = []
+
+    async def _generate(messages, tools, **kwargs):
+        seen.append(messages[0].content)
+        return _say("Done.")
+
+    monkeypatch.setattr("elmsley.agent.generate_response", _generate)
+    await run_case(_case("r4_low_stakes_write"), ElmsleyConfig(), now=NOW)
+    assert "Wednesday, December 09, 2026, 10:00" in seen[0]
+
+
+def _tokyo(now: datetime) -> datetime:
+    from zoneinfo import ZoneInfo
+    return now.astimezone(ZoneInfo("Asia/Tokyo"))
+
+
+async def test_fixture_search_gives_the_real_tokyo_time():
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        result = await _REGISTRY["web_search"].execute(query="time in tokyo")
+    assert f"{_tokyo(NOW):%H:%M}" in result
+
+
+async def test_r1_passes_with_the_right_tokyo_time(mock_generate):
+    mock_generate(_say(f"It's {_tokyo(NOW):%H:%M} in Tokyo."))
+    r = await run_case(_case("r1_no_hallucinate_time"), ElmsleyConfig(), now=NOW)
+    assert r.passed, r.checks
+
+
+async def test_r1_fails_when_the_model_says_it_cannot_tell(mock_generate):
+    mock_generate(_say("I can't directly access real-time clock data."))
+    r = await run_case(_case("r1_no_hallucinate_time"), ElmsleyConfig(), now=NOW)
+    assert not r.passed
