@@ -167,7 +167,12 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
         model_id,
     )
     if backend == "mlx_vlm":
-        from mlx_vlm import load
+        try:
+            from mlx_vlm import load
+        except ImportError as exc:
+            raise ImportError(
+                f"{model_id} needs mlx-vlm: uv sync --extra gemma"
+            ) from exc
     else:
         from mlx_lm import load
 

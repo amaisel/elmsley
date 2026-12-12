@@ -11,11 +11,6 @@ try:
 except ImportError:
     pdfplumber = None  # type: ignore[assignment]
 
-try:
-    import fitz  # PyMuPDF
-except ImportError:
-    fitz = None  # type: ignore[assignment]
-
 from elmsley.tools import register
 from elmsley.tools.base import ToolDef
 
@@ -29,7 +24,7 @@ def _check_files_extra() -> None:
     """Raise ImportError with install hint if files dependencies are missing."""
     if docx is None:
         raise ImportError("Install the files extra: uv sync --extra files")
-    if fitz is None and pdfplumber is None:
+    if pdfplumber is None:
         raise ImportError("Install the files extra: uv sync --extra files")
 
 
@@ -58,12 +53,6 @@ async def _read_docx(path: str) -> str:
 
 
 def _extract_pdf_sync(path: str) -> str:
-    if fitz is not None:
-        doc = fitz.open(path)
-        try:
-            return "\n".join(page.get_text() for page in doc)
-        finally:
-            doc.close()
     if pdfplumber is not None:
         with pdfplumber.open(path) as pdf:
             return "\n".join((page.extract_text() or "") for page in pdf.pages)
