@@ -1,4 +1,3 @@
-import pytest
 
 from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
@@ -42,33 +41,12 @@ def test_tools_as_json_schema():
         assert "parameters" in entry["function"]
 
 
-# Tools that are stubbed (return [STUB] strings) vs real implementations
-REAL_TOOLS = {
-    "web_search", "browse_webpage",
-    "read_file",
-    "read_emails", "read_email", "send_email",
-    "reply_email", "forward_email", "create_draft",
-    "manage_email", "download_attachment",
-    "list_events", "get_event", "list_calendars",
-    "create_event", "update_event", "delete_event", "respond_to_event",
-}
-STUB_TOOLS = EXPECTED_TOOLS - REAL_TOOLS
-
-
-@pytest.mark.parametrize("tool_name", STUB_TOOLS)
-async def test_stub_executes_without_error(tool_name):
-    tool = get_tool(tool_name)
-    assert tool is not None
-    kwargs = {}
-    for param, schema in tool.parameters.get("properties", {}).items():
-        if param in tool.parameters.get("required", []):
-            if schema.get("type") == "string":
-                kwargs[param] = "test"
-            elif schema.get("type") == "integer":
-                kwargs[param] = 1
-    result = await tool.execute(**kwargs)
-    assert isinstance(result, str)
-    assert "[STUB]" in result
+def test_no_tool_is_a_stub():
+    """Every registered tool does real work. The to-do tools used to return
+    "[STUB] ..." while the README listed them as real."""
+    for name in EXPECTED_TOOLS:
+        source = get_tool(name).execute.__code__.co_consts
+        assert not any(isinstance(c, str) and "[STUB]" in c for c in source), name
 
 
 async def test_web_search_returns_string(monkeypatch):
