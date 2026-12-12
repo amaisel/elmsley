@@ -52,7 +52,8 @@ def main(argv: list[str]) -> int:
     p.add_argument(
         "--live", action="store_true",
         help="Smoke-test cases marked live=true against your real Gmail/Calendar. "
-             "Confirmations are always declined, so nothing is sent or changed.",
+             "Only the specified Gmail or Calendar read is available. "
+             "Saved answers may contain private data.",
     )
     args = p.parse_args(argv)
 
