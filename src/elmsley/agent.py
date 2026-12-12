@@ -1,5 +1,5 @@
 from collections.abc import Awaitable, Callable
-from datetime import date
+from datetime import datetime
 
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import generate_response
@@ -7,7 +7,8 @@ from elmsley.tools import get_tool, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
 _SYSTEM_PROMPT_TEMPLATE = """\
-You are Elms, a privacy-first AI assistant. Today's date is {today}. \
+You are Elms, a privacy-first AI assistant. It is {now} (UTC{offset}) for the \
+user. Times you send to calendar tools are in this zone unless they say otherwise. \
 You help with search, web browsing, email, calendar, and task management. \
 Be concise and direct. Only do what is asked.
 
@@ -33,6 +34,7 @@ give an accurate answer.
 - **respond_to_event** — accept, decline, or tentatively accept an invitation.
 - **list_calendars** — list all available calendars.
 - **add_todo / list_todos / complete_todo** — manage the to-do list.
+- **read_file** — read a local PDF, Word or text file the user names.
 
 ## How to handle questions
 
@@ -51,7 +53,12 @@ always confirm with the user before proceeding.\
 
 
 def _system_prompt() -> str:
-    return _SYSTEM_PROMPT_TEMPLATE.format(today=date.today().strftime("%B %d, %Y"))
+    now = datetime.now().astimezone()
+    offset = now.strftime("%z")
+    return _SYSTEM_PROMPT_TEMPLATE.format(
+        now=now.strftime("%A, %B %d, %Y, %H:%M"),
+        offset=f"{offset[:3]}:{offset[3:]}",
+    )
 
 # Tools that modify external state — require confirmation at medium+ autonomy
 WRITE_TOOLS = frozenset({
