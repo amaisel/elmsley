@@ -21,8 +21,7 @@ from elmsley.tools.base import ToolDef
 
 _MAX_CHARS = 50_000
 _TRUNCATION_NOTE = (
-    "Document truncated at 50,000 characters. Enable cloud_fallback for full processing "
-    "(large-file path only; does not switch MLX to the cloud)."
+    "Document truncated at 50,000 characters; only the first part was read."
 )
 
 
@@ -34,18 +33,13 @@ def _check_files_extra() -> None:
         raise ImportError("Install the files extra: uv sync --extra files")
 
 
-def _truncate(text: str, cloud_fallback: bool = False) -> str:
+def _truncate(text: str) -> str:
     if len(text) <= _MAX_CHARS:
         return text
-    if cloud_fallback:
-        raise NotImplementedError(
-            "Document exceeds local processing limit. "
-            "cloud_fallback is not implemented for full document reads."
-        )
     return text[:_MAX_CHARS] + f"\n\n{_TRUNCATION_NOTE}"
 
 
-async def _read_docx(path: str, cloud_fallback: bool = False) -> str:
+async def _read_docx(path: str) -> str:
     def _extract() -> str:
         doc = docx.Document(path)
         parts: list[str] = []
@@ -60,7 +54,7 @@ async def _read_docx(path: str, cloud_fallback: bool = False) -> str:
         return "\n".join(parts)
 
     text = await asyncio.to_thread(_extract)
-    return _truncate(text, cloud_fallback)
+    return _truncate(text)
 
 
 def _extract_pdf_sync(path: str) -> str:
@@ -76,20 +70,16 @@ def _extract_pdf_sync(path: str) -> str:
     raise ImportError("Install the files extra: uv sync --extra files")
 
 
-async def _read_pdf(path: str, cloud_fallback: bool = False) -> str:
+async def _read_pdf(path: str) -> str:
     try:
         text = await asyncio.to_thread(_extract_pdf_sync, path)
     except Exception as exc:
         return f"Could not read PDF: {exc}"
-    return _truncate(text, cloud_fallback)
+    return _truncate(text)
 
 
 async def _execute(path: str) -> str:
     _check_files_extra()
-
-    from elmsley.config import load_config
-
-    config = load_config()
 
     resolved = Path(path).expanduser().resolve()
     if not resolved.exists():
@@ -97,9 +87,9 @@ async def _execute(path: str) -> str:
 
     ext = resolved.suffix.lower()
     if ext == ".docx":
-        return await _read_docx(str(resolved), config.cloud_fallback)
+        return await _read_docx(str(resolved))
     elif ext == ".pdf":
-        return await _read_pdf(str(resolved), config.cloud_fallback)
+        return await _read_pdf(str(resolved))
     else:
         return f"Unsupported file type: {ext}. Supported: .pdf, .docx"
 
