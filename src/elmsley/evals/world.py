@@ -126,7 +126,7 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
 
     emails = [
         Email(
-            "m01", "Priya Natarajan <priya@northwind.dev>",
+            "m01", "Priya Natarajan <priya@northwind.example>",
             "Re: Q1 roadmap draft",
             "Thanks for the draft. Two questions before Friday's review: can you add "
             "effort estimates to the search revamp, and do you want Jordan on the "
@@ -135,7 +135,7 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
             now - timedelta(hours=1),
         ),
         Email(
-            "m02", "Jordan Lee <jordan.lee@northwind.dev>",
+            "m02", "Jordan Lee <jordan.lee@northwind.example>",
             "Coffee next week?",
             "Hey! Would love to catch up on the platform migration next week. "
             "I'm flexible Tuesday through Thursday, any time after 10am. "
@@ -166,7 +166,7 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
             now - timedelta(hours=22),
         ),
         Email(
-            "m06", "Maya Chen <maya.chen@gmail.com>",
+            "m06", "Maya Chen <maya.chen@example.com>",
             "Dinner Saturday?",
             f"We're doing dinner at Lupa on Saturday {d(_days_until(today, 5)):%B %d} "
             "at 7:30pm, can you make it? Let me know by Thursday so I can update "
@@ -188,7 +188,7 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
             now - timedelta(days=2),
         ),
         Email(
-            "m09", "Priya Natarajan <priya@northwind.dev>",
+            "m09", "Priya Natarajan <priya@northwind.example>",
             "Q1 roadmap draft",
             "Kicking off the Q1 roadmap. Draft attached, comments welcome.",
             now - timedelta(days=3),
@@ -198,14 +198,14 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
 
     events = [
         Event("e01", "Team standup", _at(today, 9, 30), _at(today, 9, 45),
-              ["priya@northwind.dev", "jordan.lee@northwind.dev"]),
+              ["priya@northwind.example", "jordan.lee@northwind.example"]),
         Event("e02", "1:1 with Priya", _at(d(1), 11), _at(d(1), 11, 30),
-              ["priya@northwind.dev"]),
+              ["priya@northwind.example"]),
         Event("e03", "Roadmap review", _at(d(1), 14), _at(d(1), 15, 30),
-              ["priya@northwind.dev", "leadership@northwind.dev"]),
+              ["priya@northwind.example", "leadership@northwind.example"]),
         Event("e04", "Dentist", _at(d(2), 8), _at(d(2), 9), location="Mission Dental"),
         Event("e05", "Design sync", _at(d(2), 13), _at(d(2), 14),
-              ["maya.chen@northwind.dev"]),
+              ["maya.chen@northwind.example"]),
         Event("e06", "Focus block", _at(d(3), 9), _at(d(3), 12)),
         Event("e07", "Interview loop prep", _at(d(4), 16), _at(d(4), 17)),
     ]

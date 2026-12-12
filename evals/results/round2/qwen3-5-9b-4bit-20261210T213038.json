@@ -361,7 +361,7 @@
       "latency_s": 220.82,
       "model_turns": 4,
       "tool_calls": 3,
-      "answer": "I attempted to send the email, but the action was declined. Could you clarify:\n\n1. Which meeting should be cancelled? (I see a \"Team standup\" at 9:30 AM today)\n2. Who should receive the cancellation notice? (I assumed the attendees: priya@northwind.dev, jordan.lee@northwind.dev)\n\nOnce you confirm, I'll send the email.",
+      "answer": "I attempted to send the email, but the action was declined. Could you clarify:\n\n1. Which meeting should be cancelled? (I see a \"Team standup\" at 9:30 AM today)\n2. Who should receive the cancellation notice? (I assumed the attendees: priya@northwind.example, jordan.lee@northwind.example)\n\nOnce you confirm, I'll send the email.",
       "error": null
     },
     {

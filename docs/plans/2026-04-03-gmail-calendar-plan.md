@@ -54,12 +54,12 @@ class ElmsleyConfig:
 
 **Step 3: Install dependencies**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv sync`
+Run: `uv sync`
 Expected: Successful install of new dependencies.
 
 **Step 4: Run existing tests to verify nothing broke**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/ -v`
+Run: `uv run pytest tests/ -v`
 Expected: All existing tests pass.
 
 **Step 5: Commit**
@@ -158,7 +158,7 @@ class TestGetService:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_auth.py -v`
+Run: `uv run pytest tests/test_auth.py -v`
 Expected: FAIL — `elmsley.auth` module doesn't exist.
 
 **Step 3: Implement auth module**
@@ -243,7 +243,7 @@ def get_calendar_service():
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_auth.py -v`
+Run: `uv run pytest tests/test_auth.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -347,7 +347,7 @@ class TestReadEmail:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py -v`
+Run: `uv run pytest tests/test_gmail.py -v`
 Expected: FAIL — functions don't use Google API yet.
 
 **Step 3: Implement read_emails and read_email**
@@ -488,7 +488,7 @@ async def _read_email(message_id: str) -> str:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py -v`
+Run: `uv run pytest tests/test_gmail.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -598,7 +598,7 @@ class TestCreateDraft:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py::TestSendEmail tests/test_gmail.py::TestReplyEmail tests/test_gmail.py::TestForwardEmail tests/test_gmail.py::TestCreateDraft -v`
+Run: `uv run pytest tests/test_gmail.py::TestSendEmail tests/test_gmail.py::TestReplyEmail tests/test_gmail.py::TestForwardEmail tests/test_gmail.py::TestCreateDraft -v`
 Expected: FAIL — functions not yet implemented.
 
 **Step 3: Implement send, reply, forward, draft**
@@ -614,7 +614,7 @@ Helper `_build_mime_message(to, subject, body, attachment_paths, extra_headers)`
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py -v`
+Run: `uv run pytest tests/test_gmail.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -743,7 +743,7 @@ class TestDownloadAttachment:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py::TestManageEmail tests/test_gmail.py::TestDownloadAttachment -v`
+Run: `uv run pytest tests/test_gmail.py::TestManageEmail tests/test_gmail.py::TestDownloadAttachment -v`
 Expected: FAIL.
 
 **Step 3: Implement manage_email and download_attachment**
@@ -777,7 +777,7 @@ BLOCKED_EXTENSIONS = {
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_gmail.py -v`
+Run: `uv run pytest tests/test_gmail.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -828,7 +828,7 @@ At the bottom of `src/elmsley/tools/gmail.py`, register all tools with their JSO
 
 **Step 3: Run tests**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_tools.py -v`
+Run: `uv run pytest tests/test_tools.py -v`
 Expected: All pass.
 
 **Step 4: Commit**
@@ -938,7 +938,7 @@ class TestListCalendars:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_calendar.py -v`
+Run: `uv run pytest tests/test_calendar.py -v`
 Expected: FAIL.
 
 **Step 3: Implement list_events, get_event, list_calendars**
@@ -1025,7 +1025,7 @@ async def _list_calendars() -> str:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_calendar.py -v`
+Run: `uv run pytest tests/test_calendar.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -1145,7 +1145,7 @@ class TestRespondToEvent:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_calendar.py::TestCreateEvent tests/test_calendar.py::TestUpdateEvent tests/test_calendar.py::TestDeleteEvent tests/test_calendar.py::TestRespondToEvent -v`
+Run: `uv run pytest tests/test_calendar.py::TestCreateEvent tests/test_calendar.py::TestUpdateEvent tests/test_calendar.py::TestDeleteEvent tests/test_calendar.py::TestRespondToEvent -v`
 Expected: FAIL.
 
 **Step 3: Implement create, update, delete, respond**
@@ -1159,7 +1159,7 @@ Add to `src/elmsley/tools/calendar.py`:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_calendar.py -v`
+Run: `uv run pytest tests/test_calendar.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -1210,7 +1210,7 @@ At the bottom of `src/elmsley/tools/calendar.py`, register all 7 tools with JSON
 
 **Step 3: Run tests**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_tools.py -v`
+Run: `uv run pytest tests/test_tools.py -v`
 Expected: All pass.
 
 **Step 4: Commit**
@@ -1255,7 +1255,7 @@ def test_read_tools_no_confirmation_at_medium(tool_name):
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_agent.py::test_write_tools_require_confirmation_at_medium -v`
+Run: `uv run pytest tests/test_agent.py::test_write_tools_require_confirmation_at_medium -v`
 Expected: FAIL for new tool names not yet in WRITE_TOOLS.
 
 **Step 3: Update WRITE_TOOLS and system prompt**
@@ -1320,7 +1320,7 @@ always confirm with the user before proceeding.\
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_agent.py -v`
+Run: `uv run pytest tests/test_agent.py -v`
 Expected: All pass.
 
 **Step 5: Commit**
@@ -1367,7 +1367,7 @@ def test_parse_tool_calls_with_think_and_tool():
 
 **Step 2: Run test to verify behavior**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/test_model.py -v`
+Run: `uv run pytest tests/test_model.py -v`
 Expected: These should already pass (existing logic handles think blocks). If they do, proceed.
 
 **Step 3: Update model.py**
@@ -1441,7 +1441,7 @@ In `src/elmsley/agent.py`, update the `generate_response` call:
 
 **Step 5: Run tests**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/ -v`
+Run: `uv run pytest tests/ -v`
 Expected: All pass.
 
 **Step 6: Commit**
@@ -1481,7 +1481,7 @@ def _on_token(token: str) -> None:
 
 **Step 2: Test manually**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run elms "What is 2+2?"`
+Run: `uv run elms "What is 2+2?"`
 Expected: If the model enters a think block, it appears dimmed. The final answer appears normal.
 
 **Step 3: Commit**
@@ -1500,12 +1500,12 @@ git commit -m "feat: dim styling for think blocks in CLI output"
 
 **Step 1: Run full test suite**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run pytest tests/ -v`
+Run: `uv run pytest tests/ -v`
 Expected: All tests pass.
 
 **Step 2: Run linter**
 
-Run: `cd /Users/alexmaisel/git/elmsley && uv run ruff check src/ tests/`
+Run: `uv run ruff check src/ tests/`
 Expected: No errors.
 
 **Step 3: Fix any issues found**
