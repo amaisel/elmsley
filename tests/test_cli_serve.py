@@ -39,6 +39,14 @@ def test_loopback_server_rejects_foreign_host_header(monkeypatch):
     assert TestClient(served, base_url="http://127.0.0.1:8080").get("/").status_code == 200
 
 
+def test_ipv6_loopback_server_accepts_bracketed_host(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    served = _served_app("::1", monkeypatch)
+    assert TestClient(served, base_url="http://[::1]:8080").get("/").status_code == 200
+    assert TestClient(served, base_url="http://evil.example").get("/").status_code == 400
+
+
 def test_non_loopback_server_warns_no_login(monkeypatch, capsys):
     _served_app("0.0.0.0", monkeypatch)
     assert "no login" in capsys.readouterr().out

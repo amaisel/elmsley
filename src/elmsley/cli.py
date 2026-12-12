@@ -3,6 +3,7 @@ import asyncio
 import logging
 import sys
 import traceback
+from typing import Any
 
 from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig, load_config
@@ -129,6 +130,25 @@ async def _repl(config: ElmsleyConfig | None = None, verbose: bool = False) -> i
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 
+def _allow_ipv6_loopback(checked: Any, app: Any) -> Any:
+    """Let a bracketed IPv6 loopback Host header ([::1] or [::1]:port) through.
+
+    Starlette's TrustedHostMiddleware splits the Host header on the first ":",
+    so it cannot match an IPv6 literal; handle that one host before it.
+    """
+
+    async def _app(scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] in ("http", "websocket"):
+            headers = dict(scope.get("headers") or [])
+            host = headers.get(b"host", b"").decode("latin-1")
+            if host == "[::1]" or host.startswith("[::1]:"):
+                await app(scope, receive, send)
+                return
+        await checked(scope, receive, send)
+
+    return _app
+
+
 def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
     try:
         import uvicorn
@@ -155,6 +175,8 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
         from starlette.middleware.trustedhost import TrustedHostMiddleware
 
         asgi_app = TrustedHostMiddleware(app, allowed_hosts=["127.0.0.1", "localhost"])
+        if host == "::1":
+            asgi_app = _allow_ipv6_loopback(asgi_app, app)
     else:
         print(
             f"{_RED}Warning: the web UI has no login. Anyone who can reach "
