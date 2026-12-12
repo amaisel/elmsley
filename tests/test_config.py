@@ -6,7 +6,7 @@ def test_load_config_defaults(tmp_config):
     assert config.model_id == "mlx-community/Qwen3.5-4B-4bit"
     assert config.enable_thinking is False
     assert config.autonomy_level == "medium"
-    assert config.cloud_fallback is False
+    assert config.attachment_dir == "~/Downloads"
     assert config.max_iterations == 10
     assert config.generation_timeout_s == 300.0
     assert config.max_sessions == 256
@@ -17,12 +17,12 @@ def test_load_config_from_file(tmp_config):
     config_file.write_text(
         'model_id = "custom-model"\n'
         'autonomy_level = "high"\n'
-        'cloud_fallback = true\n'
+        'cloud_fallback = true\n'  # removed setting: old configs must still load
     )
     config = load_config()
     assert config.model_id == "custom-model"
     assert config.autonomy_level == "high"
-    assert config.cloud_fallback is True
+    assert not hasattr(config, "cloud_fallback")
 
 
 def test_load_config_ignores_unknown_keys(tmp_config):
@@ -62,11 +62,3 @@ def test_save_default_config_does_not_overwrite(tmp_config):
     config_file.write_text('model_id = "custom"\n')
     save_default_config()
     assert 'model_id = "custom"' in config_file.read_text()
-
-
-class TestVisionModelConfig:
-    def test_default_vision_model_id(self) -> None:
-        from elmsley.config import ElmsleyConfig
-
-        config = ElmsleyConfig()
-        assert config.vision_model_id == "mlx-community/moondream2"

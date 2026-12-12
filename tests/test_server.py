@@ -352,22 +352,14 @@ def test_confirm_unknown_session_returns_404(client):
     assert r.json() == {"error": "no pending confirmation"}
 
 
-@pytest.mark.asyncio
-async def test_autonomy_high_skips_confirm_request_CHARACTERIZATION(confirm_env):
-    """CHARACTERIZATION TEST: locks in known-wrong high-autonomy behavior.
-
-    At autonomy=high the server's confirm_callback returns True immediately and
-    never emits a confirm_request event, even for send_email. This contradicts
-    CLAUDE.md product principle #4. When the high-stakes carve-out lands, this
-    test should fail; update it to assert the new behavior then.
-    """
+async def _run_auto_confirm_case(srv, tool_name: str, arguments: dict) -> tuple[dict, list[str]]:
+    """Drive one tool call through the server's confirm_callback; return decision and events."""
     import httpx
 
-    confirm_env(autonomy="high")
     decision: dict = {}
 
     async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
-        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
+        tc = ToolCall(id="t1", name=tool_name, arguments=arguments)
         if confirm_callback:
             accepted, _fallback = await confirm_callback(tc)
             decision["accepted"] = accepted
@@ -376,45 +368,45 @@ async def test_autonomy_high_skips_confirm_request_CHARACTERIZATION(confirm_env)
             Message(role=Role.ASSISTANT, content="ok"),
         ]
 
-    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+    with patch("elmsley.server.run_agent_loop", new=fake_loop), \
+            patch.object(srv, "_CONFIRM_TIMEOUT_S", 0.05):
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
             lines = await asyncio.wait_for(
                 _consume_sse_lines(ac, {"message": "go", "session_id": ""}),
                 timeout=5,
             )
+    return decision, [e["event"] for e in _parse_sse(lines)]
 
-    events_seen = [e["event"] for e in _parse_sse(lines)]
+
+AUTO_MODES = [
+    pytest.param({"autonomy": "high"}, id="autonomy-high"),
+    pytest.param({"autonomy": "medium", "auto_confirm": "1"}, id="env-auto-confirm"),
+]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mode", AUTO_MODES)
+async def test_auto_confirm_approves_low_stakes_writes(confirm_env, mode):
+    """High autonomy / ELMSLEY_WEB_AUTO_CONFIRM approve ordinary writes without asking."""
+    srv = confirm_env(**mode)
+    decision, events_seen = await _run_auto_confirm_case(
+        srv, "create_event", {"title": "Lunch"},
+    )
     assert decision == {"accepted": True}
     assert "confirm_request" not in events_seen
 
 
 @pytest.mark.asyncio
-async def test_env_auto_confirm_skips_confirm_request(confirm_env):
-    """ELMSLEY_WEB_AUTO_CONFIRM=1 short-circuits confirmation at medium autonomy."""
-    import httpx
-
-    confirm_env(autonomy="medium", auto_confirm="1")
-    decision: dict = {}
-
-    async def fake_loop(user_input, history, config, confirm_callback=None, **_kw):
-        tc = ToolCall(id="t1", name="send_email", arguments={"to": "x@y.com"})
-        if confirm_callback:
-            accepted, _fallback = await confirm_callback(tc)
-            decision["accepted"] = accepted
-        return [
-            Message(role=Role.USER, content=user_input),
-            Message(role=Role.ASSISTANT, content="ok"),
-        ]
-
-    with patch("elmsley.server.run_agent_loop", new=fake_loop):
-        transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
-            lines = await asyncio.wait_for(
-                _consume_sse_lines(ac, {"message": "go", "session_id": ""}),
-                timeout=5,
-            )
-
-    events_seen = [e["event"] for e in _parse_sse(lines)]
-    assert decision == {"accepted": True}
-    assert "confirm_request" not in events_seen
+@pytest.mark.parametrize("mode", AUTO_MODES)
+@pytest.mark.parametrize(("tool_name", "arguments"), [
+    ("send_email", {"to": "x@y.com"}),
+    ("manage_email", {"message_id": "m1", "action": "delete"}),
+    ("create_event", {"title": "x", "attachment_paths": ["~/notes.pdf"]}),
+])
+async def test_auto_confirm_still_asks_for_high_stakes(confirm_env, mode, tool_name, arguments):
+    """CLAUDE.md principle 4: sending mail and deleting data always ask, whatever the setting."""
+    srv = confirm_env(**mode)
+    decision, events_seen = await _run_auto_confirm_case(srv, tool_name, arguments)
+    assert "confirm_request" in events_seen
+    assert decision == {"accepted": False}  # unanswered prompt times out as a decline

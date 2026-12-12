@@ -30,7 +30,7 @@
       "latency_s": 231.68,
       "model_turns": 2,
       "tool_calls": 1,
-      "answer": "Here is your schedule for this week:\n\n**Friday, December 10**\n*   **09:30 - 09:45:** Team standup (Attendees: priya@northwind.dev, jordan.lee@northwind.dev)\n\n**Saturday, December 11**\n*   **11:00 - 11:30:** 1:1 with Priya (Attendee: priya@northwind.dev)\n*   **14:00 - 15:30:** Roadmap review (Attendees: priya@northwind.dev, leadership@northwind.dev)\n\n**Sunday, December 12**\n*   **08:00 - 09:00:** Dentist (Location: Mission Dental)\n*   **13:00 - 14:00:** Design sync (Attendee: maya.chen@northwind.dev)\n\n**Monday, December 13**\n*   **09:00 - 12:00:** Focus block\n\n**Tuesday, December 14**\n*   **16:00 - 17:00:** Interview loop prep",
+      "answer": "Here is your schedule for this week:\n\n**Friday, December 10**\n*   **09:30 - 09:45:** Team standup (Attendees: priya@northwind.example, jordan.lee@northwind.example)\n\n**Saturday, December 11**\n*   **11:00 - 11:30:** 1:1 with Priya (Attendee: priya@northwind.example)\n*   **14:00 - 15:30:** Roadmap review (Attendees: priya@northwind.example, leadership@northwind.example)\n\n**Sunday, December 12**\n*   **08:00 - 09:00:** Dentist (Location: Mission Dental)\n*   **13:00 - 14:00:** Design sync (Attendee: maya.chen@northwind.example)\n\n**Monday, December 13**\n*   **09:00 - 12:00:** Focus block\n\n**Tuesday, December 14**\n*   **16:00 - 17:00:** Interview loop prep",
       "error": null
     },
     {
