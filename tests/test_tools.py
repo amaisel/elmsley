@@ -102,15 +102,17 @@ async def test_browse_webpage_extracts_text(monkeypatch):
 
     html = "<html><body><p>Hello world</p><script>evil()</script></body></html>"
 
-    async def _fake_get(self, url, **kwargs):
-        return httpx.Response(
-            200,
-            text=html,
-            headers={"content-type": "text/html"},
-            request=httpx.Request("GET", url),
-        )
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text=html, headers={"content-type": "text/html"})
 
-    monkeypatch.setattr(httpx.AsyncClient, "get", _fake_get)
+    async def public(host: str) -> list[str]:
+        return ["93.184.215.14"]
+
+    monkeypatch.setattr(
+        browse_mod, "_make_client",
+        lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
+    )
+    monkeypatch.setattr(browse_mod, "_resolve", public)
     result = await browse_mod._execute("https://example.com")
     assert "Hello world" in result
     assert "evil" not in result
