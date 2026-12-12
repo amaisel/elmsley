@@ -85,6 +85,8 @@ WRITE_TOOLS = frozenset({
 # mail or delete data on its own.
 HIGH_STAKES_TOOLS = frozenset({
     "send_email", "reply_email", "forward_email", "delete_event",
+    # Existing guests can see changes even when the call omits attendees.
+    "update_event",
     # The organiser is notified of the answer.
     "respond_to_event",
 })
@@ -112,7 +114,7 @@ def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
             labels = tc.arguments.get("label_ids") or []
             return any(str(label).strip().upper() in _DESTRUCTIVE_LABELS for label in labels)
         return action in _DESTRUCTIVE_EMAIL_ACTIONS
-    if tc.name in ("create_event", "update_event") and tc.arguments.get("attendees"):
+    if tc.name == "create_event" and tc.arguments.get("attendees"):
         return True  # guests see the event, description included
     return bool(tc.arguments.get("attachment_paths"))
 

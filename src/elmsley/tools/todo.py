@@ -5,17 +5,18 @@ exercise the same wording the model sees in use.
 """
 
 import asyncio
+import fcntl
 import json
 import os
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from elmsley import config
 from elmsley.tools import register
 from elmsley.tools.base import ToolDef
-
-_lock = asyncio.Lock()
 
 
 def _path() -> Path:
@@ -32,9 +33,18 @@ def _load() -> dict[str, Any]:
     return data
 
 
+@contextmanager
+def _locked_todos() -> Iterator[dict[str, Any]]:
+    """Serialize the entire read-modify-write across CLI and server processes."""
+    config.CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    # Use a stable file because _save replaces the JSON file on every write.
+    with (config.CONFIG_DIR / "todos.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield _load()
+
+
 def _save(data: dict[str, Any]) -> None:
     path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
     # Write a temp file and rename over the list, so a crash mid-write can't
     # leave it half written.
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".todos-", suffix=".json")
@@ -43,9 +53,8 @@ def _save(data: dict[str, Any]) -> None:
     os.replace(tmp, path)
 
 
-async def _add_todo(title: str, due_date: str | None = None) -> str:
-    async with _lock:
-        data = _load()
+def _add_todo_sync(title: str, due_date: str | None) -> str:
+    with _locked_todos() as data:
         todo_id = f"t{data['next_id']}"
         data["next_id"] += 1
         data["todos"].append({"id": todo_id, "title": title, "due_date": due_date, "done": False})
@@ -53,8 +62,12 @@ async def _add_todo(title: str, due_date: str | None = None) -> str:
     return f"Todo added: {title} (ID: {todo_id})"
 
 
+async def _add_todo(title: str, due_date: str | None = None) -> str:
+    return await asyncio.to_thread(_add_todo_sync, title, due_date)
+
+
 async def _list_todos() -> str:
-    todos = _load()["todos"]
+    todos = (await asyncio.to_thread(_load))["todos"]
     if not todos:
         return "No todos found."
     return "\n".join(
@@ -64,15 +77,18 @@ async def _list_todos() -> str:
     )
 
 
-async def _complete_todo(todo_id: str) -> str:
-    async with _lock:
-        data = _load()
+def _complete_todo_sync(todo_id: str) -> str:
+    with _locked_todos() as data:
         todo = next((t for t in data["todos"] if t["id"] == str(todo_id)), None)
         if todo is None:
             return f"Error: no todo {todo_id}"
         todo["done"] = True
         _save(data)
     return f"Completed: {todo['title']}"
+
+
+async def _complete_todo(todo_id: str) -> str:
+    return await asyncio.to_thread(_complete_todo_sync, todo_id)
 
 
 register(ToolDef(
