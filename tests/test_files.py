@@ -51,28 +51,7 @@ class TestReadDocx:
 
 class TestReadPdfText:
     @pytest.mark.asyncio
-    async def test_read_pdf_via_fitz(self) -> None:
-        mock_page = MagicMock()
-        mock_page.get_text.return_value = (
-            "Page one has enough text to pass the threshold easily here."
-        )
-        mock_fitz_doc = MagicMock()
-        mock_fitz_doc.__iter__ = lambda self: iter([mock_page])
-        mock_fitz_doc.close = MagicMock()
-
-        mock_fitz = MagicMock()
-        mock_fitz.open = MagicMock(return_value=mock_fitz_doc)
-
-        with patch("elmsley.tools.files.fitz", mock_fitz):
-            from elmsley.tools.files import _read_pdf
-
-            result = await _read_pdf("/fake/doc.pdf")
-
-        assert "Page one" in result
-        mock_fitz.open.assert_called_once()
-
-    @pytest.mark.asyncio
-    async def test_read_pdf_fallback_pdfplumber(self) -> None:
+    async def test_read_pdf_with_pdfplumber(self) -> None:
         mock_page_1 = MagicMock()
         mock_page_1.extract_text.return_value = "Alpha beta gamma delta epsilon zeta eta theta."
         mock_pdf = MagicMock()
@@ -80,23 +59,21 @@ class TestReadPdfText:
         mock_pdf.__enter__ = lambda s: s
         mock_pdf.__exit__ = MagicMock(return_value=False)
 
-        with patch("elmsley.tools.files.fitz", None):
-            with patch("elmsley.tools.files.pdfplumber.open", return_value=mock_pdf):
-                from elmsley.tools.files import _read_pdf
+        with patch("elmsley.tools.files.pdfplumber.open", return_value=mock_pdf):
+            from elmsley.tools.files import _read_pdf
 
-                result = await _read_pdf("/fake/doc.pdf")
+            result = await _read_pdf("/fake/doc.pdf")
 
         assert "Alpha beta" in result
 
     @pytest.mark.asyncio
     async def test_read_pdf_password_protected(self) -> None:
-        with patch("elmsley.tools.files.fitz", None):
-            with patch(
-                "elmsley.tools.files.pdfplumber.open",
-                side_effect=Exception("password required"),
-            ):
-                from elmsley.tools.files import _read_pdf
+        with patch(
+            "elmsley.tools.files.pdfplumber.open",
+            side_effect=Exception("password required"),
+        ):
+            from elmsley.tools.files import _read_pdf
 
-                result = await _read_pdf("/fake/locked.pdf")
+            result = await _read_pdf("/fake/locked.pdf")
 
         assert "password" in result.lower()
