@@ -354,7 +354,11 @@ async def _manage_email(
     action: str,
     label_ids: list[str] | None = None,
 ) -> str:
-    """Manage an email: archive, trash, delete, add/remove labels."""
+    """Manage an email: archive, trash, add/remove labels.
+
+    No permanent delete: that needs Gmail's full-access scope, which Elms
+    does not request (gmail.modify excludes it), and Trash is recoverable.
+    """
     service = get_gmail_service()
 
     def _do_manage() -> str:
@@ -368,11 +372,6 @@ async def _manage_email(
                 userId="me", id=message_id,
             ).execute()
             return f"Email {message_id} trashed."
-        elif action == "delete":
-            service.users().messages().delete(
-                userId="me", id=message_id,
-            ).execute()
-            return f"Email {message_id} deleted."
         elif action == "add_labels":
             service.users().messages().modify(
                 userId="me", id=message_id, body={"addLabelIds": label_ids},
@@ -386,7 +385,7 @@ async def _manage_email(
         else:
             return (
                 f"Unknown action: {action}. "
-                "Supported: archive, trash, delete, add_labels, remove_labels"
+                "Supported: archive, trash, add_labels, remove_labels"
             )
 
     return await asyncio.to_thread(_do_manage)
@@ -482,7 +481,7 @@ async def _download_attachment(
 
 register(ToolDef(
     name="manage_email",
-    description="Manage an email: archive, trash, delete, or modify labels.",
+    description="Manage an email: archive, trash, or modify labels.",
     parameters={
         "type": "object",
         "properties": {
@@ -493,7 +492,7 @@ register(ToolDef(
             "action": {
                 "type": "string",
                 "description": (
-                    "Action to perform. Supported: archive, trash, delete, "
+                    "Action to perform. Supported: archive, trash, "
                     "add_labels, remove_labels"
                 ),
             },
