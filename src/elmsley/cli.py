@@ -165,8 +165,7 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
     configure(config)
     print(f"Elms web UI at http://{host}:{port}")
     print(
-        f"{_DIM}First reply can take a while while the local MLX model loads; "
-        f"set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve low-stakes tool actions.{_RESET}",
+        f"{_DIM}The first reply may take a while as the local MLX model loads.{_RESET}",
     )
     asgi_app = app
     if host in _LOOPBACK_HOSTS:
@@ -220,9 +219,8 @@ def main() -> None:
             description="Start the Elms web UI server",
             formatter_class=argparse.RawDescriptionHelpFormatter,
             epilog=(
-                "Web tool confirmations: set ELMSLEY_WEB_AUTO_CONFIRM=1 to auto-approve actions "
-                "in the browser, or use autonomy_level=high in config. Sending mail and "
-                "deleting data always ask."
+                "At medium autonomy, ELMSLEY_WEB_AUTO_CONFIRM=1 approves ordinary writes "
+                "in the browser. Low autonomy always asks. High-stakes calls always ask."
             ),
         )
         parser.add_argument(
