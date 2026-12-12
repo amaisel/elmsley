@@ -346,7 +346,72 @@ class TestManageEmail:
         assert "unknown action" in result.lower() or "invalid" in result.lower()
 
 
+def _message_with(filename: str, mime: str, size: int = 1024) -> dict:
+    return {
+        "id": "msg1",
+        "payload": {
+            "mimeType": "multipart/mixed",
+            "parts": [{"filename": filename, "mimeType": mime,
+                       "body": {"size": size, "attachmentId": "att-x"}}],
+        },
+    }
+
+
 class TestDownloadAttachment:
+    @pytest.fixture(autouse=True)
+    def attachment_dir(self, tmp_path: Path):
+        """Downloads are confined to config.attachment_dir; point it here."""
+        from elmsley.config import ElmsleyConfig
+
+        with patch(
+            "elmsley.tools.gmail.load_config",
+            return_value=ElmsleyConfig(attachment_dir=str(tmp_path)),
+        ):
+            yield tmp_path
+
+    async def _download(self, filename: str, mime: str, save_directory: str) -> str:
+        service = _mock_gmail_service()
+        service.users().messages().get().execute.return_value = _message_with(filename, mime)
+        service.users().messages().attachments().get().execute.return_value = {
+            "data": base64.urlsafe_b64encode(b"new").decode(),
+        }
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            return await _download_attachment(
+                message_id="msg1", attachment_id="att-x", save_directory=save_directory,
+            )
+
+    @pytest.mark.asyncio
+    async def test_refuses_a_folder_outside_attachment_dir(self, tmp_path: Path) -> None:
+        """A planted instruction could pick ~/Library/LaunchAgents."""
+        outside = tmp_path.parent / "LaunchAgents"
+        result = await self._download("report.pdf", "application/pdf", str(outside))
+        assert "blocked" in result.lower()
+        assert not outside.exists()
+
+    @pytest.mark.asyncio
+    async def test_never_overwrites_an_existing_file(self, tmp_path: Path) -> None:
+        (tmp_path / "report.pdf").write_bytes(b"mine")
+        result = await self._download("report.pdf", "application/pdf", str(tmp_path))
+        assert (tmp_path / "report.pdf").read_bytes() == b"mine"
+        assert (tmp_path / "report (1).pdf").read_bytes() == b"new"
+        assert "report (1).pdf" in result
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("filename", "mime"), [
+        ("open-me.command", "text/plain"),
+        ("agent.plist", "text/xml"),
+        ("Setup.pkg", "application/vnd.ms-installer"),
+        ("drawing.svg", "image/svg+xml"),
+        ("page.html", "text/html"),
+        ("noextension", "text/plain"),
+    ])
+    async def test_only_known_safe_extensions(self, tmp_path: Path, filename, mime) -> None:
+        result = await self._download(filename, mime, str(tmp_path))
+        assert "blocked" in result.lower()
+        assert not (tmp_path / filename).exists()
+
     @pytest.mark.asyncio
     async def test_download_allowed_type(self, tmp_path: Path) -> None:
         service = _mock_gmail_service()
@@ -493,6 +558,16 @@ class TestAttachmentFolder:
 
 
 class TestDownloadFilenameSanitized:
+    @pytest.fixture(autouse=True)
+    def attachment_dir(self, tmp_path: Path):
+        from elmsley.config import ElmsleyConfig
+
+        with patch(
+            "elmsley.tools.gmail.load_config",
+            return_value=ElmsleyConfig(attachment_dir=str(tmp_path)),
+        ):
+            yield tmp_path
+
     @pytest.mark.asyncio
     async def test_path_traversal_filename_stays_in_save_directory(self, tmp_path: Path) -> None:
         service = _mock_gmail_service()
@@ -548,3 +623,16 @@ class TestDownloadFilenameSanitized:
 
         assert result.startswith("Blocked")
         assert not (tmp_path / "payload.sh").exists()
+
+
+@pytest.mark.asyncio
+async def test_permanent_delete_is_not_offered() -> None:
+    """users.messages.delete needs the full mail.google.com scope, which Elms
+    doesn't request, so "delete" could only ever fail with a 403."""
+    service = _mock_gmail_service()
+    with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+        from elmsley.tools.gmail import _manage_email
+
+        result = await _manage_email(message_id="msg1", action="delete")
+    assert "unknown action" in result.lower()
+    service.users().messages().delete.assert_not_called()

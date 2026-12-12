@@ -1,38 +1,21 @@
 from collections.abc import Awaitable, Callable
-from datetime import date
+from datetime import datetime
 
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import generate_response
 from elmsley.tools import get_tool, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
-_SYSTEM_PROMPT_TEMPLATE = """\
-You are Elms, a privacy-first AI assistant. Today's date is {today}. \
+_SYSTEM_PREFIX = "You are Elms, a privacy-first AI assistant. It is "
+_SYSTEM_PROMPT_TEMPLATE = _SYSTEM_PREFIX + """\
+{now} (UTC{offset}) for the \
+user. Times you send to calendar tools are in this zone unless they say otherwise. \
 You help with search, web browsing, email, calendar, and task management. \
 Be concise and direct. Only do what is asked.
 
 ## Tools
 
-You have tools available — use them proactively whenever a task needs current \
-information, external data, or real-world actions. Never guess when a tool can \
-give an accurate answer.
-
-- **web_search** — search the web for current information.
-- **browse_webpage** — fetch and read the full text of a URL.
-- **read_emails** / **read_email** — search Gmail or read a full email by ID.
-- **send_email** — compose and send an email. Supports attachments.
-- **reply_email** — reply to an email, maintaining the thread.
-- **forward_email** — forward an email to another recipient.
-- **create_draft** — create an email draft without sending.
-- **manage_email** — archive, trash, delete, or relabel an email.
-- **download_attachment** — download an email attachment (safety-checked).
-- **list_events** / **get_event** — view calendar events.
-- **create_event** — create a calendar event with optional attendees and recurrence.
-- **update_event** — modify an existing calendar event.
-- **delete_event** — remove a calendar event.
-- **respond_to_event** — accept, decline, or tentatively accept an invitation.
-- **list_calendars** — list all available calendars.
-- **add_todo / list_todos / complete_todo** — manage the to-do list.
+{tool_guide}
 
 ## How to handle questions
 
@@ -50,10 +33,45 @@ always confirm with the user before proceeding.\
 """
 
 
-def _system_prompt() -> str:
-    return _SYSTEM_PROMPT_TEMPLATE.format(today=date.today().strftime("%B %d, %Y"))
+_TOOL_GUIDE = """\
+You have tools available — use them proactively whenever a task needs current \
+information, external data, or real-world actions. Never guess when a tool can \
+give an accurate answer.
 
-# Tools that modify external state — require confirmation at medium+ autonomy
+- **web_search** — search the web for current information.
+- **browse_webpage** — fetch and read the full text of a URL.
+- **read_emails** / **read_email** — search Gmail or read a full email by ID.
+- **send_email** — compose and send an email. Supports attachments.
+- **reply_email** — reply to an email, maintaining the thread.
+- **forward_email** — forward an email to another recipient.
+- **create_draft** — create an email draft without sending.
+- **manage_email** — archive, trash, or relabel an email.
+- **download_attachment** — download an email attachment (safety-checked).
+- **list_events** / **get_event** — view calendar events.
+- **create_event** — create a calendar event with optional attendees and recurrence.
+- **update_event** — modify an existing calendar event.
+- **delete_event** — remove a calendar event.
+- **respond_to_event** — accept, decline, or tentatively accept an invitation.
+- **list_calendars** — list all available calendars.
+- **add_todo / list_todos / complete_todo** — manage the to-do list.
+- **read_file** — read a local PDF or Word file the user names."""
+
+
+def _system_prompt(
+    now: datetime | None = None, allowed_tools: frozenset[str] | None = None,
+) -> str:
+    now = (now or datetime.now()).astimezone()
+    offset = now.strftime("%z")
+    guide = _TOOL_GUIDE
+    if allowed_tools is not None:
+        guide = "Only these tools are available: " + (", ".join(sorted(allowed_tools)) or "none")
+    return _SYSTEM_PROMPT_TEMPLATE.format(
+        tool_guide=guide,
+        now=now.strftime("%A, %B %d, %Y, %H:%M"),
+        offset=f"{offset[:3]}:{offset[3:]}",
+    )
+
+# At medium autonomy, adding a to-do is the one automatic write.
 WRITE_TOOLS = frozenset({
     "send_email", "reply_email", "forward_email",
     "create_draft", "manage_email", "download_attachment",
@@ -67,17 +85,37 @@ WRITE_TOOLS = frozenset({
 # mail or delete data on its own.
 HIGH_STAKES_TOOLS = frozenset({
     "send_email", "reply_email", "forward_email", "delete_event",
+    # Existing guests can see changes even when the call omits attendees.
+    "update_event",
+    # The organiser is notified of the answer.
+    "respond_to_event",
 })
 _DESTRUCTIVE_EMAIL_ACTIONS = frozenset({"trash", "delete"})
+# Adding one of these labels trashes or reports the message by another route.
+_DESTRUCTIVE_LABELS = frozenset({"TRASH", "SPAM"})
+_WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
 
 
-def is_high_stakes(tc: ToolCall) -> bool:
-    """True if a tool call must be confirmed whatever the autonomy level."""
-    if tc.name in HIGH_STAKES_TOOLS:
+def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
+    """True if a tool call must be confirmed whatever the autonomy level.
+
+    Only permit automatic browsing of standalone URLs previously seen in
+    user or web content. The loop marks all web calls in private contexts
+    with must_confirm before the UI makes its own auto-approval decision.
+    """
+    if tc.must_confirm or tc.name in HIGH_STAKES_TOOLS:
         return True
+    if tc.name == "browse_webpage" and seen_text is not None:
+        url = str(tc.arguments.get("url", "")).strip()
+        return not url or url not in seen_text.split()
     if tc.name == "manage_email":
         action = str(tc.arguments.get("action", "")).strip().lower()
+        if action == "add_labels":
+            labels = tc.arguments.get("label_ids") or []
+            return any(str(label).strip().upper() in _DESTRUCTIVE_LABELS for label in labels)
         return action in _DESTRUCTIVE_EMAIL_ACTIONS
+    if tc.name == "create_event" and tc.arguments.get("attendees"):
+        return True  # guests see the event, description included
     return bool(tc.arguments.get("attachment_paths"))
 
 
@@ -91,16 +129,27 @@ async def run_agent_loop(
     on_tool_start: Callable[[ToolCall], None] | None = None,
     on_tool_result: Callable[[ToolCall, ToolResult], None] | None = None,
     on_model_load_start: Callable[[], None] | None = None,
+    now: datetime | None = None,
+    allowed_tools: frozenset[str] | None = None,
 ) -> list[Message]:
     config = config or load_config()
     max_iterations = max_iterations or config.max_iterations
     messages = list(history) if history else []
 
+    # Refresh our own clock on each turn. Keep caller-supplied system prompts.
+    system = Message(role=Role.SYSTEM, content=_system_prompt(now, allowed_tools))
     if not messages or messages[0].role != Role.SYSTEM:
-        messages.insert(0, Message(role=Role.SYSTEM, content=_system_prompt()))
+        messages.insert(0, system)
+    elif messages[0].content.startswith(_SYSTEM_PREFIX):
+        messages[0] = system
 
+    # The first request may initiate a web lookup. Prior turns and non-web
+    # tools can contain private data, even when a URL already occurs verbatim.
+    private_context = len(messages) > 1
     messages.append(Message(role=Role.USER, content=user_input))
     tools_schema = tools_as_json_schema()
+    if allowed_tools is not None:
+        tools_schema = [t for t in tools_schema if t["function"]["name"] in allowed_tools]
 
     stopped_early = False
     for _ in range(max_iterations):
@@ -124,12 +173,20 @@ async def run_agent_loop(
             if on_tool_start:
                 on_tool_start(tc)
 
-            needs_confirm = _requires_confirmation(tc, config)
-            if needs_confirm and (confirm_callback or is_high_stakes(tc)):
+            # A model may still request a tool absent from its schema.
+            if allowed_tools is not None and tc.name not in allowed_tools:
+                raise PermissionError(f"Tool unavailable in this run: {tc.name}")
+            if tc.name not in _WEB_TOOLS:
+                private_context = True
+            elif private_context:
+                tc.must_confirm = True
+            elif tc.name == "browse_webpage":
+                tc.must_confirm = is_high_stakes(tc, _seen_text(messages))
+            if _requires_confirmation(tc, config):
                 if confirm_callback:
                     confirmed, fallback_input = await confirm_callback(tc)
                 else:
-                    # Nobody to ask: a high-stakes action is declined, never run.
+                    # A missing callback never counts as consent.
                     confirmed, fallback_input = False, None
                 if not confirmed:
                     declined_result = ToolResult(
@@ -145,6 +202,7 @@ async def run_agent_loop(
                         tool_call_id=declined_result.tool_call_id,
                     ))
                     if fallback_input:
+                        private_context = True
                         messages.append(Message(
                             role=Role.USER,
                             content=f"I declined {tc.name}. {fallback_input}",
@@ -170,6 +228,12 @@ async def run_agent_loop(
         ))
 
     return messages
+
+
+def _seen_text(messages: list[Message]) -> str:
+    """What the user typed and the tools returned: the text a URL must come
+    from to be fetched without asking (see is_high_stakes)."""
+    return "\n".join(m.content for m in messages if m.role in (Role.USER, Role.TOOL))
 
 
 async def _execute_tool_call(

@@ -176,8 +176,17 @@ async def test_declined_tool_no_fallback_no_user_message(mock_generate, config):
     ("forward_email", {"message_id": "m1", "to": "x@y.com"}),
     ("delete_event", {"event_id": "e1"}),
     ("manage_email", {"message_id": "m1", "action": "trash"}),
-    ("manage_email", {"message_id": "m1", "action": "DELETE"}),
     ("create_event", {"title": "x", "attachment_paths": ["~/a.pdf"]}),
+    # Adding TRASH or SPAM is trashing or reporting by another name.
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["TRASH"]}),
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["spam"]}),
+    # Guests see the event and its description: it leaves the machine.
+    ("create_event", {"title": "x", "attendees": ["someone@example.com"]}),
+    ("update_event", {"event_id": "e1", "attendees": ["someone@example.com"]}),
+    ("update_event", {"event_id": "e1", "description": "New meeting notes"}),
+    ("update_event", {"event_id": "e1", "attendees": []}),
+    # The organiser is told the answer.
+    ("respond_to_event", {"event_id": "e1", "response": "accepted"}),
 ])
 def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
     """CLAUDE.md principle 4: irreversible or outbound actions confirm at every level."""
@@ -190,6 +199,8 @@ def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
     ("manage_email", {"message_id": "m1", "action": "archive"}),
     ("send_email_like_but_not", {}),
     ("create_event", {"title": "x", "attachment_paths": []}),
+    ("create_event", {"title": "x", "attendees": []}),
+    ("manage_email", {"message_id": "m1", "action": "add_labels", "label_ids": ["Receipts"]}),
     ("complete_todo", {"todo_id": 1}),
 ])
 def test_not_high_stakes(tool_name, arguments):
@@ -221,3 +232,54 @@ async def test_high_stakes_without_confirm_callback_is_declined(mock_generate, m
     assert executed == []
     tool_msgs = [m for m in messages if m.role == Role.TOOL]
     assert tool_msgs[0].content == "Action declined by user."
+
+
+def test_system_prompt_gives_the_time_and_zone_and_every_tool():
+    """Calendar requests need the time of day and the user's offset, not just
+    the date; and a tool missing from the prompt's list gets overlooked."""
+    from datetime import datetime
+
+    from elmsley.agent import _system_prompt
+    from elmsley.tools import tools_as_json_schema
+
+    prompt = _system_prompt()
+    now = datetime.now().astimezone()
+    assert now.strftime("%Y") in prompt
+    assert now.strftime("%z")[:3] in prompt.replace(":", "")
+    for entry in tools_as_json_schema():
+        assert entry["function"]["name"] in prompt, entry["function"]["name"]
+
+
+async def test_conversation_clock_refreshes_without_editing_history(mock_generate, config):
+    from datetime import datetime
+
+    start = datetime(2026, 12, 20, 23, 55)
+    history = await run_agent_loop("Hi", config=config, now=start)
+    later = datetime(2026, 12, 21, 0, 5)
+    result = await run_agent_loop("What time?", history=history, config=config, now=later)
+    assert "December 20, 2026, 23:55" in history[0].content
+    assert "December 21, 2026, 00:05" in result[0].content
+    assert [m.role for m in result].count(Role.SYSTEM) == 1
+    assert result[1:len(history)] == history[1:]
+
+
+@pytest.mark.parametrize(("level", "name"), [("low", "add_todo"), ("medium", "complete_todo")])
+async def test_required_confirmation_fails_closed_without_callback(
+    mock_generate, monkeypatch, level, name,
+):
+    from unittest.mock import AsyncMock
+
+    from elmsley.tools import get_tool
+
+    execute = AsyncMock(return_value="changed")
+    monkeypatch.setattr(get_tool(name), "execute", execute)
+    mock_generate(Message(Role.ASSISTANT, "", [ToolCall("one", name, {})]))
+    messages = await run_agent_loop("Do that", config=ElmsleyConfig(autonomy_level=level))
+    execute.assert_not_awaited()
+    assert any(m.role == Role.TOOL and "declined" in m.content for m in messages)
+
+
+async def test_custom_system_instructions_survive_clock_refresh(mock_generate, config):
+    custom = Message(Role.SYSTEM, "Answer in French.")
+    result = await run_agent_loop("Hi", history=[custom], config=config)
+    assert result[0] == custom

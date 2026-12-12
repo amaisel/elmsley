@@ -13,7 +13,7 @@ import pytest
 from uvicorn import Config, Server
 
 from elmsley.server import app
-from elmsley.types import Message, Role
+from elmsley.types import Message, Role, ToolCall
 
 
 @pytest.fixture(scope="module")
@@ -23,14 +23,23 @@ def _patched_agent() -> Generator[None, None, None]:
         history: list,
         config,
         on_token=None,
+        confirm_callback=None,
         **_kwargs,
     ) -> list[Message]:
+        reply = "E2E_OK"
+        if user_input == "check approvals":
+            results = []
+            for to in ("first@example.org", "second@example.org"):
+                call = ToolCall("one", "send_email", {"to": to})
+                accepted, _ = await confirm_callback(call)
+                results.append("allowed" if accepted else "declined")
+            reply = "Decisions " + ", ".join(results)
         if on_token:
-            on_token("E2E_")
-            on_token("OK")
+            on_token(reply[:4])
+            on_token(reply[4:])
         return list(history) + [
             Message(role=Role.USER, content=user_input),
-            Message(role=Role.ASSISTANT, content="E2E_OK"),
+            Message(role=Role.ASSISTANT, content=reply),
         ]
 
     with patch("elmsley.server.run_agent_loop", new=fake_loop):

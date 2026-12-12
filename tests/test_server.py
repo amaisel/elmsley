@@ -51,12 +51,13 @@ async def _consume_sse_lines(client, body: dict) -> list[str]:
         return [line async for line in r.aiter_lines()]
 
 
-async def _wait_for_pending_confirm(srv, session_id: str, *, timeout: float = 5.0) -> None:
+async def _wait_for_pending_confirm(srv, session_id: str, *, timeout: float = 5.0) -> str:
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
     while loop.time() < deadline:
-        if session_id in srv._pending_confirms:
-            return
+        for sid, confirmation_id in srv._pending_confirms:
+            if session_id == sid:
+                return confirmation_id
         await asyncio.sleep(0.01)
     raise AssertionError("pending confirmation was not registered")
 
@@ -250,8 +251,10 @@ async def test_confirm_flow_accept_resolves_callback(confirm_env):
         ]
 
     async def poster_task(client: httpx.AsyncClient) -> None:
-        await _wait_for_pending_confirm(srv, session_id)
-        r = await client.post(f"/confirm/{session_id}", json={"accept": True})
+        cid = await _wait_for_pending_confirm(srv, session_id)
+        decision["id"] = cid
+        r = await client.post(f"/confirm/{session_id}",
+                              json={"confirmation_id": cid, "accept": True})
         assert r.status_code == 200
         assert r.json() == {"ok": True}
 
@@ -268,8 +271,10 @@ async def test_confirm_flow_accept_resolves_callback(confirm_env):
 
     events = _parse_sse(lines)
     confirm_events = [e for e in events if e["event"] == "confirm_request"]
+    cid = decision.pop("id")
     assert decision == {"accepted": True, "fallback": None}
     assert json.loads(confirm_events[0]["data"]) == {
+        "confirmation_id": cid,
         "name": "send_email",
         "args": {"to": "x@y.com"},
     }
@@ -296,8 +301,9 @@ async def test_confirm_flow_decline_resolves_false(confirm_env):
         ]
 
     async def poster_task(client: httpx.AsyncClient) -> None:
-        await _wait_for_pending_confirm(srv, session_id)
-        r = await client.post(f"/confirm/{session_id}", json={"accept": False})
+        cid = await _wait_for_pending_confirm(srv, session_id)
+        r = await client.post(f"/confirm/{session_id}",
+                              json={"confirmation_id": cid, "accept": False})
         assert r.status_code == 200
 
     with patch("elmsley.server.run_agent_loop", new=fake_loop):
@@ -347,7 +353,8 @@ async def test_confirm_flow_timeout_treated_as_decline(confirm_env, monkeypatch)
 
 
 def test_confirm_unknown_session_returns_404(client):
-    r = client.post("/confirm/nonexistent-session-id", json={"accept": True})
+    r = client.post("/confirm/nonexistent-session-id",
+                    json={"confirmation_id": "missing", "accept": True})
     assert r.status_code == 404
     assert r.json() == {"error": "no pending confirmation"}
 
@@ -403,6 +410,7 @@ async def test_auto_confirm_approves_low_stakes_writes(confirm_env, mode):
     ("send_email", {"to": "x@y.com"}),
     ("manage_email", {"message_id": "m1", "action": "delete"}),
     ("create_event", {"title": "x", "attachment_paths": ["~/notes.pdf"]}),
+    ("update_event", {"event_id": "e1", "location": "New office"}),
 ])
 async def test_auto_confirm_still_asks_for_high_stakes(confirm_env, mode, tool_name, arguments):
     """CLAUDE.md principle 4: sending mail and deleting data always ask, whatever the setting."""
@@ -410,3 +418,47 @@ async def test_auto_confirm_still_asks_for_high_stakes(confirm_env, mode, tool_n
     decision, events_seen = await _run_auto_confirm_case(srv, tool_name, arguments)
     assert "confirm_request" in events_seen
     assert decision == {"accepted": False}  # unanswered prompt times out as a decline
+
+
+async def test_stale_approval_cannot_confirm_next_card(confirm_env):
+    import httpx
+
+    srv = confirm_env()
+    sid, _, _ = srv._get_session("", 256)
+    decisions = []
+
+    async def fake_loop(user_input, confirm_callback, **kwargs):
+        for to in ["first@example.org", "second@example.org"]:
+            accepted, _ = await confirm_callback(ToolCall("same", "send_email", {"to": to}))
+            decisions.append(accepted)
+        return []
+
+    async def respond(client):
+        url = f"/confirm/{sid}"
+        first = await _wait_for_pending_confirm(srv, sid)
+        data = {"confirmation_id": first, "accept": False}
+        assert (await client.post(url, json=data)).status_code == 200
+        second = await _wait_for_pending_confirm(srv, sid)
+        assert second != first
+        assert (await client.post(url, json={"accept": True})).status_code == 422
+        data["accept"] = True
+        assert (await client.post(url, json=data)).status_code == 404
+        data["confirmation_id"] = second
+        assert (await client.post(url, json=data)).status_code == 200
+
+    with patch("elmsley.server.run_agent_loop", new=fake_loop):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            await asyncio.wait_for(asyncio.gather(
+                _consume_sse_lines(client, {"message": "test", "session_id": sid}),
+                respond(client),
+            ), timeout=10)
+    assert decisions == [False, True]
+    assert not srv._pending_confirms
+
+
+async def test_low_autonomy_requires_approval_even_with_auto_confirm(confirm_env):
+    srv = confirm_env(autonomy="low", auto_confirm="1")
+    decision, events = await _run_auto_confirm_case(srv, "list_events", {})
+    assert "confirm_request" in events
+    assert decision == {"accepted": False}

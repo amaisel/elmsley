@@ -23,10 +23,16 @@ ALLOWED_MIME_PREFIXES = (
     "application/zip",
 )
 
-BLOCKED_EXTENSIONS = {
-    ".exe", ".sh", ".bat", ".cmd", ".com", ".msi", ".js",
-    ".vbs", ".ps1", ".py", ".rb", ".pl", ".jar", ".scr",
-}
+# Downloads must have one of these extensions. An allowlist, because a
+# blocklist kept missing things: on macOS a .command runs on double-click and a
+# .plist in ~/Library/LaunchAgents runs at login. No .html or .svg either:
+# opened locally, both can run script.
+ALLOWED_EXTENSIONS = frozenset({
+    ".pdf", ".txt", ".csv", ".md", ".rtf", ".ics", ".vcf",
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".heic", ".tif", ".tiff", ".bmp",
+    ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+    ".zip",
+})
 
 
 def _get_header(headers: list[dict[str, str]], name: str) -> str:
@@ -348,7 +354,11 @@ async def _manage_email(
     action: str,
     label_ids: list[str] | None = None,
 ) -> str:
-    """Manage an email: archive, trash, delete, add/remove labels."""
+    """Manage an email: archive, trash, add/remove labels.
+
+    No permanent delete: that needs Gmail's full-access scope, which Elms
+    does not request (gmail.modify excludes it), and Trash is recoverable.
+    """
     service = get_gmail_service()
 
     def _do_manage() -> str:
@@ -362,11 +372,6 @@ async def _manage_email(
                 userId="me", id=message_id,
             ).execute()
             return f"Email {message_id} trashed."
-        elif action == "delete":
-            service.users().messages().delete(
-                userId="me", id=message_id,
-            ).execute()
-            return f"Email {message_id} deleted."
         elif action == "add_labels":
             service.users().messages().modify(
                 userId="me", id=message_id, body={"addLabelIds": label_ids},
@@ -380,7 +385,7 @@ async def _manage_email(
         else:
             return (
                 f"Unknown action: {action}. "
-                "Supported: archive, trash, delete, add_labels, remove_labels"
+                "Supported: archive, trash, add_labels, remove_labels"
             )
 
     return await asyncio.to_thread(_do_manage)
@@ -389,7 +394,7 @@ async def _manage_email(
 async def _download_attachment(
     message_id: str,
     attachment_id: str,
-    save_directory: str = "~/Downloads",
+    save_directory: str = "",
 ) -> str:
     """Download an email attachment with safety checks."""
     service = get_gmail_service()
@@ -424,17 +429,23 @@ async def _download_attachment(
         if not safe_name or safe_name in (".", ".."):
             return f"Blocked: attachment filename {filename!r} is not a valid file name."
 
-        # Check extension against blocked list
         ext = Path(safe_name).suffix.lower()
-        if ext in BLOCKED_EXTENSIONS:
-            return f"Blocked: file extension '{ext}' is not allowed for security reasons."
+        if ext not in ALLOWED_EXTENSIONS:
+            return f"Blocked: file extension '{ext or '(none)'}' is not on the allowed list."
 
         # Check MIME type against allowed prefixes
         if not any(mime_type.startswith(prefix) for prefix in ALLOWED_MIME_PREFIXES):
             return f"Blocked: MIME type '{mime_type}' is not in the allowed list."
 
-        # Check size
+        # The folder is chosen by the model, so it must sit inside the
+        # configured attachment_dir: otherwise a planted instruction could
+        # write into ~/Library/LaunchAgents or over a dotfile.
         config = load_config()
+        root = Path(config.attachment_dir).expanduser().resolve()
+        folder = Path(save_directory or config.attachment_dir).expanduser().resolve()
+        if not folder.is_relative_to(root):
+            return f"Blocked: attachments can only be saved inside {root}, not {folder}."
+
         max_size = config.attachment_max_size_mb * 1024 * 1024
         if size > max_size:
             return (
@@ -449,19 +460,28 @@ async def _download_attachment(
 
         data = base64.urlsafe_b64decode(att_data["data"])
 
-        # Write to disk
-        save_path = Path(save_directory).expanduser() / safe_name
-        save_path.parent.mkdir(parents=True, exist_ok=True)
-        save_path.write_bytes(data)
+        # Write to disk, never over an existing file: "report.pdf" becomes
+        # "report (1).pdf". Exclusive create, so a file that appears between
+        # the check and the write is not clobbered either.
+        folder.mkdir(parents=True, exist_ok=True)
+        stem, n = Path(safe_name).stem, 0
+        while True:
+            save_path = folder / (safe_name if n == 0 else f"{stem} ({n}){ext}")
+            try:
+                with open(save_path, "xb") as f:
+                    f.write(data)
+                break
+            except FileExistsError:
+                n += 1
 
-        return f"Downloaded {safe_name} to {save_path}"
+        return f"Downloaded {save_path.name} to {save_path}"
 
     return await asyncio.to_thread(_do_download)
 
 
 register(ToolDef(
     name="manage_email",
-    description="Manage an email: archive, trash, delete, or modify labels.",
+    description="Manage an email: archive, trash, or modify labels.",
     parameters={
         "type": "object",
         "properties": {
@@ -472,7 +492,7 @@ register(ToolDef(
             "action": {
                 "type": "string",
                 "description": (
-                    "Action to perform. Supported: archive, trash, delete, "
+                    "Action to perform. Supported: archive, trash, "
                     "add_labels, remove_labels"
                 ),
             },
@@ -503,8 +523,10 @@ register(ToolDef(
             },
             "save_directory": {
                 "type": "string",
-                "description": "Directory to save the attachment to",
-                "default": "~/Downloads",
+                "description": (
+                    "Folder to save the attachment to; must be inside the "
+                    "configured attachment folder (default ~/Downloads)"
+                ),
             },
         },
         "required": ["message_id", "attachment_id"],

@@ -5,14 +5,19 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     # Unit tests and the eval harness's own tests stub the model, so they run on
     # Linux without MLX or a GPU. Real model evals run locally on Apple Silicon.
-    runs-on: ubuntu-latest
+    # Playwright 1.58 cannot install Chromium dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --extra dev --extra web --extra files
-      - run: uv run ruff check src tests
-      - run: uv run pytest tests/ --ignore=tests/e2e -q
+      - run: uv sync --locked --extra dev --extra web --extra files --extra e2e
+      - run: uv run --no-sync ruff check src tests
+      - run: uv run --no-sync playwright install --with-deps chromium
+      - run: uv run --no-sync pytest tests/ -q

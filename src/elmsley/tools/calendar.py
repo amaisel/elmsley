@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from elmsley.auth import get_calendar_service
@@ -40,6 +41,32 @@ def _format_event(event: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _rfc3339(value: str) -> str:
+    """The model's ISO 8601 as RFC 3339 with an offset, which Google needs.
+
+    A date alone means midnight; a time with no offset is the user's local
+    time. Anything unparseable is passed through for Google to reject.
+    """
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return value
+    if parsed.tzinfo is None:
+        # Ask the OS for the local offset at the event, including DST.
+        parsed = parsed.astimezone()
+    return parsed.isoformat()
+
+
+def _exclusive_end(value: str) -> str:
+    """Include a whole final date, but keep an explicit end time exclusive."""
+    try:
+        last_day = date.fromisoformat(value.strip())
+    except ValueError:
+        return value
+    # Advance the calendar date before resolving the local offset across DST.
+    return (last_day + timedelta(days=1)).isoformat()
+
+
 def _list_events_sync(
     start_date: str, end_date: str, calendar_id: str = "primary"
 ) -> str:
@@ -48,8 +75,8 @@ def _list_events_sync(
         service.events()
         .list(
             calendarId=calendar_id,
-            timeMin=start_date,
-            timeMax=end_date,
+            timeMin=_rfc3339(start_date),
+            timeMax=_rfc3339(_exclusive_end(end_date)),
             singleEvents=True,
             orderBy="startTime",
         )
@@ -111,8 +138,8 @@ def _create_event_sync(
     service = get_calendar_service()
     event_body: dict[str, Any] = {
         "summary": title,
-        "start": {"dateTime": start},
-        "end": {"dateTime": end},
+        "start": {"dateTime": _rfc3339(start)},
+        "end": {"dateTime": _rfc3339(end)},
     }
     if description:
         event_body["description"] = description
@@ -164,10 +191,18 @@ def _update_event_sync(
     )
     if title is not None:
         event["summary"] = title
+    # Keep the event's timeZone (recurring events need it); drop an all-day
+    # "date", which would clash with the new dateTime.
     if start is not None:
-        event["start"] = {"dateTime": start}
+        event["start"] = {
+            **{k: v for k, v in event.get("start", {}).items() if k not in ("date", "dateTime")},
+            "dateTime": _rfc3339(start),
+        }
     if end is not None:
-        event["end"] = {"dateTime": end}
+        event["end"] = {
+            **{k: v for k, v in event.get("end", {}).items() if k not in ("date", "dateTime")},
+            "dateTime": _rfc3339(end),
+        }
     if description is not None:
         event["description"] = description
     if location is not None:
@@ -243,7 +278,10 @@ register(ToolDef(
         "type": "object",
         "properties": {
             "start_date": {"type": "string", "description": "Start date (ISO 8601)"},
-            "end_date": {"type": "string", "description": "End date (ISO 8601)"},
+            "end_date": {
+                "type": "string",
+                "description": "Inclusive final date or exclusive end datetime (ISO 8601)",
+            },
             "calendar_id": {
                 "type": "string",
                 "description": "Calendar ID (default: primary)",

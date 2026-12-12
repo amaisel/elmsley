@@ -370,9 +370,8 @@
 
     .confirm-arg-val {
       color: var(--text-dim);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       min-width: 0;
     }
 
@@ -958,6 +957,8 @@
   // POST /confirm/{session_id}. We render an inline card with accept/cancel.
   function handleConfirmRequest(data) {
     if (!currentElmsBubble) return;
+    const cardSession = sessionId;
+    const confirmationId = data.confirmation_id;
 
     const card = document.createElement('div');
     card.className = 'confirm-card';
@@ -1012,15 +1013,15 @@
       cancelBtn.disabled = true;
       acceptBtn.disabled = true;
       try {
-        const r = await fetch('/confirm/' + encodeURIComponent(sessionId), {
+        const r = await fetch('/confirm/' + encodeURIComponent(cardSession), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ accept }),
+          body: JSON.stringify({ accept, confirmation_id: confirmationId }),
         });
         if (!r.ok) {
           const status = document.createElement('div');
           status.className = 'confirm-status';
-          status.textContent = 'error: ' + r.status;
+          status.textContent = r.status === 404 ? 'confirmation expired' : 'error: ' + r.status;
           card.appendChild(status);
           return;
         }
