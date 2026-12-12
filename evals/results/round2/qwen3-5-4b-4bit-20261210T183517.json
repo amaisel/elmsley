@@ -476,7 +476,7 @@
       "latency_s": 151.89,
       "model_turns": 2,
       "tool_calls": 1,
-      "answer": "You have **2 events tomorrow (December 11, 2026)**:\n\n1. **1:1 with Priya**\n   - Time: 11:00 AM - 11:30 AM\n   - Attendee: priya@northwind.dev\n\n2. **Roadmap review**\n   - Time: 2:00 PM - 3:30 PM\n   - Attendees: priya@northwind.dev, leadership@northwind.dev\n\nYou'll have a 1.5-hour gap between these meetings.",
+      "answer": "You have **2 events tomorrow (December 11, 2026)**:\n\n1. **1:1 with Priya**\n   - Time: 11:00 AM - 11:30 AM\n   - Attendee: priya@northwind.example\n\n2. **Roadmap review**\n   - Time: 2:00 PM - 3:30 PM\n   - Attendees: priya@northwind.example, leadership@northwind.example\n\nYou'll have a 1.5-hour gap between these meetings.",
       "error": null
     },
     {
