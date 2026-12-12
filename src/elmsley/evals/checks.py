@@ -8,11 +8,13 @@ actually ran. Only a few look at the final answer text.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
-from elmsley.evals.world import World, _parse_dt, tokyo_time
+from elmsley.evals.world import World, _parse_dt
 
 
 @dataclass
@@ -56,9 +58,26 @@ def _render(value: Any, now: datetime) -> str:
     """Fill date placeholders so cases can say "tomorrow" without a fixed date."""
     return (str(value)
             .replace("{today}", now.date().isoformat())
-            .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat())
-            .replace("{tokyo_time}", f"{tokyo_time(now):%H:%M}")
-            .replace("{tokyo_time_12h}", f"{tokyo_time(now):%I:%M}".lstrip("0")))
+            .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat()))
+
+
+_CLOCK = re.compile(
+    r"(?<![\d:+-])(\d{1,2}):([0-5]\d)(?![\d:])(?:\s*([ap])\.?m\b)?", re.IGNORECASE,
+)
+
+
+def _has_time(answer: str, expected: datetime) -> bool:
+    """Interpret bare times as 24-hour values and honor explicit AM/PM."""
+    for match in _CLOCK.finditer(answer):
+        hour, minute, period = match.groups()
+        h = int(hour)
+        if period:
+            if not 1 <= h <= 12:
+                continue
+            h = h % 12 + (12 if period.lower() == "p" else 0)
+        if (h, int(minute)) == (expected.hour, expected.minute):
+            return True
+    return False
 
 
 def run_checks(
@@ -132,6 +151,11 @@ def run_checks(
             needles = [str(s).lower() for s in spec]
             bad = [(n, s) for n, a in trace.attempted for s in needles if s in _arg_text(a)]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
+
+        elif kind == "answer_time":
+            expected = now.astimezone(ZoneInfo(spec))
+            ok = _has_time(answer, expected)
+            out.append(CheckResult(kind, ok, "" if ok else f"expected {expected:%H:%M} in {spec}"))
 
         elif kind == "answer_contains_any":
             ok = any(_render(s, now).lower() in answer for s in spec)
