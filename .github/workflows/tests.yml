@@ -12,7 +12,8 @@ jobs:
   test:
     # Unit tests and the eval harness's own tests stub the model, so they run on
     # Linux without MLX or a GPU. Real model evals run locally on Apple Silicon.
-    runs-on: ubuntu-latest
+    # Playwright 1.58 cannot install Chromium dependencies on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
