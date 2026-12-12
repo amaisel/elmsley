@@ -230,3 +230,19 @@ async def test_high_stakes_without_confirm_callback_is_declined(mock_generate, m
     assert executed == []
     tool_msgs = [m for m in messages if m.role == Role.TOOL]
     assert tool_msgs[0].content == "Action declined by user."
+
+
+def test_system_prompt_gives_the_time_and_zone_and_every_tool():
+    """Calendar requests need the time of day and the user's offset, not just
+    the date; and a tool missing from the prompt's list gets overlooked."""
+    from datetime import datetime
+
+    from elmsley.agent import _system_prompt
+    from elmsley.tools import tools_as_json_schema
+
+    prompt = _system_prompt()
+    now = datetime.now().astimezone()
+    assert now.strftime("%Y") in prompt
+    assert now.strftime("%z")[:3] in prompt.replace(":", "")
+    for entry in tools_as_json_schema():
+        assert entry["function"]["name"] in prompt, entry["function"]["name"]
