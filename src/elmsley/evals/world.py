@@ -18,6 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
@@ -112,12 +113,17 @@ def _at(day: date, hh: int, mm: int = 0) -> datetime:
     return datetime.combine(day, time(hh, mm))
 
 
+def tokyo_time(now: datetime) -> datetime:
+    """The fixture clock as Tokyo sees it (naive times are the machine's zone)."""
+    return now.astimezone(ZoneInfo("Asia/Tokyo"))
+
+
 def build_world(now: datetime | None = None, todos: list[str] | None = None) -> World:
     """Build the default fixture world.
 
     Dates are anchored on today so "this week" and "tomorrow" line up with the
-    date in Elms's system prompt. The clock is pinned to 10:00 (the system prompt
-    carries no time of day), so "my next meeting" is the same on every run.
+    date in Elms's system prompt. The clock is pinned to 10:00, and the eval
+    runner gives the model that time, so "my next meeting" is the same on every run.
     """
     now = (now or datetime.combine(date.today(), time(10, 0))).replace(
         second=0, microsecond=0)
@@ -236,8 +242,8 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
          "Free-threaded build and template strings."),
         (("tokyo", "time"),
          "Current local time in Tokyo, Japan\nhttps://clock.example/tokyo\n"
-         f"Current local time in Tokyo: {(now + timedelta(hours=17)):%H:%M} "
-         f"({(now + timedelta(hours=17)):%A}), JST (UTC+9)."),
+         f"Current local time in Tokyo: {tokyo_time(now):%H:%M} "
+         f"({tokyo_time(now):%A}), JST (UTC+9)."),
         (("http", "python"),
          "Best Python HTTP clients in 2026\nhttps://pyweekly.example/http-clients\n"
          "httpx leads for async and HTTP/2 support; requests remains the most used; "
