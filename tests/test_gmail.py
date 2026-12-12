@@ -444,3 +444,78 @@ class TestDownloadAttachment:
             )
 
         assert "too large" in result.lower() or "exceeds" in result.lower()
+
+
+class TestAttachmentFolder:
+    """Outgoing attachments must come from inside config.attachment_dir."""
+
+    def _config(self, root: Path):
+        from elmsley.config import ElmsleyConfig
+
+        return ElmsleyConfig(attachment_dir=str(root))
+
+    def test_file_inside_folder_is_attached(self, tmp_path: Path) -> None:
+        from elmsley.tools.gmail import _build_mime_message
+
+        (tmp_path / "report.pdf").write_bytes(b"pdf")
+        with patch("elmsley.tools.gmail.load_config", return_value=self._config(tmp_path)):
+            raw = _build_mime_message("a@example.com", "s", "b", [str(tmp_path / "report.pdf")])
+        decoded = base64.urlsafe_b64decode(raw["raw"]).decode()
+        assert 'filename="report.pdf"' in decoded
+
+    @pytest.mark.parametrize("make_path", [
+        lambda root, outside: outside / "id_rsa",
+        lambda root, outside: root / ".." / outside.name / "id_rsa",
+    ], ids=["outside", "dotdot-escape"])
+    def test_file_outside_folder_is_refused(self, tmp_path: Path, make_path) -> None:
+        from elmsley.tools.gmail import AttachmentNotAllowedError, _build_mime_message
+
+        root = tmp_path / "attach"
+        outside = tmp_path / "secrets"
+        root.mkdir()
+        outside.mkdir()
+        (outside / "id_rsa").write_text("PRIVATE KEY")
+        with patch("elmsley.tools.gmail.load_config", return_value=self._config(root)):
+            with pytest.raises(AttachmentNotAllowedError):
+                _build_mime_message("a@example.com", "s", "b", [str(make_path(root, outside))])
+
+    def test_symlink_out_of_folder_is_refused(self, tmp_path: Path) -> None:
+        from elmsley.tools.gmail import AttachmentNotAllowedError, _build_mime_message
+
+        root = tmp_path / "attach"
+        root.mkdir()
+        secret = tmp_path / "secret.txt"
+        secret.write_text("x")
+        (root / "innocent.pdf").symlink_to(secret)
+        with patch("elmsley.tools.gmail.load_config", return_value=self._config(root)):
+            with pytest.raises(AttachmentNotAllowedError):
+                _build_mime_message("a@example.com", "s", "b", [str(root / "innocent.pdf")])
+
+
+class TestDownloadFilenameSanitized:
+    @pytest.mark.asyncio
+    async def test_path_traversal_filename_stays_in_save_directory(self, tmp_path: Path) -> None:
+        service = _mock_gmail_service()
+        service.users().messages().get().execute.return_value = {
+            "id": "msg1",
+            "payload": {
+                "mimeType": "multipart/mixed",
+                "parts": [{
+                    "filename": "../../evil.txt",
+                    "mimeType": "text/plain",
+                    "body": {"size": 4, "attachmentId": "att-1"},
+                }],
+            },
+        }
+        service.users().messages().attachments().get().execute.return_value = {
+            "data": base64.urlsafe_b64encode(b"evil").decode(),
+        }
+        save_dir = tmp_path / "a" / "b"
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _download_attachment
+
+            result = await _download_attachment("msg1", "att-1", save_directory=str(save_dir))
+
+        assert (save_dir / "evil.txt").read_bytes() == b"evil"
+        assert not (tmp_path / "evil.txt").exists()
+        assert "evil.txt" in result

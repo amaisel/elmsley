@@ -1,8 +1,19 @@
 import pytest
 
-from elmsley.agent import _requires_confirmation, run_agent_loop
+from elmsley.agent import _requires_confirmation, is_high_stakes, run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.types import Message, Role, ToolCall
+
+
+@pytest.fixture(autouse=True)
+def stub_web_search(monkeypatch):
+    """The agent tests exercise the loop, not the search backend: stub web_search."""
+    from elmsley.tools import get_tool
+
+    async def fake_search(query: str, max_results: int = 5) -> str:
+        return f"Example result for {query}\nhttps://example.com\nA stubbed search result."
+
+    monkeypatch.setattr(get_tool("web_search"), "execute", fake_search)
 
 
 async def test_simple_response(mock_generate, config):
@@ -79,9 +90,9 @@ def test_requires_confirmation_medium_write():
     assert _requires_confirmation(tc, config) is True
 
 
-def test_requires_confirmation_high():
+def test_requires_confirmation_high_low_stakes_write():
     config = ElmsleyConfig(autonomy_level="high")
-    tc = ToolCall(id="a", name="send_email", arguments={})
+    tc = ToolCall(id="a", name="create_event", arguments={"title": "Lunch"})
     assert _requires_confirmation(tc, config) is False
 
 
@@ -156,3 +167,57 @@ async def test_declined_tool_no_fallback_no_user_message(mock_generate, config):
     assert any("declined" in m.content for m in tool_msgs)
     injected = [m for m in messages if m.role == Role.USER and "I declined" in m.content]
     assert len(injected) == 0
+
+
+@pytest.mark.parametrize("autonomy", ["low", "medium", "high"])
+@pytest.mark.parametrize(("tool_name", "arguments"), [
+    ("send_email", {"to": "x@y.com"}),
+    ("reply_email", {"message_id": "m1", "body": "hi"}),
+    ("forward_email", {"message_id": "m1", "to": "x@y.com"}),
+    ("delete_event", {"event_id": "e1"}),
+    ("manage_email", {"message_id": "m1", "action": "trash"}),
+    ("manage_email", {"message_id": "m1", "action": "DELETE"}),
+    ("create_event", {"title": "x", "attachment_paths": ["~/a.pdf"]}),
+])
+def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
+    """CLAUDE.md principle 4: irreversible or outbound actions confirm at every level."""
+    tc = ToolCall(id="a", name=tool_name, arguments=arguments)
+    assert is_high_stakes(tc)
+    assert _requires_confirmation(tc, ElmsleyConfig(autonomy_level=autonomy)) is True
+
+
+@pytest.mark.parametrize(("tool_name", "arguments"), [
+    ("manage_email", {"message_id": "m1", "action": "archive"}),
+    ("send_email_like_but_not", {}),
+    ("create_event", {"title": "x", "attachment_paths": []}),
+    ("complete_todo", {"todo_id": 1}),
+])
+def test_not_high_stakes(tool_name, arguments):
+    assert not is_high_stakes(ToolCall(id="a", name=tool_name, arguments=arguments))
+
+
+async def test_high_stakes_without_confirm_callback_is_declined(mock_generate, monkeypatch):
+    """With nobody to ask, a high-stakes call is declined rather than run."""
+    executed: list[str] = []
+
+    async def fake_send(**kwargs):
+        executed.append("send_email")
+        return "sent"
+
+    from elmsley.tools import get_tool
+
+    monkeypatch.setattr(get_tool("send_email"), "execute", fake_send)
+    mock_generate(
+        Message(
+            role=Role.ASSISTANT,
+            content="",
+            tool_calls=[ToolCall(id="s", name="send_email", arguments={"to": "x@y.com"})],
+        ),
+        Message(role=Role.ASSISTANT, content="Done."),
+    )
+    messages = await run_agent_loop(
+        "send it", config=ElmsleyConfig(autonomy_level="high"), confirm_callback=None,
+    )
+    assert executed == []
+    tool_msgs = [m for m in messages if m.role == Role.TOOL]
+    assert tool_msgs[0].content == "Action declined by user."
