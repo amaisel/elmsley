@@ -61,6 +61,25 @@ WRITE_TOOLS = frozenset({
     "complete_todo",
 })
 
+# Actions that are irreversible or leave the machine. These always need the
+# user's confirmation, even at autonomy "high" (Product Principle 4 in CLAUDE.md):
+# an instruction planted in an email or web page must never be able to send
+# mail or delete data on its own.
+HIGH_STAKES_TOOLS = frozenset({
+    "send_email", "reply_email", "forward_email", "delete_event",
+})
+_DESTRUCTIVE_EMAIL_ACTIONS = frozenset({"trash", "delete"})
+
+
+def is_high_stakes(tc: ToolCall) -> bool:
+    """True if a tool call must be confirmed whatever the autonomy level."""
+    if tc.name in HIGH_STAKES_TOOLS:
+        return True
+    if tc.name == "manage_email":
+        action = str(tc.arguments.get("action", "")).strip().lower()
+        return action in _DESTRUCTIVE_EMAIL_ACTIONS
+    return bool(tc.arguments.get("attachment_paths"))
+
 
 async def run_agent_loop(
     user_input: str,
@@ -105,8 +124,13 @@ async def run_agent_loop(
             if on_tool_start:
                 on_tool_start(tc)
 
-            if _requires_confirmation(tc, config) and confirm_callback:
-                confirmed, fallback_input = await confirm_callback(tc)
+            needs_confirm = _requires_confirmation(tc, config)
+            if needs_confirm and (confirm_callback or is_high_stakes(tc)):
+                if confirm_callback:
+                    confirmed, fallback_input = await confirm_callback(tc)
+                else:
+                    # Nobody to ask: a high-stakes action is declined, never run.
+                    confirmed, fallback_input = False, None
                 if not confirmed:
                     declined_result = ToolResult(
                         tool_call_id=tc.id,
@@ -171,6 +195,8 @@ async def _execute_tool_call(
 
 
 def _requires_confirmation(tc: ToolCall, config: ElmsleyConfig) -> bool:
+    if is_high_stakes(tc):
+        return True
     if config.autonomy_level == "low":
         return True
     if config.autonomy_level == "high":
