@@ -11,7 +11,7 @@ Give anyone a personal AI assistant they can start (and stop) using instantly â€
 **Backend:** Python (`src/elmsley/` layout)  
 **Frontend:** TBD â€” Swift (native macOS/iOS) planned long-term; CLI-first for now  
 **Agent framework:** Lightweight custom agent loop with tool calling (no LangChain/LangGraph)  
-**Local inference:** MLX on Apple Silicon; default model `mlx-community/Qwen3.5-4B-4bit` with reasoning off (`enable_thinking = false`), picked from the evals in README. Gemma 4 loads via `mlx-vlm` (text-only usage); other families (Qwen, LFM, Granite, Phi, Llama) load via `mlx-lm`. Cloud API fallback with explicit user opt-in  
+**Local inference:** MLX on Apple Silicon; default model `mlx-community/Qwen3.5-4B-4bit` with reasoning off (`enable_thinking = false`), picked from the evals in README. Gemma 4 loads via `mlx-vlm` (text-only usage); other families (Qwen, LFM, Granite, Phi, Llama) load via `mlx-lm`. Cloud API fallback with explicit user opt-in is planned, not built yet  
 **Dependency management:** `uv`
 
 ## Product Principles
