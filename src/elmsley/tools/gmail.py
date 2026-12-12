@@ -90,6 +90,24 @@ def _list_attachments(payload: dict[str, Any]) -> list[dict[str, Any]]:
     return attachments
 
 
+class AttachmentNotAllowedError(ValueError):
+    """An attachment path points outside the configured attachment folder."""
+
+
+def _resolve_attachment(file_path: str) -> Path:
+    """Resolve an attachment path, refusing anything outside ``attachment_dir``."""
+    root = Path(load_config().attachment_dir).expanduser().resolve()
+    path = Path(file_path).expanduser().resolve()
+    if not path.is_relative_to(root):
+        raise AttachmentNotAllowedError(
+            f"Refusing to attach {file_path}: only files inside {root} can be attached "
+            "(set attachment_dir in config.toml to change this)."
+        )
+    if not path.is_file():
+        raise AttachmentNotAllowedError(f"Attachment not found: {file_path}")
+    return path
+
+
 def _build_mime_message(
     to: str,
     subject: str,
@@ -102,7 +120,7 @@ def _build_mime_message(
         msg = MIMEMultipart()
         msg.attach(MIMEText(body, "plain"))
         for file_path in attachment_paths:
-            path = Path(file_path)
+            path = _resolve_attachment(file_path)
             part = MIMEBase("application", "octet-stream")
             part.set_payload(path.read_bytes())
             encoders.encode_base64(part)
@@ -424,12 +442,16 @@ async def _download_attachment(
 
         data = base64.urlsafe_b64decode(att_data["data"])
 
-        # Write to disk
-        save_path = Path(save_directory).expanduser() / filename
+        # Write to disk. Keep only the final path component of the sender-chosen
+        # filename, so a name like "../../.zshrc" cannot escape save_directory.
+        safe_name = Path(filename.replace("\\", "/")).name
+        if not safe_name or safe_name in (".", ".."):
+            return f"Blocked: attachment filename {filename!r} is not a valid file name."
+        save_path = Path(save_directory).expanduser() / safe_name
         save_path.parent.mkdir(parents=True, exist_ok=True)
         save_path.write_bytes(data)
 
-        return f"Downloaded {filename} to {save_path}"
+        return f"Downloaded {safe_name} to {save_path}"
 
     return await asyncio.to_thread(_do_download)
 
@@ -499,7 +521,10 @@ register(ToolDef(
             "attachment_paths": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Optional list of file paths to attach",
+                "description": (
+                    "Optional list of file paths to attach. Only files inside the "
+                    "configured attachment folder (default ~/Downloads) are allowed."
+                ),
             },
         },
         "required": ["to", "subject", "body"],
@@ -521,7 +546,10 @@ register(ToolDef(
             "attachment_paths": {
                 "type": "array",
                 "items": {"type": "string"},
-                "description": "Optional list of file paths to attach",
+                "description": (
+                    "Optional list of file paths to attach. Only files inside the "
+                    "configured attachment folder (default ~/Downloads) are allowed."
+                ),
             },
         },
         "required": ["message_id", "body"],
