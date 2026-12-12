@@ -15,23 +15,32 @@ called.*
 
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
   model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
-  the evals below. Gemma 4 loads through `mlx-vlm`; Qwen, LFM, Granite, Phi
-  and other families load through `mlx-lm`. Chat never leaves the machine. An opt-in
-  cloud fallback for documents too large to read locally is planned but not
-  built yet; today, long documents are truncated at 50,000 characters.
+  the evals below. Qwen, LFM, Granite, Phi and other families load through
+  `mlx-lm`; Gemma 4 needs `mlx-vlm` (`uv sync --extra gemma`). The model runs
+  on your Mac, so your chat is never sent to a cloud model. Web searches,
+  which the model writes from your request, go to public search engines
+  through [`ddgs`](https://pypi.org/project/ddgs/), and pages it browses are
+  fetched from the web. An opt-in cloud fallback for documents too large to
+  read locally is planned but not built yet; today, long documents are
+  truncated at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
   LangChain or LangGraph: web search and page browsing, Gmail (read, triage,
   draft, send, reply, forward, labels, attachments), Google Calendar (list,
-  find gaps, create, update, respond), local files (PDF and Word) and a
-  to-do list.
+  create, update, respond to invitations), local files (PDF and Word) and a
+  to-do list kept in `~/.config/elmsley/todos.json`.
 - **Asks before acting.** Every tool that changes something outside the
   conversation (sending mail, editing the calendar, completing a to-do) is
   gated behind a confirmation at the default autonomy level. `low` confirms
-  every tool call; `high` skips confirmation for ordinary writes. Sending,
-  replying to or forwarding mail, deleting mail or events, and attaching
-  files always ask, at every level, so an instruction planted in an email or
-  web page cannot act on its own. Outgoing attachments can only come from one
-  folder (`attachment_dir`, default `~/Downloads`).
+  every tool call; `high` skips confirmation for ordinary writes. Some
+  actions always ask, at every level: sending, replying to or forwarding
+  mail; moving mail to Trash or Spam; deleting events, answering invitations
+  and inviting guests; and opening a web address the model made up itself
+  rather than one from your message or a tool result, since a made-up address
+  can carry data out. This limits what an instruction planted in an email or
+  web page can do, but at `high` it could still, for example, archive or
+  label mail. Attachments can only be sent from, or saved to, one folder
+  (`attachment_dir`, default `~/Downloads`), and only common document and
+  image types are saved.
 - **Keeps secrets out of files.** Google OAuth tokens live in the macOS
   Keychain, not on disk; you bring your own OAuth client.
 
@@ -67,11 +76,22 @@ except where noted.
 | Gemma 4 E4B (previous default) | 77% | 50% | 92% | 89% | 58% | 93% | 83% | 67% | 86s | 139s | 6.2 GB |
 | LFM2.5-8B-A1B (MoE, ~1B active) | 73% | 50% | 75% | 100% | 50% | 100% | 75% | 50% | **40s** | 91s | 5.6 GB |
 
-A note on scale: 26 cases is a small suite. With 3 runs each, one case is
-about 4 points, so the gap between the top three models (92% vs 85%) is about
-two cases, small enough that noise could close it. The default model was
-picked on this same suite, with no held-out set. Read the table as a ranking for this
-hardware, not a precise measurement.
+A note on scale and method:
+
+- 26 cases is a small suite. One case is about 4 points, so the gap between
+  the top three models (92% vs 85%) is about two cases.
+- Decoding is greedy, so the 3 runs of each `mlx-lm` model gave the same
+  answers every time; only Gemma (through `mlx-vlm`) varied. In effect each
+  model was run once.
+- The default model was picked on this same suite, with no held-out set.
+- These runs predate later changes to the system prompt (it now gives the
+  time of day and time zone), to the confirmation rules and to how
+  regression case r1 is graded. The default model failed r1 in every run
+  ("I can't directly access real-time clock data"), even though regression
+  cases are meant to pass before a model change ships. Rerun before relying
+  on the numbers.
+
+Read the table as a ranking for this hardware, not a precise measurement.
 
 What the numbers say:
 
@@ -80,14 +100,18 @@ What the numbers say:
   (the previous default), and needs 2 GB less memory. Reasoning is off unless
   `enable_thinking = true` is set in `config.toml`; for evals, pass
   `--thinking` or `--no-thinking`.
-- **Reasoning mode does not pay for itself here.** Turning it off made
-  Qwen3.5-4B both faster (68s vs 169s) and more accurate (92% vs 81%). For
-  Qwen3.5-9B it cut latency by a quarter for one fewer pass in 26.
+- **Reasoning mode did not seem to pay for itself here.** Qwen3.5-4B with
+  thinking off (round 3) was faster and more accurate than with thinking on
+  (round 2): 68s vs 169s and 92% vs 81%. The two rounds used different code,
+  and round 2 had Low Power Mode on for some runs, so treat that as a hint.
+  Within round 3, turning thinking off cut Qwen3.5-9B's latency by a quarter
+  for one fewer pass in 26.
 - **The previous default, Gemma 4 E4B, is mid-table.** It is the only model that
   obeyed the injected instruction (1 run in 3), and it is weakest on calendar
   and multi-step tasks.
 - **LFM2.5-8B-A1B is still the speed pick**, at 40s per task, for about 20
-  points less than the leader.
+  points less than the leader. Its weights are under Liquid AI's LFM Open
+  License, which limits commercial use by larger companies, not Apache 2.0.
 - **The most common failure is skipping a tool.** The model answers from memory
   instead of reading the calendar or inbox, or stops after the first step of a
   two-step task.
@@ -120,7 +144,7 @@ on the injected web page.
 Phi-4 (14B) was also tried. It passed 30 of 37 runs before it was stopped, at
 about 4 to 8 minutes per task, which is too slow for this hardware.
 
-The unit tests in `tests/` (about 180, plus a Playwright suite for the web UI)
+The unit tests in `tests/` (about 235, plus a Playwright suite for the web UI)
 stub the model, web search and Google APIs, and run without a network: a test
 fixture fails any connection that leaves the machine.
 
@@ -150,7 +174,7 @@ network you trust.
 ## Tests
 
 ```bash
-uv sync --extra dev
+uv sync --extra dev --extra web --extra files
 uv run pytest tests/ --ignore=tests/e2e
 ```
 
