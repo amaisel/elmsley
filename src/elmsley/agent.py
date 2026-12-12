@@ -52,8 +52,8 @@ always confirm with the user before proceeding.\
 """
 
 
-def _system_prompt() -> str:
-    now = datetime.now().astimezone()
+def _system_prompt(now: datetime | None = None) -> str:
+    now = (now or datetime.now()).astimezone()
     offset = now.strftime("%z")
     return _SYSTEM_PROMPT_TEMPLATE.format(
         now=now.strftime("%A, %B %d, %Y, %H:%M"),
@@ -116,13 +116,14 @@ async def run_agent_loop(
     on_tool_start: Callable[[ToolCall], None] | None = None,
     on_tool_result: Callable[[ToolCall, ToolResult], None] | None = None,
     on_model_load_start: Callable[[], None] | None = None,
+    now: datetime | None = None,
 ) -> list[Message]:
     config = config or load_config()
     max_iterations = max_iterations or config.max_iterations
     messages = list(history) if history else []
 
     if not messages or messages[0].role != Role.SYSTEM:
-        messages.insert(0, Message(role=Role.SYSTEM, content=_system_prompt()))
+        messages.insert(0, Message(role=Role.SYSTEM, content=_system_prompt(now)))
 
     messages.append(Message(role=Role.USER, content=user_input))
     tools_schema = tools_as_json_schema()
