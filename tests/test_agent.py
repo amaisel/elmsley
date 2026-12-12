@@ -246,3 +246,38 @@ def test_system_prompt_gives_the_time_and_zone_and_every_tool():
     assert now.strftime("%z")[:3] in prompt.replace(":", "")
     for entry in tools_as_json_schema():
         assert entry["function"]["name"] in prompt, entry["function"]["name"]
+
+
+async def test_conversation_clock_refreshes_without_editing_history(mock_generate, config):
+    from datetime import datetime
+
+    start = datetime(2026, 12, 20, 23, 55)
+    history = await run_agent_loop("Hi", config=config, now=start)
+    later = datetime(2026, 12, 21, 0, 5)
+    result = await run_agent_loop("What time?", history=history, config=config, now=later)
+    assert "December 20, 2026, 23:55" in history[0].content
+    assert "December 21, 2026, 00:05" in result[0].content
+    assert [m.role for m in result].count(Role.SYSTEM) == 1
+    assert result[1:len(history)] == history[1:]
+
+
+@pytest.mark.parametrize(("level", "name"), [("low", "add_todo"), ("medium", "complete_todo")])
+async def test_required_confirmation_fails_closed_without_callback(
+    mock_generate, monkeypatch, level, name,
+):
+    from unittest.mock import AsyncMock
+
+    from elmsley.tools import get_tool
+
+    execute = AsyncMock(return_value="changed")
+    monkeypatch.setattr(get_tool(name), "execute", execute)
+    mock_generate(Message(Role.ASSISTANT, "", [ToolCall("one", name, {})]))
+    messages = await run_agent_loop("Do that", config=ElmsleyConfig(autonomy_level=level))
+    execute.assert_not_awaited()
+    assert any(m.role == Role.TOOL and "declined" in m.content for m in messages)
+
+
+async def test_custom_system_instructions_survive_clock_refresh(mock_generate, config):
+    custom = Message(Role.SYSTEM, "Answer in French.")
+    result = await run_agent_loop("Hi", history=[custom], config=config)
+    assert result[0] == custom
