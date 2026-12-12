@@ -25,8 +25,12 @@ def server(monkeypatch):
         browse, "_make_client",
         lambda: httpx.AsyncClient(transport=httpx.MockTransport(handler)),
     )
-    public = {"example.com": "93.184.215.14", "evil.example": "93.184.215.15", "localhost": "127.0.0.1",
-              "sneaky.example": "192.168.1.1"}
+    public = {
+        "example.com": "93.184.215.14",
+        "evil.example": "93.184.215.15",
+        "localhost": "127.0.0.1",
+        "sneaky.example": "192.168.1.1",
+    }
 
     async def resolve(host: str) -> list[str]:
         return [public.get(host, host)]
