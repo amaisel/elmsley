@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from elmsley.auth import get_calendar_service
@@ -57,6 +57,16 @@ def _rfc3339(value: str) -> str:
     return parsed.isoformat()
 
 
+def _exclusive_end(value: str) -> str:
+    """Include a whole final date, but keep an explicit end time exclusive."""
+    try:
+        last_day = date.fromisoformat(value.strip())
+    except ValueError:
+        return value
+    # Advance the calendar date before resolving the local offset across DST.
+    return (last_day + timedelta(days=1)).isoformat()
+
+
 def _list_events_sync(
     start_date: str, end_date: str, calendar_id: str = "primary"
 ) -> str:
@@ -66,7 +76,7 @@ def _list_events_sync(
         .list(
             calendarId=calendar_id,
             timeMin=_rfc3339(start_date),
-            timeMax=_rfc3339(end_date),
+            timeMax=_rfc3339(_exclusive_end(end_date)),
             singleEvents=True,
             orderBy="startTime",
         )
@@ -268,7 +278,10 @@ register(ToolDef(
         "type": "object",
         "properties": {
             "start_date": {"type": "string", "description": "Start date (ISO 8601)"},
-            "end_date": {"type": "string", "description": "End date (ISO 8601)"},
+            "end_date": {
+                "type": "string",
+                "description": "Inclusive final date or exclusive end datetime (ISO 8601)",
+            },
             "calendar_id": {
                 "type": "string",
                 "description": "Calendar ID (default: primary)",

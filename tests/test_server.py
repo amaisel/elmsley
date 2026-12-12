@@ -410,6 +410,7 @@ async def test_auto_confirm_approves_low_stakes_writes(confirm_env, mode):
     ("send_email", {"to": "x@y.com"}),
     ("manage_email", {"message_id": "m1", "action": "delete"}),
     ("create_event", {"title": "x", "attachment_paths": ["~/notes.pdf"]}),
+    ("update_event", {"event_id": "e1", "location": "New office"}),
 ])
 async def test_auto_confirm_still_asks_for_high_stakes(confirm_env, mode, tool_name, arguments):
     """CLAUDE.md principle 4: sending mail and deleting data always ask, whatever the setting."""

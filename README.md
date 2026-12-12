@@ -49,8 +49,8 @@ uv run elms eval report evals/results/round3/*.json --cases
   `high`, ordinary writes such as archiving email run automatically. The
   web-only setting `ELMSLEY_WEB_AUTO_CONFIRM=1` also allows ordinary writes
   at `medium`. Sending, replying to or forwarding mail, attaching files,
-  moving mail to Trash or Spam, deleting events, answering invitations and
-  inviting guests always require approval. Each web approval applies to one
+  moving mail to Trash or Spam, editing or deleting events, answering invitations
+  and inviting guests always require approval. Each web approval applies to one
   action and expires after two minutes.
 - **Web access.** At `medium` and `high`, a first message can trigger public
   searches using details you typed. Automatic page fetches also need an

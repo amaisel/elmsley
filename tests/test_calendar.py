@@ -240,6 +240,24 @@ class TestTimesCarryAnOffset:
         assert kwargs["timeMax"] == "2026-12-15T18:30:00-05:00"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize(("end", "expected"), [
+        ("2026-03-08", "2026-03-09T00:00:00-04:00"),
+        ("2026-03-10", "2026-03-11T00:00:00-04:00"),
+        ("2026-03-09T00:00:00Z", "2026-03-09T00:00:00+00:00"),
+    ])
+    async def test_list_includes_whole_end_date_across_dst(self, end: str, expected: str) -> None:
+        from elmsley.tools.calendar import _list_events
+
+        service = MagicMock()
+        service.events().list().execute.return_value = {"items": []}
+        with patch("elmsley.tools.calendar.get_calendar_service", return_value=service):
+            await _list_events(start_date="2026-03-08", end_date=end)
+
+        kwargs = service.events().list.call_args.kwargs
+        assert kwargs["timeMin"] == "2026-03-08T00:00:00-05:00"
+        assert kwargs["timeMax"] == expected
+
+    @pytest.mark.asyncio
     async def test_create_event_sends_offsets_and_keeps_explicit_ones(self) -> None:
         service = MagicMock()
         service.events().insert().execute.return_value = SAMPLE_EVENT

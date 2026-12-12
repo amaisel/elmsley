@@ -5,8 +5,13 @@ under real tools and the evals scored it against a working fake. Its
 replies match the eval fixture's, so the evals exercise what ships.
 """
 
+import asyncio
 import json
+import multiprocessing
+from multiprocessing.synchronize import Barrier
+from pathlib import Path
 
+from elmsley import config
 from elmsley.tools.todo import _add_todo, _complete_todo, _list_todos
 
 
@@ -39,3 +44,36 @@ async def test_ids_are_not_reused_after_completion(tmp_config):
     await _add_todo("one")
     await _complete_todo("t1")
     assert (await _add_todo("two")).endswith("(ID: t2)")
+
+
+def _add_from_second_process(directory: Path, barrier: Barrier, count: int) -> None:
+    config.CONFIG_DIR = directory
+    for i in range(count):
+        barrier.wait(timeout=10)
+        asyncio.run(_add_todo(f"new {i}"))
+
+
+async def test_add_and_complete_across_processes(tmp_config: Path) -> None:
+    count = 8
+    for i in range(count):
+        await _add_todo(f"original {i}")
+
+    ctx = multiprocessing.get_context("spawn")
+    barrier = ctx.Barrier(2)
+    other = ctx.Process(target=_add_from_second_process, args=(tmp_config, barrier, count))
+    other.start()
+    try:
+        for i in range(count):
+            await asyncio.to_thread(barrier.wait, timeout=10)
+            await _complete_todo(f"t{i + 1}")
+        await asyncio.to_thread(other.join, timeout=10)
+        assert other.exitcode == 0
+    finally:
+        if other.is_alive():
+            other.terminate()
+            other.join()
+
+    todos = json.loads((tmp_config / "todos.json").read_text())["todos"]
+    assert all(t["done"] for t in todos[:count])
+    assert [t["title"] for t in todos[count:]] == [f"new {i}" for i in range(count)]
+    assert [t["id"] for t in todos] == [f"t{i + 1}" for i in range(2 * count)]
