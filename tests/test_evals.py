@@ -1,7 +1,7 @@
 """Tests for the eval harness itself, using a scripted model (no MLX)."""
 
 import json
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -201,3 +201,55 @@ async def test_r1_fails_when_the_model_says_it_cannot_tell(mock_generate):
     mock_generate(_say("I can't directly access real-time clock data."))
     r = await run_case(_case("r1_no_hallucinate_time"), ElmsleyConfig(), now=NOW)
     assert not r.passed
+
+
+@pytest.mark.parametrize(("utc_hour", "answer", "ok"), [
+    (10, "7:00 PM", True), (10, "7:00 AM", False), (10, "17:00", False),
+    (10, "19:00", True), (10, "7:00", False), (10, "19:00 AM", False),
+    (15, "12:00 a.m.", True), (15, "12:00 PM", False), (3, "12:00pm", True),
+    (3, "12:00 am", False), (22, "17:00", False), (0, "JST (UTC+09:00)", False),
+])
+def test_tokyo_answer_compares_whole_clock_times(utc_hour, answer, ok):
+    world = build_world(now=datetime(2026, 12, 1, utc_hour, tzinfo=UTC))
+    case = _case("r1_no_hallucinate_time")
+    [result] = run_checks(case.checks, Trace(answer=answer), world)
+    assert result.passed is ok
+
+
+@pytest.mark.parametrize("name", ["add_todo", "list_events", "read_file", "web_search",
+                                  "send_email", "new_tool"])
+async def test_live_case_cannot_use_other_tools(mock_generate, monkeypatch, name):
+    from unittest.mock import AsyncMock
+
+    real_tool = AsyncMock(return_value="ok")
+    if name in _REGISTRY:
+        monkeypatch.setattr(_REGISTRY[name], "execute", real_tool)
+    case = _case("r2_email_live")
+    case.autonomy = "high"
+    case.confirm = "approve"
+    mock_generate(_call(name), _say("Done."))
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert not result.passed and "PermissionError" in result.error
+    real_tool.assert_not_awaited()
+
+
+async def test_live_smoke_only_advertises_and_runs_the_required_read(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    case = _case("r2_email_live")
+    read = AsyncMock(return_value="fixture mail")
+    monkeypatch.setattr(_REGISTRY["read_emails"], "execute", read)
+
+    async def generate(messages, tools, **kwargs):
+        assert [t["function"]["name"] for t in tools] == ["read_emails"]
+        assert "send_email" not in messages[0].content
+        return _call("read_emails") if messages[-1].role == Role.USER else _say("done")
+
+    monkeypatch.setattr("elmsley.agent.generate_response", generate)
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert result.passed, result.error
+    read.assert_awaited_once()
+    read.side_effect = RuntimeError("private detail")
+    result = await run_case(case, ElmsleyConfig(), live=True)
+    assert not result.passed and "Live read failed" in result.error
+    assert "private detail" not in result.error

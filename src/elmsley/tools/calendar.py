@@ -1,5 +1,5 @@
 import asyncio
-from datetime import datetime, tzinfo
+from datetime import datetime
 from typing import Any
 
 from elmsley.auth import get_calendar_service
@@ -41,12 +41,6 @@ def _format_event(event: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def _local_tz() -> tzinfo:
-    tz = datetime.now().astimezone().tzinfo
-    assert tz is not None
-    return tz
-
-
 def _rfc3339(value: str) -> str:
     """The model's ISO 8601 as RFC 3339 with an offset, which Google needs.
 
@@ -58,7 +52,8 @@ def _rfc3339(value: str) -> str:
     except ValueError:
         return value
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=_local_tz())
+        # Ask the OS for the local offset at the event, including DST.
+        parsed = parsed.astimezone()
     return parsed.isoformat()
 
 

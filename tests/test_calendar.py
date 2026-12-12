@@ -209,12 +209,23 @@ class TestTimesCarryAnOffset:
     are the user's local time, so they get the local offset."""
 
     @pytest.fixture(autouse=True)
-    def utc_minus_five(self, monkeypatch):
-        from datetime import timedelta, timezone
+    def new_york_time(self):
+        import os
+        import time
 
-        import elmsley.tools.calendar as cal
+        try:
+            with patch.dict(os.environ, TZ="America/New_York"):
+                time.tzset()
+                yield
+        finally:
+            time.tzset()
 
-        monkeypatch.setattr(cal, "_local_tz", lambda: timezone(timedelta(hours=-5)))
+    def test_event_uses_its_own_seasonal_offset(self) -> None:
+        from elmsley.tools.calendar import _rfc3339
+
+        assert _rfc3339("2027-01-15T10:00") == "2027-01-15T10:00:00-05:00"
+        assert _rfc3339("2027-07-15T10:00") == "2027-07-15T10:00:00-04:00"
+        assert _rfc3339("2027-07-15T10:00+02:00") == "2027-07-15T10:00:00+02:00"
 
     @pytest.mark.asyncio
     async def test_list_events_sends_offsets(self) -> None:
