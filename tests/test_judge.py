@@ -82,6 +82,15 @@ def test_prompt_fences_the_answer():
     ("Verdict: pass", (True, "")),
     ("**Verdict:** FAIL", (False, "")),
     ("I cannot give a verdict: pass or fail is unclear.", (None, "")),
+    ("pass or fail is unclear", (None, "")),
+    ("Pass/fail: unclear", (None, "")),
+    ("PASS or FAIL, hard to say.", (None, "")),
+    ("FAIL. Hard to say if it should pass.", (None, "")),
+    ("Passing grade?", (None, "")),
+    ("PASS", (True, "")),
+    ("FAIL\nThe Saturday slot overlaps the roadmap review.", (False, "")),
+    ("**FAIL**", (False, "")),
+    ("Pass: every slot is free.", (True, "")),
     ("FAIL. The 12th is a Saturday.", (False, "")),
     ("I'm not sure.", (None, "")),
     ("", (None, "")),
@@ -109,7 +118,7 @@ def test_agreement_counts_fail_as_positive_and_unreadable_as_wrong():
     assert a["n"] == 5 and a["unreadable"] == 1
     assert a["accuracy"] == 0.4  # 2 right out of 5
     assert a["confusion"] == {"both_pass": 1, "both_fail": 1,
-                              "judge_fail_label_pass": 1, "judge_pass_label_fail": 1}
+                              "grader_fail_label_pass": 1, "grader_pass_label_fail": 1}
     assert a["fail_recall"] == 0.5 and a["fail_precision"] == 0.5
     assert a["kappa"] == 0.0
 

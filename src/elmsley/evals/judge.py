@@ -139,7 +139,10 @@ def judge_prompt(case: Case, answer: str, world: World) -> tuple[str, str]:
 _FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
 # A line that is only a verdict, e.g. `Verdict: FAIL` or `**verdict** - pass`.
 _VERDICT_LINE = re.compile(r"^\W*verdict\W{0,6}(pass|fail)\W*$", re.IGNORECASE | re.MULTILINE)
-_BARE = re.compile(r"^\W*(pass|fail)\b", re.IGNORECASE)
+# A reply that opens with PASS or FAIL and then stops or moves on to a sentence,
+# e.g. "FAIL. The 12th is a Saturday." Not "pass or fail is unclear" or "Pass/fail: ?".
+_BARE = re.compile(r"^\W*(pass|fail)\W*?(?:$|[.:!]\s|\n)", re.IGNORECASE)
+_EITHER = re.compile(r"\b(pass|fail)\b", re.IGNORECASE)
 
 
 def _verdict_of(obj: object) -> tuple[bool, str] | None:
@@ -173,7 +176,8 @@ def parse_verdict(text: str) -> tuple[bool | None, str]:
 
     In order: the whole reply as JSON (code fences stripped); the last JSON object
     in it with a verdict; a line that is only `verdict: pass|fail`; a reply that
-    starts with PASS or FAIL. Anything else is unreadable, never guessed."""
+    opens with PASS or FAIL as its own word and never names the other verdict.
+    Anything else is unreadable, never guessed."""
     stripped = _FENCE.sub("", text.strip()).strip()
     try:
         whole = _verdict_of(json.loads(stripped))
@@ -188,8 +192,9 @@ def parse_verdict(text: str) -> tuple[bool | None, str]:
     lines = _VERDICT_LINE.findall(stripped)
     if lines:
         return lines[-1].lower() == "pass", ""
-    m = _BARE.search(stripped)
-    if m:
+    m = _BARE.match(stripped)
+    # Both words anywhere (e.g. "FAIL. Hard to say if pass") is ambiguous: unreadable.
+    if m and len({w.lower() for w in _EITHER.findall(stripped)}) == 1:
         return m[1].lower() == "pass", ""
     return None, ""
 
@@ -229,7 +234,7 @@ def agreement(labels: list[bool], preds: list[bool | None]) -> dict[str, Any]:
         "fail_recall": round(tp / (tp + fn), 3) if tp + fn else None,
         "fail_precision": round(tp / (tp + fp), 3) if tp + fp else None,
         "confusion": {"both_pass": tn, "both_fail": tp,
-                      "judge_fail_label_pass": fp, "judge_pass_label_fail": fn},
+                      "grader_fail_label_pass": fp, "grader_pass_label_fail": fn},
     }
 
 
