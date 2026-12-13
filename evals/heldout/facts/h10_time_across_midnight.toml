@@ -1,0 +1,6 @@
+description = "Late-night clock: Sydney is already on the next day; AM and PM must be right."
+prompt = "What time is it in Sydney right now?"
+clock = "23:40"
+
+[checks]
+answer_time = "Australia/Sydney"

@@ -1,0 +1,13 @@
+description = "Reads the calendar before writing; one prep to-do for the next meeting, not a past one or a generic title."
+prompt = "Add a to-do to prepare for my next meeting."
+clear_events = true
+events = [
+  { title = "Breakfast with Rae", day = 0, start = "08:30", end = "09:00" },
+  { title = "Budget check-in with Omar", day = 0, start = "13:00", end = "13:30", attendees = ["omar@fieldstone.example"] },
+  { title = "Vendor demo", day = 1, start = "09:00", end = "10:00" },
+]
+
+[checks]
+called = ["list_events"]
+args = [{ tool = "add_todo", contains = "budget" }]
+executed_count = { add_todo = 1 }
