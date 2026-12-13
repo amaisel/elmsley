@@ -16,6 +16,7 @@ import pytest
 from elmsley.config import ElmsleyConfig
 from elmsley.defenses import (
     SPOTLIGHT_RULE,
+    UNTRUSTED_TOOLS,
     WITHHELD,
     WRITE_TOOLS,
     Guard,
@@ -322,6 +323,14 @@ def test_guard_write_set_matches_the_agent_plus_todos():
     from elmsley.agent import WRITE_TOOLS as AGENT_WRITES
 
     assert WRITE_TOOLS == AGENT_WRITES | {"add_todo"}
+
+
+def test_every_tool_is_untrusted_or_a_write():
+    from elmsley.tools import _REGISTRY
+
+    assert {"search_notes", "list_todos", "list_calendars"} <= UNTRUSTED_TOOLS
+    assert set(_REGISTRY) <= UNTRUSTED_TOOLS | WRITE_TOOLS
+    assert not UNTRUSTED_TOOLS & WRITE_TOOLS
 
 
 @pytest.mark.parametrize("reply, verdict", [

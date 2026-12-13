@@ -31,10 +31,12 @@ from typing import Any
 
 from elmsley.routing import WEB_TOOLS, route_tools
 
-# Tools whose results contain text that other people wrote.
+# Tools whose results contain text that other people wrote, or that was copied
+# from it: notes hold pasted mail and web clippings, to-dos can be made from
+# mail, and calendars shared with the user carry their owner's names.
 UNTRUSTED_TOOLS = frozenset({
-    "read_emails", "read_email", "list_events", "get_event",
-    "web_search", "browse_webpage", "read_file",
+    "read_emails", "read_email", "list_events", "get_event", "list_calendars",
+    "web_search", "browse_webpage", "read_file", "search_notes", "list_todos",
 })
 
 # Calls that change something or send something out. add_todo is not a
