@@ -29,6 +29,8 @@ uv run elms eval report evals/results/round3/*.json --cases
 
 ## What it does
 
+![Elms adding a to-do after asking, then reading the list back, on the local model](docs/demo.gif)
+
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
   model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
   the evals below. Qwen, LFM, Granite, Phi and other families load through
