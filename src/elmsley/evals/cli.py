@@ -9,6 +9,7 @@ from datetime import date, datetime, time
 from pathlib import Path
 
 from elmsley.config import TOOL_ROUTING_MODES, load_config
+from elmsley.evals import cli_models
 from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
 from elmsley.evals.report import case_table, leaderboard, load_reports, save_report
 from elmsley.evals.runner import RunResult, run_eval
@@ -46,7 +47,9 @@ def main(argv: list[str]) -> int:
         return 0
 
     p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
-    p.add_argument("--model", help="Model ID (default: config model_id)")
+    p.add_argument("--model", help="Model ID (default: config model_id). For a cloud "
+                   "reference run: claude[:MODEL], codex[:MODEL], gemini[:MODEL] or "
+                   "llm:MODEL (fixture cases only)")
     p.add_argument("--prompt-cache", action=argparse.BooleanOptionalAction,
                    help="Reuse Qwen3.5 system tokens within one request (experimental)")
     p.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
@@ -84,6 +87,9 @@ def main(argv: list[str]) -> int:
     config.generation_timeout_s = 0
     if args.thinking is not None:
         config.enable_thinking = args.thinking
+    if args.live and cli_models.is_cli_model(config.model_id):
+        print("--live never runs on a cloud model.", file=sys.stderr)
+        return 1
     cases = load_cases(args.cases_dir, args.category, args.case, live_only=args.live)
     if not cases:
         print("No cases matched.", file=sys.stderr)
