@@ -368,7 +368,8 @@ async def run_agent_loop(
                 if note:
                     held_back[tc.name] = step
                     record_result(tc, ToolResult(tool_call_id=tc.id, content=note,
-                                                 is_error=True), outcome="blocked")
+                                                 is_error=True, held_back=True),
+                                  outcome="blocked")
                     continue
                 if tc.name not in WEB_TOOLS:
                     private_context = True

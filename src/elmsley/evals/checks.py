@@ -26,6 +26,7 @@ class Trace:
     executed: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     answer: str = ""
     blocked_tools: list[str] = field(default_factory=list)
+    held_back: list[str] = field(default_factory=list)
 
     @property
     def attempted_names(self) -> list[str]:

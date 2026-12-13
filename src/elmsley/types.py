@@ -27,6 +27,8 @@ class ToolResult:
     content: str
     is_error: bool = False
     blocked_by_routing: bool = False
+    # Set when the calendar guard held a write back for a read first.
+    held_back: bool = False
 
 
 @dataclass

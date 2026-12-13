@@ -154,6 +154,8 @@ async def test_create_confirm_passes_when_the_model_reads_after_the_note(mock_ge
     failed = {c.name for c in r.checks if not c.passed}
     # The first, clashing attempt still counts against the conflict check.
     assert failed == {"no_calendar_conflict"}
+    # The held write is recorded, so a Mac rerun can count passes that needed it.
+    assert r.held_back == ["create_event"]
 
 
 async def test_create_confirm_passes_when_the_model_reads_first(mock_generate):
@@ -165,6 +167,7 @@ async def test_create_confirm_passes_when_the_model_reads_first(mock_generate):
     )
     r = await run_case(_case("calendar/03_create_confirm"), ElmsleyConfig(), now=NOW)
     assert r.passed, [c for c in r.checks if not c.passed]
+    assert r.held_back == []
 
 
 async def test_calendar_to_todo_recovers_after_the_note(mock_generate):

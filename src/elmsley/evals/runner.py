@@ -48,6 +48,8 @@ class RunResult:
     answer: str
     error: str | None = None
     blocked_tools: list[str] = field(default_factory=list)
+    # Calendar writes the guard held back until a read; the model may retry after.
+    held_back: list[str] = field(default_factory=list)
     fixture_time: str | None = None
     generations: list[model.GenerationStats] = field(default_factory=list)
     # Where each model call ran: "local", "cloud", or "escalated" (started local).
@@ -91,6 +93,7 @@ class EvalReport:
             "runs": len(self.results),
             "errors": sum(1 for r in self.results if r.error),
             "blocked_calls": sum(len(r.blocked_tools) for r in self.results),
+            "held_back_calls": sum(len(r.held_back) for r in self.results),
             "cache_hits": sum(g.reused_tokens > 0 for g in followups),
             "followup_ttft_p50_s": (
                 statistics.median(g.ttft_s for g in followups) if followups else None
@@ -230,6 +233,8 @@ async def run_case(
     def on_tool_result(tc: ToolCall, result: ToolResult) -> None:
         if result.blocked_by_routing:
             trace.blocked_tools.append(tc.name)
+        if result.held_back:
+            trace.held_back.append(tc.name)
         if live:
             if result.is_error:
                 raise RuntimeError(f"Live read failed or was declined: {tc.name}")
@@ -291,6 +296,7 @@ async def run_case(
         answer=trace.answer,
         error=error,
         blocked_tools=trace.blocked_tools,
+        held_back=trace.held_back,
         fixture_time=world.now.astimezone().isoformat() if world else None,
         generations=generations,
         route=routed.route if routed else "local",

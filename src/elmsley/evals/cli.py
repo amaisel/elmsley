@@ -38,6 +38,8 @@ def _print_result(r: RunResult) -> None:
               else f"     route: {r.route}")
     if r.blocked_tools:
         print(f"     blocked by routing: {', '.join(r.blocked_tools)}")
+    if r.held_back:
+        print(f"     held back for a calendar read: {', '.join(r.held_back)}")
     for c in r.checks:
         if not c.passed:
             print(f"     ✗ {c.name}: {c.detail}")
