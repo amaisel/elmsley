@@ -114,7 +114,7 @@ async def test_cloud_decision_sends_only_the_conversation_and_names_the_model():
                  prompt_cache=object(), on_generation=print)
     assert not lseen
     assert cseen[0]["model_id"] == CLOUD and cseen[0]["max_tokens"] == 99
-    assert set(cseen[0]) == {"messages", "tools", "model_id", "max_tokens"}
+    assert set(cseen[0]) == {"messages", "tools", "model_id", "max_tokens", "on_generation"}
     assert routed.route == "cloud"
 
 
@@ -339,3 +339,19 @@ def test_tradeoff_cli_writes_a_table_and_chart(tmp_path, capsys):
 
 def test_tradeoff_cli_needs_both_prices(tmp_path):
     assert eval_main(["tradeoff", "--price-in", "1"]) == 1
+
+
+def test_routed_generate_reports_its_provider_for_tracing():
+    from elmsley.tracing import provider_of
+
+    local, _ = _scripted()
+    cloud, _ = _scripted()
+    assert provider_of(_routed("local", local, cloud)) == "mlx"
+    assert provider_of(_routed("cloud", local, cloud)) == "cli"
+
+
+def test_notes_count_as_their_own_domain():
+    from elmsley.model_router import score_request
+
+    d = score_request("Add the action items from my notes on the 1:1 to my to-do list.", 2)
+    assert d.target == "cloud" and any("notes" in r for r in d.reasons)

@@ -60,6 +60,7 @@ _FAMILIES: dict[str, frozenset[str]] = {
     }),
     "todo": frozenset({"list_todos", "add_todo", "complete_todo"}),
     "files": frozenset({"read_file"}),
+    "notes": frozenset({"search_notes"}),
 }
 
 # Writes that reach other people or are hard to undo. Adding or completing a
