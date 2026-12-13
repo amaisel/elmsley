@@ -240,6 +240,28 @@ Live results can contain personal data. Keep them private. The default
 results directory ignores filenames ending in `-live.json`. If you change
 `--out`, choose a private location outside the checkout.
 
+## Cloud reference runs
+
+A frontier model shows whether a failure is the local model's or the case's:
+if it fails a case too, check the case, grader or prompt before tuning. These
+model IDs run a cloud model through its command-line tool, on that tool's own
+sign-in:
+
+| `--model` | Runs |
+|---|---|
+| `claude`, `claude:MODEL` | Claude Code (`claude -p`, its tools off). It ignores `ANTHROPIC_API_KEY` and uses the stored login, such as a Claude plan |
+| `codex`, `codex:MODEL` | Codex CLI (`codex exec`, read-only sandbox) |
+| `gemini`, `gemini:MODEL` | Gemini CLI (`gemini -p`; its tools stay on, so it runs in an empty temporary folder) |
+| `llm:MODEL` | [`llm`](https://llm.datasette.io/) with whatever keys it has |
+
+Each turn sends Elms's system prompt, its tools and the conversation as text,
+and the model answers with `<tool_call>` blocks like a prompt-injected local
+model. The fixtures are synthetic, but the prompts still leave the machine,
+so these IDs refuse `--live`. Latency and memory numbers mean nothing here;
+compare pass rates and failures only. Elms itself never uses these backends,
+and `elms eval` uses one only when it's named with `--model`: a cloud ID set as
+`model_id` in config.toml is refused.
+
 ## Known limits
 
 - Answer-quality cases (for example "when am I free?") only check that the

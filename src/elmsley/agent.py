@@ -139,6 +139,7 @@ async def run_agent_loop(
     now: datetime | None = None,
     allowed_tools: frozenset[str] | None = None,
     on_generation: Callable[[GenerationStats], None] | None = None,
+    generate: Callable[..., Awaitable[Message]] | None = None,
 ) -> list[Message]:
     config = config or load_config()
     max_iterations = max_iterations or config.max_iterations
@@ -177,7 +178,7 @@ async def run_agent_loop(
 
     stopped_early = False
     for _ in range(max_iterations):
-        response = await generate_response(
+        response = await (generate or generate_response)(
             messages=messages,
             tools=tools_schema,
             model_id=config.model_id,

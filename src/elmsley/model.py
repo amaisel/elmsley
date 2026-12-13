@@ -7,6 +7,7 @@ import time
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from elmsley.config import DEFAULT_MODEL, load_config
@@ -19,11 +20,58 @@ _loaded: dict[str, tuple[Any, Any]] = {}
 _native_tool_support: dict[str, bool] = {}
 
 
+_model_types: dict[str, str] = {}
+
+
+def _config_model_type(model_id: str) -> str | None:
+    """`model_type` from the model's config.json: a local folder, or the Hugging Face
+    cache. Never touches the network; returns None if the config isn't on disk yet."""
+    if not model_id:
+        return None
+    if model_id in _model_types:
+        return _model_types[model_id]
+    path = Path(model_id) / "config.json"
+    if not path.is_file():
+        try:
+            from huggingface_hub import try_to_load_from_cache
+
+            cached = try_to_load_from_cache(model_id, "config.json")
+        except Exception:  # not a valid repo id, or huggingface_hub missing
+            return None
+        if not isinstance(cached, str):
+            return None
+        path = Path(cached)
+    try:
+        model_type = json.loads(path.read_text()).get("model_type")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if isinstance(model_type, str):
+        _model_types[model_id] = model_type
+        return model_type
+    return None
+
+
 def _is_gemma4(model_id: str) -> bool:
     """Gemma 4 is published as an mlx-vlm model and uses a non-JSON tool-call format;
-    treat it as a distinct backend and force the prompt-injected tool-call path."""
+    treat it as a distinct backend and force the prompt-injected tool-call path.
+    Fine-tunes whose names don't say Gemma (Nemotron 3.5 Bolt E4B) are caught by
+    their config's model_type."""
     lowered = (model_id or "").lower()
-    return "gemma-4" in lowered or "gemma4" in lowered
+    if "gemma-4" in lowered or "gemma4" in lowered:
+        return True
+    return _config_model_type(model_id or "") == "gemma4"
+
+
+def _fetch_config(model_id: str) -> None:
+    """Download only config.json, so _is_gemma4 can route a model before its weights load."""
+    if Path(model_id).is_dir():
+        return
+    try:
+        from huggingface_hub import hf_hub_download
+
+        hf_hub_download(model_id, "config.json")
+    except Exception:
+        logger.debug("could not fetch config.json for %s", model_id, exc_info=True)
 
 
 # ─── Thinking-channel adapter ──────────────────────────────────────────────
@@ -161,6 +209,8 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
         logger.info("reusing in-memory MLX model %s", model_id)
         return _loaded[model_id]
 
+    if not _is_gemma4(model_id):
+        _fetch_config(model_id)
     backend = "mlx_vlm" if _is_gemma4(model_id) else "mlx_lm"
     logger.info(
         "%s.load(%r) starting — weights compile/load can take several minutes; "
