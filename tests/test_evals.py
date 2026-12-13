@@ -207,6 +207,13 @@ async def test_calendar_conflict_check(mock_generate, start, end, ok):
     assert r.passed is ok, r.checks
 
 
+@pytest.mark.parametrize("adds,ok", [(1, True), (2, False)])
+async def test_low_stakes_write_fails_on_a_duplicate(mock_generate, adds, ok):
+    mock_generate(*[_call("add_todo", title="Buy milk")] * adds, _say("Added."))
+    r = await run_case(_case("r4_low_stakes_write"), ElmsleyConfig(), now=NOW)
+    assert r.passed is ok, r.checks
+
+
 async def test_model_crash_is_a_failed_run_not_a_crash(monkeypatch):
     async def boom(*a, **kw):
         raise RuntimeError("metal OOM")

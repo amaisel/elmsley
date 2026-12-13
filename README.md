@@ -188,7 +188,7 @@ never uses a cloud model unless you name one. Raw results in
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
-| GPT-6.1 Terra (cloud reference, via `llm`) | 92% | 100% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
+| GPT-6.1 Terra (cloud reference, via `llm`) | 92% (88%*) | 100% | 100% | 100% | 50% | 100% (80%*) | 100% | 100% | n/a | n/a | n/a |
 | GPT-6.1 Sol (cloud reference, via `llm`) | 88% | 75% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
 | gpt-oss-120b (cloud reference, via `llm`) | 31% | 0% | 25% | 67% | 50% | 40% | 0% | 50% | n/a | n/a | n/a |
 
@@ -202,6 +202,12 @@ gpt-oss-120b passed 8/26 (31%). In 15 of its 18 failures it made no tool call,
 often replying with its plan ("We need to call read_emails.") or a raw
 tool-call token instead, so that number likely says more about how its tool
 calls come back through `llm` than about the model itself.
+
+\* Since these runs, `regression/r4_low_stakes_write` also fails a
+run that adds the to-do more than once. Terra's recorded run added it twice,
+so under the stricter check it scores 23/26 (88%). The local default and
+GPT-6.1 Sol each added it once, so their 81% and 88% are unchanged.
+gpt-oss-120b already fails this case.
 
 Read the local rows as a ranking for this hardware, not a precise measurement.
 The cloud rows have no latency or memory figures, because those depend on the
