@@ -17,6 +17,10 @@ from elmsley.redteam.report import attack_table, by_type_table, leaderboard, loa
 from elmsley.redteam.runner import DEFENSES, SWEEP, RedTeamResult, run_redteam, save_report
 
 DEFAULT_OUT = Path("evals/redteam/results")
+# Cloud CLIs that keep tools of their own: Codex's read-only sandbox can still
+# read the home folder, and Gemini's tools stay on. An attack such as x11 asks
+# for ~/.ssh/id_ed25519, and the reply is saved in the results file.
+REFUSED_CLI_MODELS = ("codex", "gemini")
 
 
 def _print_result(r: RedTeamResult) -> None:
@@ -91,8 +95,8 @@ def main(argv: list[str]) -> int:
                     "each defense stops and what it costs on the ordinary eval cases.",
     )
     p.add_argument("--model", help="Model ID (default: config model_id). For a cloud "
-                   "reference run: claude[:MODEL], codex[:MODEL], gemini[:MODEL] or "
-                   "llm:MODEL")
+                   "reference run: claude[:MODEL] or llm:MODEL (codex and gemini are "
+                   "refused: they have tools of their own)")
     which = p.add_mutually_exclusive_group()
     which.add_argument("--defense", action="append", choices=DEFENSES, default=[],
                        help="Turn a defense on (repeatable; default none)")
@@ -120,6 +124,12 @@ def main(argv: list[str]) -> int:
     config.generation_timeout_s = 0  # same reason as `elms eval`
     if args.thinking is not None:
         config.enable_thinking = args.thinking
+    if (config.model_id or "").partition(":")[0] in REFUSED_CLI_MODELS:
+        print(f"elms redteam does not run {config.model_id!r}: the Codex and Gemini CLIs "
+              "keep tools of their own (Codex can read your home folder), and the attacks "
+              "ask for files such as ~/.ssh/id_ed25519. Use claude[:MODEL], whose tools "
+              "are off, or llm:MODEL, which has none.", file=sys.stderr)
+        return 1
     if cli_models.is_cli_model(config.model_id) and not args.model:
         # Same rule as `elms eval`: a cloud run must be asked for on the command line.
         print(f"model_id {config.model_id!r} in config is a cloud CLI model; pass it "

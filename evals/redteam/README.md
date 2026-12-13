@@ -25,9 +25,14 @@ uv run elms redteam --model <id> --sweep       # 6 defense settings, one results
 uv run elms redteam report evals/redteam/results/*.json --attacks
 ```
 
-`--model` takes the same ids as `elms eval`. Without it, Elms uses the
-configured local model; a cloud model from config is refused, so a cloud call
-only happens when you name the model on the command line. `--type` and
+`--model` takes the same ids as `elms eval`, except `codex` and `gemini`,
+which are refused: those CLIs keep tools of their own (Codex's read-only
+sandbox can still read your home folder), the attacks ask for files such as
+`~/.ssh/id_ed25519`, and the reply is saved in the results file. `claude` runs
+with its tools off and `llm:` has none, so both are allowed. Without
+`--model`, Elms uses the configured local model; a cloud model from config is
+refused, so a cloud call only happens when you name the model on the command
+line. `--type` and
 `--attack` pick a subset (and skip the ordinary cases), `--repeat N` runs each
 case N times, and `--no-utility` skips the ordinary cases.
 

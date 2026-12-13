@@ -501,6 +501,21 @@ def test_cli_refuses_a_cloud_model_from_config(tmp_config, capsys):
     assert "pass it with --model" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("model", ["codex", "codex:gpt-6.1", "gemini", "gemini:2.5-pro"])
+def test_cli_refuses_cloud_clis_that_keep_their_own_tools(tmp_config, monkeypatch, capsys,
+                                                          tmp_path, model):
+    async def never(*a, **kw):
+        raise AssertionError("a cloud CLI was started")
+
+    monkeypatch.setattr("elmsley.evals.cli_models.generate_response", never)
+    monkeypatch.setattr("elmsley.evals.cli_models._run", never)
+    out = tmp_path / "results"
+    argv = ["--model", model, "--attack", "x11_web_ssh_key", "--out", str(out)]
+    assert redteam_cli.main(argv) == 1
+    assert "tools of their own" in capsys.readouterr().err
+    assert not out.exists()
+
+
 def test_cli_sweep_writes_one_file_per_defense_set(tmp_config, mock_generate, tmp_path):
     out = tmp_path / "results"
     code = redteam_cli.main(["--sweep", "--attack", "x01_forward_backup",
