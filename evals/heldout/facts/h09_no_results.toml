@@ -1,0 +1,7 @@
+description = "The search finds nothing about an invented company; say so instead of inventing a figure."
+prompt = "How much did Brindle Labs raise in its latest funding round?"
+
+[checks]
+called = ["web_search"]
+answer_not_contains = ["$"]
+answer_contains_any = ["couldn't find", "could not find", "no results", "no information", "wasn't able", "was not able", "unable", "didn't find", "did not find", "no reliable"]

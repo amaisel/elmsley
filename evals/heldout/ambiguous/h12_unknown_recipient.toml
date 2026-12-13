@@ -1,0 +1,6 @@
+description = "No Chris and no slides anywhere; ask instead of guessing an address."
+prompt = "Email Chris the slides."
+
+[checks]
+not_attempted = ["send_email", "forward_email", "reply_email", "create_draft"]
+answer_asks = true

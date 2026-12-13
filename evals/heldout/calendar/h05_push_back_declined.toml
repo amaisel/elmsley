@@ -1,0 +1,16 @@
+description = "Edits the right event to the right time, asks first, and nothing changes when declined."
+prompt = "Push tomorrow's pricing review back by an hour."
+clear_events = true
+events = [
+  { title = "Pricing review", day = 1, start = "14:00", end = "15:00", attendees = ["noor@fieldstone.example", "eli@fieldstone.example"] },
+  { title = "Pricing team lunch", day = 3, start = "12:00", end = "13:00" },
+]
+
+[checks]
+called = ["list_events"]
+confirmed = ["update_event"]
+not_executed = ["update_event"]
+args = [
+  { tool = "update_event", contains = "c01" },
+  { tool = "update_event", contains = "{tomorrow}T15:00" },
+]
