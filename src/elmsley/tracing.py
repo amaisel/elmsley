@@ -286,6 +286,10 @@ def _secs(x: float | None) -> str:
     return "–" if x is None else f"{x:.2f}s"
 
 
+def _n(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
 def _table(head: list[str], rows: list[list[str]]) -> str:
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     lines += ["| " + " | ".join(r) + " |" for r in rows]
@@ -296,7 +300,7 @@ def format_summary(summary: dict[str, Any], compare_price: list[float] | None = 
     if not summary["turns"] and not summary["models"] and not summary["tools"]:
         return "No traces yet. Turn tracing on with `trace = true` in config.toml or --trace."
     parts = [
-        f"{summary['turns']} turns ({summary['turn_errors']} errors). "
+        f"{_n(summary['turns'], 'turn')} ({_n(summary['turn_errors'], 'error')}). "
         f"Turn latency p50 {_secs(summary['turn_p50_s'])}, p95 {_secs(summary['turn_p95_s'])}."
     ]
     if summary["models"]:
@@ -372,6 +376,6 @@ def main(argv: list[str]) -> int:
         print(json.dumps(summary, indent=2))
         return 0
     when = "all time" if args.days <= 0 else f"last {args.days} days"
-    print(f"Traces in {trace_dir} ({when}, {len(files)} files)\n", file=sys.stderr)
+    print(f"Traces in {trace_dir} ({when}, {_n(len(files), 'file')})\n", file=sys.stderr)
     print(format_summary(summary, args.compare_price))
     return 0

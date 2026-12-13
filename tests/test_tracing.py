@@ -335,7 +335,7 @@ def test_trace_command(tmp_path, capsys):
 
     assert main(["--dir", str(folder), "--compare-price", "3,15"]) == 0
     out = capsys.readouterr().out
-    assert "1 turns" in out and "would have cost $0.00" in out
+    assert "1 turn (0 errors)" in out and "would have cost $0.00" in out
 
     with pytest.raises(SystemExit):
         main(["--compare-price", "3"])
