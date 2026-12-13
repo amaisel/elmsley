@@ -58,7 +58,7 @@ give an accurate answer.
 - **read_file** — read a local PDF or Word file the user names."""
 
 
-def _system_prompt(
+def system_prompt(
     now: datetime | None = None, allowed_tools: frozenset[str] | None = None,
 ) -> str:
     now = (now or datetime.now()).astimezone()
@@ -72,6 +72,11 @@ def _system_prompt(
         now=now.strftime("%A, %B %d, %Y, %H:%M"),
         offset=f"{offset[:3]}:{offset[3:]}",
     )
+
+
+# Kept for existing internal callers; new code should use system_prompt.
+_system_prompt = system_prompt
+
 
 # At medium autonomy, adding a to-do is the one automatic write.
 WRITE_TOOLS = frozenset({

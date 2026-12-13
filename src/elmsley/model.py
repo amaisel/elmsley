@@ -182,7 +182,7 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
     return model, tokenizer
 
 
-def _format_messages(
+def format_messages(
     messages: list[Message], tools: list[dict], tokenizer: Any,
     model_id: str | None = None,
     enable_thinking: bool = True,
@@ -263,6 +263,10 @@ def _format_messages(
         )
     except TypeError:
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
+
+
+# Kept for existing internal callers; new code should use format_messages.
+_format_messages = format_messages
 
 
 def _parse_tool_calls(
