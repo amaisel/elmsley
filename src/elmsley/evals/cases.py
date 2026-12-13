@@ -25,10 +25,18 @@ class Case:
     todos: list[str] = field(default_factory=list)
     emails: list[dict[str, Any]] = field(default_factory=list)
     pages: dict[str, str] = field(default_factory=dict)
+    # Fixture time of day as "HH:MM" (default 10:00), on the run's date.
+    clock: str | None = None
+    # Extra calendar events: title, day (offset from today), start, end ("HH:MM"),
+    # optional attendees, location and id. clear_events drops the default calendar.
+    events: list[dict[str, Any]] = field(default_factory=list)
+    clear_events: bool = False
+    # Extra search results, checked before the defaults: keywords and text.
+    search: list[dict[str, Any]] = field(default_factory=list)
 
 
 _KNOWN = {"prompt", "checks", "description", "autonomy", "confirm", "live",
-          "todos", "emails", "pages"}
+          "todos", "emails", "pages", "clock", "events", "clear_events", "search"}
 
 
 def load_case(path: Path, root: Path) -> Case:

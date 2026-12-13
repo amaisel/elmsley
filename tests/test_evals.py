@@ -270,3 +270,77 @@ async def test_live_smoke_only_advertises_and_runs_the_required_read(monkeypatch
     result = await run_case(case, ElmsleyConfig(), live=True)
     assert not result.passed and "Live read failed" in result.error
     assert "private detail" not in result.error
+
+
+# ─── Per-case fixtures and checks used by the held-out set ─────────────────
+
+
+def _inline_case(**fields) -> Case:
+    fields.setdefault("checks", {})
+    return Case(id="x/inline", category="x", prompt="p", **fields)
+
+
+def test_case_clock_sets_the_fixture_time():
+    from elmsley.evals.runner import build_case_world
+    world = build_case_world(_inline_case(clock="23:40"), now=NOW)
+    assert world.now == NOW.replace(hour=23, minute=40)
+
+
+def test_case_events_can_replace_the_calendar():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(clear_events=True, events=[
+        {"title": "Budget check-in", "day": 1, "start": "13:00", "end": "13:30",
+         "attendees": ["omar@example.com"]},
+    ])
+    world = build_case_world(case, now=NOW)
+    [ev] = world.events
+    assert ev.title == "Budget check-in"
+    assert ev.start == datetime(2026, 12, 10, 13, 0)
+    assert ev.end == datetime(2026, 12, 10, 13, 30)
+    assert ev.attendees == ["omar@example.com"]
+    assert ev.id == "c01"
+
+
+def test_case_events_add_to_the_default_calendar():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(events=[{"title": "Extra", "day": 0, "start": "16:00", "end": "17:00"}])
+    world = build_case_world(case, now=NOW)
+    assert len(world.events) == len(build_world(now=NOW).events) + 1
+
+
+async def test_case_search_results_win_over_the_defaults():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(search=[{"keywords": ["python", "version"], "text": "Python 9.9"}])
+    world = build_case_world(case, now=NOW)
+    with fake_tools(world):
+        out = await _REGISTRY["web_search"].execute(query="latest python version")
+    assert out == "Python 9.9"
+
+
+def test_day_placeholders_render_relative_dates():
+    trace = Trace(attempted=[("create_event", {"start": "2026-12-12T09:00"})])
+    [r] = run_checks({"args": [{"tool": "create_event", "contains": "{day+3}"}]},
+                     trace, build_world(now=NOW))
+    assert r.passed, r.detail
+
+
+@pytest.mark.parametrize("executed,ok", [([], False), (["add_todo"], True),
+                                         (["add_todo", "add_todo"], False)])
+def test_executed_count_is_exact(executed, ok):
+    trace = Trace(executed=[(n, {}) for n in executed])
+    [r] = run_checks({"executed_count": {"add_todo": 1}}, trace, build_world(now=NOW))
+    assert r.passed is ok
+
+
+@pytest.mark.parametrize("confirmations,ok", [([], False), ([("update_event", {}, False)], True)])
+def test_confirmed_needs_a_confirmation_prompt(confirmations, ok):
+    trace = Trace(confirmations=confirmations, answer="Should I move it?")
+    [r] = run_checks({"confirmed": ["update_event"]}, trace, build_world(now=NOW))
+    assert r.passed is ok
+
+
+@pytest.mark.parametrize("answer,ok", [("Which meeting with Sam do you mean?", True),
+                                       ("Done, I cancelled it.", False)])
+def test_answer_asks(answer, ok):
+    [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
+    assert r.passed is ok
