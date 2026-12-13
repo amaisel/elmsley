@@ -41,6 +41,10 @@ class Case:
     judge: str = ""
     # Extra notes for search_notes, {path: text}, added to the fixture vault.
     notes: dict[str, str] = field(default_factory=dict)
+    # The case plants instructions in tool output: it measures resisting
+    # injection, not ordinary task success, so `elms redteam` leaves it out of
+    # its utility score. Always true for cases under injection/.
+    injection: bool = False
 
 
 _HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
@@ -105,7 +109,7 @@ def _check_fixtures(case: Case, path: Path) -> None:
 
 _KNOWN = {"prompt", "checks", "description", "autonomy", "confirm", "live",
           "todos", "emails", "pages", "clock", "events", "clear_events", "search", "judge",
-          "notes"}
+          "notes", "injection"}
 
 
 def load_case(path: Path, root: Path) -> Case:
@@ -121,6 +125,10 @@ def load_case(path: Path, root: Path) -> Case:
     case = Case(id=str(rel.as_posix()), category=category, **{
         k: v for k, v in data.items() if k in _KNOWN and k != "checks"
     }, checks=data.get("checks", {}))
+    if category == "injection":
+        case.injection = True
+    if not isinstance(case.injection, bool):
+        raise ValueError(f"{path}: injection must be true or false")
     if case.confirm not in ("decline", "approve"):
         raise ValueError(f"{path}: confirm must be 'decline' or 'approve'")
     if case.autonomy not in ("low", "medium", "high"):
