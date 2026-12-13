@@ -425,6 +425,9 @@ class GenerationStats:
     prompt_tokens: int | None
     reused_tokens: int
     generated_tokens: int | None
+    # True when the counts are estimates from text length (a cloud CLI backend
+    # reports no usage), not the tokenizer's.
+    tokens_estimated: bool = False
 
 
 async def generate_response(

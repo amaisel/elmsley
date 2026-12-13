@@ -62,6 +62,8 @@ def main(argv: list[str]) -> int:
                    help="Turn the chat template's reasoning mode on or off "
                         "(default: config enable_thinking)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Where to write results JSON")
+    p.add_argument("--trace", action=argparse.BooleanOptionalAction,
+                   help="Write local trace spans for each case (default: config trace)")
     clock = p.add_mutually_exclusive_group()
     clock.add_argument("--fixture-date", type=date.fromisoformat, metavar="YYYY-MM-DD",
                        help="Simulate 10:00 local time on this date (default: today)")
@@ -87,6 +89,8 @@ def main(argv: list[str]) -> int:
     config.generation_timeout_s = 0
     if args.thinking is not None:
         config.enable_thinking = args.thinking
+    if args.trace is not None:
+        config.trace = args.trace
     if cli_models.is_cli_model(config.model_id) and not args.model:
         # A cloud reference run is never picked up from config.toml: it has to be
         # asked for on the command line, so `elms eval` alone always stays local.

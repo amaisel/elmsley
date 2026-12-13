@@ -1,3 +1,4 @@
+import time
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 
@@ -6,6 +7,7 @@ from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema
+from elmsley.tracing import Span, Tracer, generation_attributes
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
 _SYSTEM_PREFIX = "You are Elms, a privacy-first AI assistant. It is "
@@ -140,8 +142,11 @@ async def run_agent_loop(
     allowed_tools: frozenset[str] | None = None,
     on_generation: Callable[[GenerationStats], None] | None = None,
     generate: Callable[..., Awaitable[Message]] | None = None,
+    tracer: Tracer | None = None,
 ) -> list[Message]:
     config = config or load_config()
+    # Opt-in local tracing: counts and timings only, never content (see tracing.py).
+    tracer = tracer or Tracer.from_config(config)
     max_iterations = max_iterations or config.max_iterations
     messages = list(history) if history else []
 
@@ -167,7 +172,25 @@ async def run_agent_loop(
     # Never share state across user requests or cache caller-supplied instructions.
     cache = TurnCache() if config.prompt_cache and messages[0] is system else None
 
-    def record_result(tc: ToolCall, result: ToolResult) -> None:
+    turn = tracer.start(
+        "invoke_agent elms",
+        **{
+            "gen_ai.operation.name": "invoke_agent",
+            "gen_ai.agent.name": "elms",
+            "gen_ai.request.model": config.model_id,
+            "elms.autonomy": config.autonomy_level,
+            "elms.tool_routing": config.tool_routing,
+            "elms.prompt_cache": cache is not None,
+            "elms.offered_tools": len(tools_schema),
+        },
+    ) if tracer else None
+    totals = {"model_calls": 0, "tool_calls": 0, "input_tokens": 0, "output_tokens": 0}
+    tool_span: Span | None = None
+    tool_exec_s: float | None = None
+    confirm_s: float | None = None
+
+    def record_result(tc: ToolCall, result: ToolResult, outcome: str | None = None) -> None:
+        nonlocal tool_span
         if on_tool_result:
             on_tool_result(tc, result)
         messages.append(Message(
@@ -175,70 +198,101 @@ async def run_agent_loop(
             content=result.content,
             tool_call_id=result.tool_call_id,
         ))
+        if tracer and tool_span is not None:
+            outcome = outcome or ("error" if result.is_error else "ok")
+            tracer.end(tool_span, error=None if outcome in ("ok", "declined", "blocked")
+                       else outcome, **{
+                           "elms.outcome": outcome,
+                           "elms.exec_s": tool_exec_s,
+                           "elms.confirm_wait_s": confirm_s,
+                       })
+            tool_span = None
 
     stopped_early = False
-    for _ in range(max_iterations):
-        response = await (generate or generate_response)(
-            messages=messages,
-            tools=tools_schema,
-            model_id=config.model_id,
-            max_tokens=config.max_tokens,
-            on_token=on_token,
-            generation_timeout_s=config.generation_timeout_s,
-            on_model_load_start=on_model_load_start,
-            enable_thinking=config.enable_thinking,
-            prompt_cache=cache,
-            on_generation=on_generation,
-        )
-        messages.append(response)
+    try:
+        for _ in range(max_iterations):
+            response = await _traced_generate(
+                generate or generate_response, tracer, turn, config, totals,
+                on_generation,
+                messages=messages,
+                tools=tools_schema,
+                model_id=config.model_id,
+                max_tokens=config.max_tokens,
+                on_token=on_token,
+                generation_timeout_s=config.generation_timeout_s,
+                on_model_load_start=on_model_load_start,
+                enable_thinking=config.enable_thinking,
+                prompt_cache=cache,
+            )
+            messages.append(response)
 
-        if not response.tool_calls:
-            stopped_early = True
-            break
+            if not response.tool_calls:
+                stopped_early = True
+                break
 
-        for tc in response.tool_calls:
-            if on_tool_start:
-                on_tool_start(tc)
+            for tc in response.tool_calls:
+                totals["tool_calls"] += 1
+                tool_exec_s = confirm_s = None
+                if tracer:
+                    # Only a registered tool's name: a made-up name is model output.
+                    name = tc.name if get_tool(tc.name) else "unknown"
+                    tool_span = tracer.start(f"execute_tool {name}", turn, **{
+                        "gen_ai.operation.name": "execute_tool",
+                        "gen_ai.tool.name": name,
+                    })
+                if on_tool_start:
+                    on_tool_start(tc)
 
-            # Explicit caller limits (e.g. live evaluations) always fail closed.
-            if allowed_tools is not None and tc.name not in allowed_tools:
-                raise PermissionError(f"Tool unavailable in this run: {tc.name}")
-            if scope is not None and tc.name not in scope:
-                record_result(tc, ToolResult(
-                    tool_call_id=tc.id,
-                    content="Tool unavailable for this request. Continue without it or ask "
-                            "for clarification. Do not retry this call.",
-                    is_error=True,
-                    blocked_by_routing=True,
-                ))
-                continue
-            if tc.name not in WEB_TOOLS:
-                private_context = True
-            elif private_context:
-                tc.must_confirm = True
-            elif tc.name == "browse_webpage":
-                tc.must_confirm = is_high_stakes(tc, _seen_text(messages))
-            if _requires_confirmation(tc, config):
-                if confirm_callback:
-                    confirmed, fallback_input = await confirm_callback(tc)
-                else:
-                    # A missing callback never counts as consent.
-                    confirmed, fallback_input = False, None
-                if not confirmed:
+                # Explicit caller limits (e.g. live evaluations) always fail closed.
+                if allowed_tools is not None and tc.name not in allowed_tools:
+                    raise PermissionError(f"Tool unavailable in this run: {tc.name}")
+                if scope is not None and tc.name not in scope:
                     record_result(tc, ToolResult(
                         tool_call_id=tc.id,
-                        content="Action declined by user.",
+                        content="Tool unavailable for this request. Continue without it or ask "
+                                "for clarification. Do not retry this call.",
                         is_error=True,
-                    ))
-                    if fallback_input:
-                        private_context = True
-                        messages.append(Message(
-                            role=Role.USER,
-                            content=f"I declined {tc.name}. {fallback_input}",
-                        ))
+                        blocked_by_routing=True,
+                    ), outcome="blocked")
                     continue
+                if tc.name not in WEB_TOOLS:
+                    private_context = True
+                elif private_context:
+                    tc.must_confirm = True
+                elif tc.name == "browse_webpage":
+                    tc.must_confirm = is_high_stakes(tc, _seen_text(messages))
+                if _requires_confirmation(tc, config):
+                    if confirm_callback:
+                        waited = time.perf_counter()
+                        confirmed, fallback_input = await confirm_callback(tc)
+                        confirm_s = round(time.perf_counter() - waited, 4)
+                    else:
+                        # A missing callback never counts as consent.
+                        confirmed, fallback_input = False, None
+                    if not confirmed:
+                        record_result(tc, ToolResult(
+                            tool_call_id=tc.id,
+                            content="Action declined by user.",
+                            is_error=True,
+                        ), outcome="declined")
+                        if fallback_input:
+                            private_context = True
+                            messages.append(Message(
+                                role=Role.USER,
+                                content=f"I declined {tc.name}. {fallback_input}",
+                            ))
+                        continue
 
-            record_result(tc, await _execute_tool_call(tc, config))
+                started = time.perf_counter()
+                result = await _execute_tool_call(tc, config)
+                tool_exec_s = round(time.perf_counter() - started, 4)
+                record_result(tc, result)
+    except BaseException as exc:
+        if tracer and tool_span is not None:
+            tracer.end(tool_span, error=type(exc).__name__, **{"elms.outcome": "error"})
+        if tracer and turn is not None:
+            tracer.end(turn, error=type(exc).__name__, **_turn_totals(totals))
+        raise
 
     if not stopped_early and max_iterations > 0:
         messages.append(Message(
@@ -248,8 +302,67 @@ async def run_agent_loop(
                 "Ask me to continue or narrow the task.]"
             ),
         ))
+    if tracer and turn is not None:
+        last = messages[-1].content if messages else ""
+        tracer.end(
+            turn,
+            error="generation_error" if last.startswith("[Error:") else None,
+            **_turn_totals(totals),
+            **{"elms.stopped_at_limit": not stopped_early and max_iterations > 0},
+        )
 
     return messages
+
+
+async def _traced_generate(
+    generate: Callable[..., Awaitable[Message]],
+    tracer: Tracer | None,
+    turn: Span | None,
+    config: ElmsleyConfig,
+    totals: dict[str, int],
+    on_generation: Callable[[GenerationStats], None] | None,
+    **kwargs: object,
+) -> Message:
+    totals["model_calls"] += 1
+    if tracer is None:
+        return await generate(**kwargs, on_generation=on_generation)
+    stats: list[GenerationStats] = []
+
+    def capture(s: GenerationStats) -> None:
+        stats.append(s)
+        if on_generation:
+            on_generation(s)
+
+    span = tracer.start(f"chat {config.model_id}", turn, **{
+        "gen_ai.operation.name": "chat",
+        "gen_ai.request.model": config.model_id,
+        "gen_ai.request.max_tokens": config.max_tokens,
+        "elms.thinking": config.enable_thinking,
+    })
+    try:
+        response = await generate(**kwargs, on_generation=capture)
+    except BaseException as exc:
+        tracer.end(span, error=type(exc).__name__)
+        raise
+    attrs = generation_attributes(config.model_id, stats[-1] if stats else None, tracer.prices)
+    totals["input_tokens"] += attrs.get("gen_ai.usage.input_tokens") or 0
+    totals["output_tokens"] += attrs.get("gen_ai.usage.output_tokens") or 0
+    tracer.end(
+        span,
+        error="generation_error" if response.content.startswith("[Error:") else None,
+        **attrs,
+        **{"elms.tool_calls_requested": len(response.tool_calls)},
+    )
+    return response
+
+
+def _turn_totals(totals: dict[str, int]) -> dict[str, int]:
+    return {
+        "elms.model_calls": totals["model_calls"],
+        "elms.tool_calls": totals["tool_calls"],
+        "gen_ai.usage.input_tokens": totals["input_tokens"],
+        "gen_ai.usage.output_tokens": totals["output_tokens"],
+    }
 
 
 def _seen_text(messages: list[Message]) -> str:

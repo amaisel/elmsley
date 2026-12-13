@@ -196,6 +196,9 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
                         help="Offer all tools or select them from the current request (rules)")
     parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
+    parser.add_argument("--trace", action=argparse.BooleanOptionalAction,
+                        help="Write local trace spans (counts and timings, no content); "
+                             "summarize them with `elms trace`")
     parser.add_argument(
         "-v",
         "--verbose",
@@ -213,6 +216,8 @@ def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> 
         config.tool_routing = args.tool_routing
     if getattr(args, "autonomy", None):
         config.autonomy_level = args.autonomy
+    if getattr(args, "trace", None) is not None:
+        config.trace = args.trace
 
 
 def main() -> None:
@@ -220,6 +225,11 @@ def main() -> None:
         from elmsley.evals.cli import main as eval_main
 
         raise SystemExit(eval_main(sys.argv[2:]))
+
+    if len(sys.argv) > 1 and sys.argv[1] == "trace":
+        from elmsley.tracing import main as trace_main
+
+        raise SystemExit(trace_main(sys.argv[2:]))
 
     if len(sys.argv) > 1 and sys.argv[1] == "serve":
         parser = argparse.ArgumentParser(

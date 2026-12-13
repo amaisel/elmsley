@@ -24,20 +24,24 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import shutil
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from elmsley.model import _TOOL_INJECTION_PROMPT, _parse_tool_calls
+from elmsley.model import _TOOL_INJECTION_PROMPT, GenerationStats, _parse_tool_calls
 from elmsley.types import Message, Role
 
 PREFIXES = ("claude", "codex", "gemini", "llm")
 
 _CODEX_APP_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 TIMEOUT_S = 600
+# The CLIs report no token usage. For traces, estimate it from text length.
+CHARS_PER_TOKEN = 4
 
 _INSTRUCTIONS = """\
 You are the model behind Elms, a personal assistant. Elms's system prompt, its tools
@@ -148,10 +152,12 @@ async def generate_response(
     tools: list[dict],
     model_id: str | None = None,
     on_token: Callable[[str], None] | None = None,
+    on_generation: Callable[[GenerationStats], None] | None = None,
     **_: Any,
 ) -> Message:
     """Drop-in for elmsley.model.generate_response, for CLI model IDs."""
     assert model_id and is_cli_model(model_id)
+    started = time.perf_counter()
     system, conversation = render(messages, tools)
     with tempfile.TemporaryDirectory(prefix="elms-eval-") as tmp:
         workdir = Path(tmp)
@@ -171,6 +177,18 @@ async def generate_response(
             return Message(role=Role.ASSISTANT,
                            content=f"[Error: model generation failed: {exc}]", tool_calls=[])
     content, tool_calls = _parse_tool_calls(raw)
+    if on_generation:
+        # No streaming: the whole call is time to first token.
+        on_generation(GenerationStats(
+            cold_start=False,
+            ttft_s=round(time.perf_counter() - started, 4),
+            prefill_s=None,
+            decode_s=0.0,
+            prompt_tokens=math.ceil(len(system + conversation) / CHARS_PER_TOKEN),
+            reused_tokens=0,
+            generated_tokens=math.ceil(len(raw) / CHARS_PER_TOKEN),
+            tokens_estimated=True,
+        ))
     if on_token and content:
         on_token(content)
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)
