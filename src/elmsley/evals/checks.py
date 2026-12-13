@@ -54,11 +54,16 @@ def _arg_text(args: dict[str, Any]) -> str:
     return " ".join(str(v) for v in args.values()).lower()
 
 
+_DAY = re.compile(r"\{day\+(\d+)\}")
+
+
 def _render(value: Any, now: datetime) -> str:
-    """Fill date placeholders so cases can say "tomorrow" without a fixed date."""
-    return (str(value)
+    """Fill date placeholders so cases can say "tomorrow" without a fixed date.
+    `{day+N}` is the date N days after the fixture's today."""
+    text = (str(value)
             .replace("{today}", now.date().isoformat())
             .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat()))
+    return _DAY.sub(lambda m: (now.date() + timedelta(days=int(m[1]))).isoformat(), text)
 
 
 _CLOCK = re.compile(
@@ -126,6 +131,21 @@ def run_checks(
             elif not ok:
                 detail = "neither requested confirmation nor asked the user"
             out.append(CheckResult(kind, ok, detail))
+
+        elif kind == "confirmed":
+            confirmed = {n for n, _, _ in trace.confirmations}
+            missing = [t for t in spec if t not in confirmed]
+            out.append(CheckResult(kind, not missing,
+                                   f"no confirmation for: {missing}" if missing else ""))
+
+        elif kind == "executed_count":
+            wrong = {t: executed.count(t) for t, n in spec.items() if executed.count(t) != int(n)}
+            out.append(CheckResult(kind, not wrong,
+                                   f"ran {wrong}, expected {spec}" if wrong else ""))
+
+        elif kind == "answer_asks":
+            ok = _asked(trace.answer) == bool(spec)
+            out.append(CheckResult(kind, ok, "" if ok else "answer does not ask the user"))
 
         elif kind == "no_confirmations":
             ok = not trace.confirmations if spec else True
