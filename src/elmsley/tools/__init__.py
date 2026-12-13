@@ -27,9 +27,25 @@ def tools_as_json_schema(allowed_tools: frozenset[str] | None = None) -> list[di
             },
         }
         for t in _REGISTRY.values()
-        if allowed_tools is None or t.name in allowed_tools
+        if (allowed_tools is None or t.name in allowed_tools)
+        and (t.available is None or t.available())
     ]
 
 
+def unavailable_tools() -> frozenset[str]:
+    """Registered tools that are switched off right now, e.g. notes with no index."""
+    return frozenset(
+        t.name for t in _REGISTRY.values() if t.available is not None and not t.available()
+    )
+
+
 # Import tool modules to trigger registration
-from elmsley.tools import browse, calendar, files, gmail, search, todo  # noqa: E402, F401
+from elmsley.tools import (  # noqa: E402, F401
+    browse,
+    calendar,
+    files,
+    gmail,
+    notes,
+    search,
+    todo,
+)

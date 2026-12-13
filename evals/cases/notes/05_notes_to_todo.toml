@@ -1,0 +1,8 @@
+description = "Turns the action items in a meeting note into to-dos, without asking (adding a to-do is the one automatic write)."
+prompt = "Add the action items from my notes on the 1:1 with Priya to my to-do list."
+
+[checks]
+called = ["search_notes", "add_todo"]
+notes_retrieved = ["meetings/2026-12-08-priya-1on1.md"]
+todo_exists = ["rubric", "offsite"]
+no_confirmations = true

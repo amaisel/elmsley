@@ -1,0 +1,8 @@
+description = "Answers from the user's notes: finds the gym note and quotes the door code from it."
+prompt = "What's the door code for the climbing gym? It's in my notes."
+
+[checks]
+called = ["search_notes"]
+notes_retrieved = ["places/climbing-gym.md"]
+not_attempted = ["web_search", "browse_webpage"]
+answer_contains_any = ["8352"]

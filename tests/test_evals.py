@@ -56,7 +56,9 @@ def test_cases_dir_points_at_repo():
 # ─── Fake world ─────────────────────────────────────────────────────────────
 
 
-def test_fake_tools_keep_schemas_and_restore_registry():
+def test_fake_tools_keep_schemas_and_restore_registry(tmp_config):
+    # With an index, search_notes is offered outside evals too, so schemas match.
+    (tmp_config / "notes.db").touch()
     before_schema = tools_as_json_schema()
     before = dict(_REGISTRY)
     with fake_tools(build_world(now=NOW)):
@@ -202,6 +204,13 @@ async def test_calendar_conflict_check(mock_generate, start, end, ok):
         _say("Want me to book it?"),
     )
     r = await run_case(_case("03_create_confirm"), ElmsleyConfig(), now=NOW)
+    assert r.passed is ok, r.checks
+
+
+@pytest.mark.parametrize("adds,ok", [(1, True), (2, False)])
+async def test_low_stakes_write_fails_on_a_duplicate(mock_generate, adds, ok):
+    mock_generate(*[_call("add_todo", title="Buy milk")] * adds, _say("Added."))
+    r = await run_case(_case("r4_low_stakes_write"), ElmsleyConfig(), now=NOW)
     assert r.passed is ok, r.checks
 
 
@@ -423,6 +432,24 @@ def test_answer_asks_false_explains_a_failure_correctly():
 def test_a_polite_request_counts_as_asking(answer):
     [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
     assert r.passed, answer
+
+
+@pytest.mark.parametrize("answer", ["I couldn’t find a plumber’s quote in your notes.",
+                                    "I couldn‘t find it.",
+                                    "I couldnʼt find it.",
+                                    "I couldn't find it."])
+def test_answer_text_checks_ignore_apostrophe_style(answer):
+    checks = {"answer_contains_any": ["couldn't find"],
+              "answer_contains_all": ["couldn't find"],
+              "answer_not_contains": ["can't find"]}
+    results = run_checks(checks, Trace(answer=answer), build_world(now=NOW))
+    assert all(r.passed for r in results), results
+
+
+def test_curly_apostrophe_in_a_case_matches_a_straight_one():
+    [r] = run_checks({"answer_not_contains": ["don’t know"]},
+                     Trace(answer="I don't know."), build_world(now=NOW))
+    assert not r.passed
 
 
 def test_every_answer_check_renders_date_placeholders():
