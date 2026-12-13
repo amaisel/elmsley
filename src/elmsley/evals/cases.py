@@ -81,8 +81,10 @@ def _check_fixtures(case: Case, path: Path) -> None:
                 f"{path}: email {email.get('subject', '?')!r} sets both date and hours_ago"
             )
         if "date" in email:
-            text = (str(email["date"]).replace("{last_year}", "2000")
-                    .replace("{this_year}", "2001"))
+            # Two non-leap years, so Feb 29 is rejected here rather than breaking
+            # build_case_world in three years out of four.
+            text = (str(email["date"]).replace("{last_year}", "2001")
+                    .replace("{this_year}", "2002"))
             try:
                 datetime.fromisoformat(text)
             except ValueError:

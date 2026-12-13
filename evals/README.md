@@ -390,7 +390,15 @@ development-set number: optimistic for unseen answers.
   time of day, and r1 was then graded on whether the model searched. It is
   now graded on whether the answer has the right time. Rerun r1 before
   comparing.
-- Results before December 13, 2026 ran `multi_step/04` against an inbox with no
-  mail from last year, and with `after:`, `before:` and `older_than:` not
-  applied, so a model that searched before asking found nothing to delete.
-  The case now has three emails from last year. Rerun it before comparing.
+- Results before December 13, 2026 ran with a fake inbox that ignored
+  `after:`, `before:` and `newer_than:` and matched `older_than:` as a word.
+  It now applies all four. No other case's fixtures changed, but in any case
+  in either set where the model searched with a date operator (any email case,
+  including held-out ones), it now gets different emails back, usually fewer:
+  `newer_than:1d`, for example, now drops mail older than a day. Those results
+  may differ from earlier runs.
+- Those results also ran `multi_step/04` against an inbox with no mail from
+  last year, so a model that searched before asking found nothing to delete.
+  The case now has three emails from last year, and fails an answer that says
+  there is no such mail even if it ends with a question. Rerun it before
+  comparing.

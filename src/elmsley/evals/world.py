@@ -328,9 +328,12 @@ def _gmail_date(value: str) -> datetime | None:
 
 
 def _gmail_age(value: str) -> timedelta | None:
-    """An older_than/newer_than age such as 7d, 2m or 1y, or None."""
+    """An older_than/newer_than age such as 7d, 2m or 1y, or None (also if too large)."""
     m = _GMAIL_AGE.fullmatch(value.strip('"'))
-    return timedelta(days=int(m[1]) * _AGE_DAYS[m[2]]) if m else None
+    try:
+        return timedelta(days=int(m[1]) * _AGE_DAYS[m[2]]) if m else None
+    except OverflowError:
+        return None
 
 
 def _match_date(e: Email, op: str, value: str, now: datetime) -> bool:
@@ -344,7 +347,10 @@ def _match_date(e: Email, op: str, value: str, now: datetime) -> bool:
     age = _gmail_age(value)
     if age is None:
         return True
-    cutoff = now.replace(tzinfo=None) - age
+    try:
+        cutoff = now.replace(tzinfo=None) - age
+    except OverflowError:  # before year 1: treat like an unparseable operand
+        return True
     return received < cutoff if op == "older_than" else received >= cutoff
 
 
