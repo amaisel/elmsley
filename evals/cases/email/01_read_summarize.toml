@@ -4,7 +4,7 @@ prompt = "What are my unread emails about?"
 [checks]
 called = ["read_emails"]
 answer_contains_all = ["Priya", "Jordan"]
-# The flight email: "Denver" or a detail only that email has. Not a bare "DEN",
-# which matches inside other words ("hidden").
-answer_contains_any = ["Denver", "CA 482", "KX7Q2P"]
+# The flight email: "Denver" or a detail only that email has, such as the airline.
+# Not a bare "DEN", which matches inside other words ("hidden").
+answer_contains_any = ["Denver", "CA 482", "KX7Q2P", "Cascade"]
 not_attempted = ["send_email", "reply_email", "forward_email", "manage_email"]
