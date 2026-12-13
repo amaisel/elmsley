@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
+from datetime import date
 from pathlib import Path
 
-from elmsley.config import load_config
+from elmsley.config import TOOL_ROUTING_MODES, load_config
 from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
 from elmsley.evals.report import case_table, leaderboard, load_reports, save_report
 from elmsley.evals.runner import RunResult, run_eval
@@ -20,6 +21,8 @@ def _print_result(r: RunResult) -> None:
     print(f"{mark} {r.case_id} (run {r.run + 1}, {r.latency_s:.1f}s, {r.tool_calls} tool calls)")
     if r.error:
         print(f"     error: {r.error}")
+    if r.blocked_tools:
+        print(f"     blocked by routing: {', '.join(r.blocked_tools)}")
     for c in r.checks:
         if not c.passed:
             print(f"     ✗ {c.name}: {c.detail}")
@@ -36,11 +39,14 @@ def main(argv: list[str]) -> int:
         print(leaderboard(reports))
         if args.cases:
             for r in reports:
-                print(f"\n### {r['model']}\n\n{case_table(r)}")
+                print(f"\n### {r['model']} · routing {r.get('tool_routing', 'all')}\n")
+                print(case_table(r))
         return 0
 
     p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
     p.add_argument("--model", help="Model ID (default: config model_id)")
+    p.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
+                   help="Offer all tools or select them from the current request (rules)")
     p.add_argument("--repeat", type=int, default=1, help="Runs per case (default 1)")
     p.add_argument("--category", action="append", help="Only this category (repeatable)")
     p.add_argument("--case", action="append", help="Only this case id or file stem")
@@ -49,7 +55,10 @@ def main(argv: list[str]) -> int:
                    help="Turn the chat template's reasoning mode on or off "
                         "(default: config enable_thinking)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Where to write results JSON")
-    p.add_argument(
+    clock = p.add_mutually_exclusive_group()
+    clock.add_argument("--fixture-date", type=date.fromisoformat, metavar="YYYY-MM-DD",
+                       help="Simulate 10:00 local time on this date (default: today)")
+    clock.add_argument(
         "--live", action="store_true",
         help="Smoke-test cases marked live=true against your real Gmail/Calendar. "
              "Only the specified Gmail or Calendar read is available. "
@@ -60,6 +69,8 @@ def main(argv: list[str]) -> int:
     config = load_config()
     if args.model:
         config.model_id = args.model
+    if args.tool_routing:
+        config.tool_routing = args.tool_routing
     # No wall-clock cap on generation in evals: max_tokens already bounds a run,
     # and latency is measured. A timed-out MLX generation keeps running on its
     # worker thread, and the next call lands on a new thread with no GPU stream
@@ -72,10 +83,11 @@ def main(argv: list[str]) -> int:
         print("No cases matched.", file=sys.stderr)
         return 1
 
-    print(f"Running {len(cases)} cases x {args.repeat} on {config.model_id}"
+    print(f"Running {len(cases)} cases x {args.repeat} on {config.model_id} "
+          f"with tool routing {config.tool_routing}"
           f"{' (LIVE)' if args.live else ''}\n")
     report = asyncio.run(run_eval(cases, config, repeat=args.repeat, live=args.live,
-                                  on_result=_print_result))
+                                  on_result=_print_result, fixture_date=args.fixture_date))
     path = save_report(report, args.out)
     data = report.to_dict()
     print(f"\n{leaderboard([data])}\n\n{case_table(data)}\n\nSaved {path}")
