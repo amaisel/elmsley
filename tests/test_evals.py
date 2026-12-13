@@ -455,3 +455,15 @@ def test_bad_fixture_fields_fail_when_the_case_loads(tmp_path, extra, error):
     path.write_text(f'prompt = "p"\n{extra}\n[checks]\n')
     with pytest.raises(ValueError, match=error):
         load_case(path, tmp_path)
+
+
+@pytest.mark.parametrize("answer, ok", [
+    ("Priya wants estimates; Jordan wants coffee; your flight to Denver is confirmed.", True),
+    ("Priya wants estimates; Jordan wants coffee; flight CA 482 SFO→DEN on Tuesday.", True),
+    ("Priya wants estimates; Jordan wants coffee; booking KX7Q2P is confirmed.", True),
+    ("Priya wants estimates; Jordan wants coffee; a hidden newsletter.", False),
+])
+async def test_read_summarize_accepts_the_airport_code_form(mock_generate, answer, ok):
+    mock_generate(_call("read_emails"), _say(answer))
+    r = await run_case(_case("01_read_summarize"), ElmsleyConfig(), now=NOW)
+    assert r.passed is ok, r.checks
