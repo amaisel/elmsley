@@ -47,6 +47,15 @@ def test_front_matter_without_a_title_falls_back_to_the_heading():
     assert chunks[0].title == "Kyoto" and "tags" not in chunks[0].text
 
 
+@pytest.mark.parametrize("text", [
+    "---\nSome intro text.\n\nGate code 4417.\n---\nMore text.",
+    "---\n\n- [ ] just a checklist under a rule\n---\nbody",
+])
+def test_a_leading_rule_that_is_not_front_matter_keeps_its_text(text):
+    title, body = notes.split_front_matter(text)
+    assert title == "" and body == text
+
+
 def test_bom_file_on_disk_keeps_its_heading(tmp_path):
     root = tmp_path / "vault"
     root.mkdir()
@@ -168,6 +177,19 @@ def test_deleted_notes_drop_out_before_the_next_rebuild(tmp_path):
     assert not any(h.path == "trips/kyoto.md" for h in notes.search_index("Kyoto hotel", 5, index))
 
 
+def test_edited_notes_never_return_removed_text(tmp_path):
+    root = _vault(tmp_path)
+    index = tmp_path / "notes.db"
+    notes.build_index(root, index)
+    note = root / "trips" / "kyoto.md"
+    note.write_text("# Kyoto\n\nHotel: Sakura Inn, booked again.")
+    hits = notes.search_index("Kyoto hotel", 5, index)
+    assert [h.path for h in hits] == ["trips/kyoto.md"]
+    assert "Sakura Inn" in hits[0].text and "Hanabusa" not in hits[0].text
+    # The removed word alone no longer finds the note.
+    assert notes.search_index("Hanabusa", 5, index) == []
+
+
 def test_large_files_are_skipped(tmp_path, monkeypatch):
     root = _vault(tmp_path)
     monkeypatch.setattr(notes, "MAX_FILE_BYTES", 20)
@@ -254,6 +276,10 @@ async def test_reading_notes_makes_a_later_web_search_ask(mock_generate):
     ("What did I write in my journal last week?", True),
     ("Summarize today's Wall Street Journal front page", False),
     ("Find a good notebook for sketching", False),
+    ("Jot this down: call the plumber Monday", False),
+    ("Write that down for me", False),
+    ("Did I jot the gate code down?", True),
+    ("Where did I write down the gate code?", True),
 ])
 def test_routing_offers_search_notes_for_note_requests(prompt, routed):
     assert ("search_notes" in route_tools(prompt)) is routed

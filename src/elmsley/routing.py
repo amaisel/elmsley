@@ -77,7 +77,9 @@ def route_tools(user_input: str) -> frozenset[str]:
     if mentions(
         r"(?:my|in|from) (?:\w+ )?notes|notes (?:folder|vault)|my (?:notebook|journal)|"
         r"(?:my )?obsidian vault|"
-        r"wr(?:o|i)te (?:it |that |this )?down|written down|jot(?:ted)? (?:it |that |this )?down"
+        # Past tense only: "jot this down" asks to save a note, not to search.
+        r"wrote (?:it |that |this )?down|written down|jotted (?:it |that |this )?down|"
+        r"did i (?:jot|write) (?:\w+ ){0,3}down"
     ):
         tools.add("search_notes")
 

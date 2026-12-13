@@ -18,7 +18,7 @@ import re
 import sqlite3
 import sys
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from elmsley import config
@@ -58,6 +58,9 @@ _WORD = re.compile(r"\w+")
 # YAML front matter, as Obsidian and most static-site tools write it.
 _FRONT_MATTER = re.compile(r"\A---[ \t]*\n(.*?\n)?(?:---|\.\.\.)[ \t]*(?:\n|\Z)", re.DOTALL)
 _FM_TITLE = re.compile(r"^title:[ \t]*(.+?)[ \t]*$", re.MULTILINE)
+# A front matter line: `key: value`, an indented or `- ` continuation, a
+# comment, or blank. A note that merely opens with a `---` rule fails this.
+_FM_LINE = re.compile(r"[A-Za-z_][\w .-]*:(?:[ \t].*)?|[ \t-].*|#.*|")
 
 
 def db_path() -> Path:
@@ -116,6 +119,10 @@ def split_front_matter(text: str) -> tuple[str, str]:
     m = _FRONT_MATTER.match(text)
     if not m:
         return "", text
+    lines = (m.group(1) or "").splitlines()
+    starts_with_key = next((ln for ln in lines if ln.strip()), "")[:1].isalpha() or not lines
+    if not starts_with_key or not all(_FM_LINE.fullmatch(ln) for ln in lines):
+        return "", text  # a horizontal rule, not metadata: keep every word
     title = _FM_TITLE.search(m.group(1) or "")
     return (title.group(1).strip("\"'") if title else ""), text[m.end():]
 
@@ -284,10 +291,11 @@ class NotesIndex:
     # Search
 
     def search(
-        self, query: str, k: int = DEFAULT_K, keep: Callable[[str], bool] | None = None,
+        self, query: str, k: int = DEFAULT_K, check: Callable[[Hit], Hit | None] | None = None,
     ) -> list[Hit]:
         """Best chunk from each of the k most relevant notes, best first.
-        `keep` can drop paths, for example notes deleted since the last index."""
+        `check` can replace or drop a hit, for example one whose note changed or
+        was deleted since the last index."""
         match = fts_query(query)
         if match is None or k < 1:
             return []
@@ -303,9 +311,12 @@ class NotesIndex:
             if path in seen:
                 continue
             seen.add(path)
-            if keep is not None and not keep(path):
+            hit: Hit | None = Hit(path, title, heading, body, round(-score, 3))
+            if check is not None:
+                hit = check(hit)
+            if hit is None:
                 continue
-            hits.append(Hit(path, title, heading, body, round(-score, 3)))
+            hits.append(hit)
             if len(hits) == k:
                 break
         return hits
@@ -409,17 +420,47 @@ def search_index(query: str, k: int = DEFAULT_K, index_path: Path | None = None)
     index = NotesIndex.open_readonly(path)
     try:
         stored = index.get_meta("root")
-        root = Path(stored) if stored else None
+        if not stored:
+            return index.search(query, k)
+        root = Path(stored)
+        signatures = index.file_signatures()
 
-        def still_there(rel: str) -> bool:
-            # A note deleted since the last `elms index` stops showing at once,
-            # without waiting for the next rebuild.
-            target = root / rel  # type: ignore[operator]
-            return target.is_file() and not target.is_symlink()
+        def check(hit: Hit) -> Hit | None:
+            return _current_hit(root, hit, query, signatures.get(hit.path))
 
-        return index.search(query, k, keep=still_there if root else None)
+        return index.search(query, k, check=check)
     finally:
         index.close()
+
+
+def _current_hit(
+    root: Path, hit: Hit, query: str, indexed: tuple[int, int] | None,
+) -> Hit | None:
+    """The hit as the note reads now. The index is only rebuilt by `elms index`,
+    so a note deleted since then is dropped, and one edited since then is searched
+    again as it stands, so removed text never comes back. New words in an edited
+    note are only found once `elms index` runs again."""
+    target = root / hit.path
+    try:
+        if target.is_symlink() or not target.is_file():
+            return None
+        st = target.stat()
+        if (st.st_mtime_ns, st.st_size) == indexed:
+            return hit
+        if st.st_size > MAX_FILE_BYTES:
+            return None
+        text = target.read_text(encoding="utf-8-sig", errors="replace")
+    except OSError:
+        return None
+    current = index_from_texts({hit.path: text})
+    try:
+        fresh = current.search(query, 1)
+    finally:
+        current.close()
+    if not fresh:
+        return None
+    # Keep the rank the indexed version earned; only the text is refreshed.
+    return replace(fresh[0], score=hit.score)
 
 
 # ─── `elms index` ───────────────────────────────────────────────────────────

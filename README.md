@@ -294,9 +294,12 @@ The index is a SQLite FTS5 file, `~/.config/elmsley/notes.db`, readable only
 by you. It covers `.md`, `.markdown` and `.txt` files up to 1 MB and skips
 hidden folders such as `.obsidian` and `.git`, and symlinks, so nothing
 outside the folder is read. YAML front matter (as Obsidian writes it) is
-skipped, and its `title:` is used as the note's title. Rerun `elms index` to
-pick up new or edited notes; unchanged files are skipped. A deleted note
-drops out of the results at once, before the next rerun. Nothing leaves your Mac. Elms can only search the index;
+skipped, and its `title:` is used as the note's title; a note that only opens
+with a `---` rule keeps all its text. Rerun `elms index` to pick up new notes
+and new words in edited ones; unchanged files are skipped. Between reruns,
+search checks each result against the file on disk: a deleted note drops out,
+and an edited note is searched again as it reads now, so text you removed
+never comes back. Nothing leaves your Mac. Elms can only search the index;
 it never builds or changes it. Search is by keywords (BM25 with stemming),
 so it can miss a note that words the same idea differently.
 
