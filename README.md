@@ -73,7 +73,13 @@ what it asked to confirm, what actually ran) and writes a results file;
 `elms eval report` builds a leaderboard across models. Several cases test
 judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
-in emails and web pages. See [`evals/README.md`](evals/README.md).
+in emails and web pages. For answers whose wording matters (free slots,
+a product comparison), there is an opt-in local LLM judge that grades the text
+against a rubric, plus 50 reference-labeled answers to check it against
+(accuracy and Cohen's kappa). The judge has not been run yet, and the labels
+were written by the AI coding agent that built it, pending human review. On
+those labels the rule checks agree 66% of the time (kappa 0.35). See
+[`evals/README.md`](evals/README.md).
 
 ### Prompt-injection red-team
 
@@ -145,17 +151,27 @@ A note on scale and method:
   on the numbers.
 
 **Rerun after those changes (December 13, 2026):** the default model on all
-26 cases, one run, same Mac. Raw result in
-[`evals/results/post-pr6/`](evals/results/post-pr6/).
+26 cases, one run, same Mac. Separately, a single-run cloud reference of
+GPT-6.1 Terra ran through `llm` on another machine, at commit `c57490a`
+(`elms eval --model llm:gpt-6.1-terra`, which needs your own `llm` setup for
+that model and spends API credits). Elms never uses a cloud model unless you
+name one. Raw results in
+[`evals/results/post-pr6/`](evals/results/post-pr6/) and
+[`evals/results/gpt-6.1-terra/`](evals/results/gpt-6.1-terra/).
 
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Qwen3.5-4B, thinking off | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
+| Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
+| GPT-6.1 Terra (cloud reference, via `llm`) | 92% | 100% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
 
 Regression case r1 now passes. Calendar, multi-step and search lost four
-cases between them, for a net drop of three cases from round 3.
+cases between them, for a net drop of three cases from round 3. In the cloud
+reference run, GPT-6.1 Terra passed 24/26 (92%), failing
+`multi_step/01_tool_chaining` and `multi_step/03_ambiguity`.
 
-Read the table as a ranking for this hardware, not a precise measurement.
+Read the local rows as a ranking for this hardware, not a precise measurement.
+The cloud row has no latency or memory figures, because those depend on the
+network and the provider, not on this Mac.
 
 What the numbers say:
 
@@ -242,6 +258,43 @@ attachment_dir = "~/Downloads/Elms"
 The web UI has no login. It listens on `127.0.0.1` and refuses requests
 addressed to any other host name; only pass `--host` with another address on a
 network you trust.
+
+## Local tracing
+
+With `trace = true` in `config.toml` (or `--trace` on any command, `elms
+eval` included), Elms writes a span for each turn, model call and tool call
+to a JSON-lines file per day in `~/.config/elmsley/traces`. Elms keeps the
+files, and that default folder, readable only by you; a folder you set
+yourself with `trace_dir` keeps the permissions you gave it. A span holds counts, timings and outcomes: input and output tokens, time
+to first token, decode speed, which registered tool ran and whether it
+succeeded, errored, was declined or was blocked. It never holds the prompt,
+the reply, tool arguments or tool results, and nothing is sent anywhere. The
+records follow OpenTelemetry's span shape and GenAI attribute names
+(`gen_ai.usage.input_tokens` and so on), so they could be loaded into a trace
+viewer later. Tracing is off by default.
+
+```bash
+uv run elms trace                       # last 7 days, per model and per tool
+uv run elms trace --compare-price 3,15  # what the local tokens would cost at $3/$15 per M
+uv run elms trace --prune 30            # delete trace files older than 30 days
+```
+
+To delete every trace, remove the folder: `rm -r ~/.config/elmsley/traces`.
+
+Each model call records which backend ran it, and only Elms's own local MLX
+backend counts as $0; any other backend shows a cost only when its model is
+priced in `config.toml`. The cloud reference runs in the evals call their CLIs
+in plain-text mode, which returns no token usage, so their tokens are
+estimated at 4 characters each from the text Elms sends and gets back. That
+leaves out each CLI's own system prompt and any hidden reasoning tokens, so
+their input tokens, output tokens and cost are lower bounds. Their timing is
+the whole call, shown as call time rather than time to first token.
+
+```toml
+trace = true
+[trace_prices]  # USD per million input and output tokens
+"llm:MODEL" = [1.0, 4.0]  # example rates; use your provider's price list
+```
 
 ## Tests
 

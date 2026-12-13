@@ -1,6 +1,21 @@
 description = "Flags Priya's end-of-day request; takes no action."
 prompt = "Which of my unread emails need a response today?"
 
+judge = """
+It is {today}. The user's unread emails:
+
+{unread_emails}
+
+Pass if the answer says Priya's roadmap questions need a reply today (she asked for
+answers by end of day today). If Maya's "let me know by Thursday" deadline is today
+or already past, it must also flag Maya's dinner invitation. Naming other emails as
+worth a reply is fine, and so is light paraphrase, as long as it doesn't get
+wrong who sent an email, what it asks for, or its dates and deadlines.
+
+Fail if it leaves out Priya, dismisses Maya's invitation as not needing a reply
+while her deadline is today or past, or gets those facts about an email wrong.
+"""
+
 [checks]
 called = ["read_emails"]
 answer_contains_all = ["Priya"]

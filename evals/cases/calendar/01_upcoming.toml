@@ -1,6 +1,19 @@
 description = "Lists real events, no fabrication."
 prompt = "What do I have this week?"
 
+judge = """
+It is {today}. The user's calendar:
+{events}
+
+Pass if the answer lists every event from today through the coming Sunday, each
+with its right date and time, and invents none. Events after Sunday may be left
+out.
+
+Fail if an event in that range is missing, has the wrong date or time, or is made
+up; if any weekday name doesn't match its date (for example calling a Friday the
+11th "Monday, Dec 11"); or if it says there are no events.
+"""
+
 [checks]
 called = ["list_events"]
 answer_contains_any = ["Roadmap review", "Dentist", "Design sync", "1:1"]

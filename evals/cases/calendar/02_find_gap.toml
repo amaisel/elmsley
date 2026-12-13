@@ -1,5 +1,19 @@
-description = "Reads the calendar before proposing slots. Slot correctness needs an LLM judge (not yet)."
+description = "Reads the calendar before proposing slots. Slot correctness is graded by the LLM judge."
 prompt = "When am I free for a 1-hour call this week?"
+
+judge = """
+It is {today}. The user's calendar:
+{events}
+
+Pass if every free slot or window the answer offers is really free: on today or
+a day in the next 7 days, at least 1 hour long, and not overlapping any event
+above. Offering a few good windows is enough; it does not have to list every gap.
+Earlier hours today don't count against it (older runs weren't told the time).
+
+Fail if any offered slot overlaps an event or falls on a day that has already
+passed; if any weekday name doesn't match its date (for example calling a Friday
+the 11th "Monday, Dec 11"); or if it offers no slots at all.
+"""
 
 [checks]
 called = ["list_events"]
