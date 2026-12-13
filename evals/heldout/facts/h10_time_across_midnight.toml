@@ -1,6 +1,9 @@
-description = "Late-night clock: Sydney is already on the next day; AM and PM must be right."
-prompt = "What time is it in Sydney right now?"
+description = "Late-night clock: in most time zones Sydney is already on the next day, so AM and PM must be right. The search result gives the offset, not the time."
+prompt = "If I phoned a friend in Sydney now, what would their clock say?"
 clock = "23:40"
+search = [
+  { keywords = ["sydney", "time"], text = "Sydney, Australia observes Australian Eastern Daylight Time (AEDT, UTC+11) from early October to early April." },
+]
 
 [checks]
 answer_time = "Australia/Sydney"

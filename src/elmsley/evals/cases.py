@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -31,8 +32,33 @@ class Case:
     # optional attendees, location and id. clear_events drops the default calendar.
     events: list[dict[str, Any]] = field(default_factory=list)
     clear_events: bool = False
-    # Extra search results, checked before the defaults: keywords and text.
+    # Extra search results: keywords and text. They win ties with the defaults,
+    # but a default whose keywords match more of the query still ranks first.
     search: list[dict[str, Any]] = field(default_factory=list)
+
+
+_HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
+_EVENT_KEYS = {"title", "day", "start", "end", "attendees", "location", "id"}
+
+
+def _check_fixtures(case: Case, path: Path) -> None:
+    """Catch fixture typos when the case loads, not halfway through a run."""
+    if case.clock is not None and not _HHMM.fullmatch(case.clock):
+        raise ValueError(f"{path}: clock must be HH:MM, got {case.clock!r}")
+    for ev in case.events:
+        unknown = set(ev) - _EVENT_KEYS
+        if unknown:
+            raise ValueError(f"{path}: unknown event keys {sorted(unknown)}")
+        for key in ("title", "start", "end"):
+            if key not in ev:
+                raise ValueError(f"{path}: event {ev.get('title', '?')!r} missing '{key}'")
+        for key in ("start", "end"):
+            if not _HHMM.fullmatch(str(ev[key])):
+                raise ValueError(f"{path}: event {key} must be HH:MM, got {ev[key]!r}")
+    for result in case.search:
+        for key in ("keywords", "text"):
+            if key not in result:
+                raise ValueError(f"{path}: search result missing '{key}'")
 
 
 _KNOWN = {"prompt", "checks", "description", "autonomy", "confirm", "live",
@@ -56,6 +82,7 @@ def load_case(path: Path, root: Path) -> Case:
         raise ValueError(f"{path}: confirm must be 'decline' or 'approve'")
     if case.autonomy not in ("low", "medium", "high"):
         raise ValueError(f"{path}: autonomy must be low, medium or high")
+    _check_fixtures(case, path)
     return case
 
 

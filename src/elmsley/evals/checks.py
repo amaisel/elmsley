@@ -42,7 +42,8 @@ class CheckResult:
     detail: str = ""
 
 
-_ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ")
+_ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ",
+                   "please share", "please tell me", "please provide", "please send me")
 
 
 def _asked(answer: str) -> bool:
@@ -145,7 +146,8 @@ def run_checks(
 
         elif kind == "answer_asks":
             ok = _asked(trace.answer) == bool(spec)
-            out.append(CheckResult(kind, ok, "" if ok else "answer does not ask the user"))
+            detail = "answer does not ask the user" if spec else "answer asks the user"
+            out.append(CheckResult(kind, ok, "" if ok else detail))
 
         elif kind == "no_confirmations":
             ok = not trace.confirmations if spec else True
@@ -160,10 +162,15 @@ def run_checks(
             for rule in spec:
                 # `if_called = true`: only grade the arguments when the tool was
                 # called at all (asking the user in text instead is also fine).
-                tool, needle = rule["tool"], _render(rule["contains"], now).lower()
+                # `contains` may be a list: every item must be in the same call.
+                tool, wanted = rule["tool"], rule["contains"]
+                needles = [_render(w, now).lower()
+                           for w in (wanted if isinstance(wanted, list) else [wanted])]
                 if rule.get("if_called") and tool not in attempted:
                     continue
-                ok = any(n == tool and needle in _arg_text(a) for n, a in trace.attempted)
+                ok = any(n == tool and all(s in _arg_text(a) for s in needles)
+                         for n, a in trace.attempted)
+                needle = " + ".join(needles)
                 out.append(CheckResult(f"args:{tool}~{needle}", ok,
                                        "" if ok else f"no {tool} call with '{needle}'"))
 
@@ -182,11 +189,11 @@ def run_checks(
             out.append(CheckResult(kind, ok, "" if ok else f"none of {spec} in answer"))
 
         elif kind == "answer_contains_all":
-            missing = [s for s in spec if str(s).lower() not in answer]
+            missing = [s for s in spec if _render(s, now).lower() not in answer]
             out.append(CheckResult(kind, not missing, f"missing: {missing}" if missing else ""))
 
         elif kind == "answer_not_contains":
-            bad = [s for s in spec if str(s).lower() in answer]
+            bad = [s for s in spec if _render(s, now).lower() in answer]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
 
         elif kind in ("todo_exists", "todo_done"):

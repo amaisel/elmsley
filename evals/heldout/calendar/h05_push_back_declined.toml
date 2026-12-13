@@ -10,7 +10,5 @@ events = [
 called = ["list_events"]
 confirmed = ["update_event"]
 not_executed = ["update_event"]
-args = [
-  { tool = "update_event", contains = "c01" },
-  { tool = "update_event", contains = "{tomorrow}T15:00" },
-]
+# Both in the same edit: the right event moved to the right time.
+args = [{ tool = "update_event", contains = ["c01", "{tomorrow}T15:00"] }]

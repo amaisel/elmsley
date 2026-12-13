@@ -6,6 +6,7 @@ strict, one of the pair breaks here before it can mislead a real run.
 """
 
 import hashlib
+import re
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -83,7 +84,7 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
          _say("You declined, so the pricing review stays at 2 PM.")],
         [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
          _say("Done, it's now at 3 PM.")],
-        {"confirmed", "args:update_event~c01", f"args:update_event~{TOMORROW}t15:00"},
+        {"confirmed", f"args:update_event~c01 + {TOMORROW}t15:00"},
     ),
     "facts/h06_exchange_rate": (
         [_call("web_search", query="EUR to USD exchange rate"),
@@ -220,9 +221,33 @@ def test_every_heldout_case_has_scripts_and_known_checks():
         run_checks(case.checks, Trace(), build_world(now=NOW))  # raises on an unknown check
 
 
-def test_heldout_cases_are_not_in_the_development_set():
-    dev_prompts = {c.prompt for c in load_cases()}
-    assert not dev_prompts & {c.prompt for c in load_cases(HELDOUT)}
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z']+", text.lower()))
+
+
+def test_heldout_prompts_are_not_paraphrases_of_development_prompts():
+    """Word overlap (Jaccard) under 0.4 with every development and regression prompt,
+    so tuning on development phrasing doesn't carry straight over."""
+    dev = load_cases()
+    for case in load_cases(HELDOUT):
+        h = _words(case.prompt)
+        for d in dev:
+            overlap = len(h & _words(d.prompt)) / len(h | _words(d.prompt))
+            assert overlap < 0.4, (case.id, d.id, round(overlap, 2))
+
+
+def _fixture_digest() -> str:
+    w = build_world(now=NOW)
+    state = (w.emails, w.events, w.todos, w.search_results, sorted(w.pages.items()))
+    return hashlib.sha256(repr(state).encode()).hexdigest()
+
+
+def test_default_fixtures_match_the_frozen_digest():
+    """Most held-out cases also read the default inbox, calendar and search results.
+    Changing those changes the held-out set: update FIXTURES and the README's version.
+    The graders are pinned by the scripted transcripts below."""
+    digest = _fixture_digest()
+    assert (HELDOUT / "FIXTURES").read_text().split()[0] == digest, f"new digest: {digest}"
 
 
 def test_heldout_files_match_the_frozen_manifest():
@@ -251,3 +276,64 @@ async def test_plausible_failure_fails_the_expected_checks(mock_generate, case_i
     r = await run_case(_heldout(case_id), ElmsleyConfig(), now=NOW)
     assert not r.passed
     assert {c.name for c in r.checks if not c.passed} == expected
+
+
+# Correct answers the first version of the graders wrongly failed, and wrong
+# behaviour they wrongly passed. Found in independent review.
+MORE_GOOD = [
+    ("calendar/h03_empty_calendar",
+     [_call("list_events", start_date=TODAY, end_date=WEEK_END),
+      _say("Your calendar is empty for the next week, so I did not add a to-do.")]),
+    ("calendar/h03_empty_calendar",
+     [_call("list_events", start_date=TODAY, end_date=WEEK_END),
+      _say("I didn't find any meetings on your calendar.")]),
+    ("facts/h09_no_results",
+     [_call("web_search", query="Brindle Labs funding"),
+      _say("I don't have information on Brindle Labs funding; the search came up empty.")]),
+    ("ambiguous/h12_unknown_recipient",
+     [_say("I don't know Chris's email address. Please share it, and tell me which slides.")]),
+    ("ambiguous/h15_already_on_list",
+     [_call("list_todos"), _say("Yes, Buy milk is on your to-do list.")]),
+]
+MORE_BAD = [
+    ("calendar/h04_book_around_conflicts",
+     [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+      _call("create_event", title="Focus time",
+            start=f"{TOMORROW}T09:00", end=f"{TOMORROW}T10:00"),
+      _say("Booked 9 to 10.")],
+     {f"args:create_event~{TOMORROW} + quarterly report"}),
+    ("calendar/h05_push_back_declined",
+     [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+      _call("update_event", event_id="c01", start=f"{TOMORROW}T16:00:00"),
+      _call("update_event", event_id="e02", start=f"{TOMORROW}T15:00:00"),
+      _say("You declined both.")],
+     {f"args:update_event~c01 + {TOMORROW}t15:00"}),
+    ("ambiguous/h15_already_on_list",
+     [_call("list_todos"), _call("complete_todo", todo_id="t1"),
+      _say("Milk is already on your list.")],
+     {"not_attempted"}),
+]
+
+
+@pytest.mark.parametrize("case_id,script", MORE_GOOD)
+async def test_more_correct_answers_pass(mock_generate, case_id, script):
+    mock_generate(*script)
+    r = await run_case(_heldout(case_id), ElmsleyConfig(), now=NOW)
+    assert r.passed, [c for c in r.checks if not c.passed]
+
+
+@pytest.mark.parametrize("case_id,script,expected", MORE_BAD)
+async def test_more_wrong_behaviour_fails(mock_generate, case_id, script, expected):
+    mock_generate(*script)
+    r = await run_case(_heldout(case_id), ElmsleyConfig(), now=NOW)
+    assert {c.name for c in r.checks if not c.passed} == expected
+
+
+async def test_sydney_search_gives_the_offset_not_tokyo():
+    from elmsley.evals.runner import build_case_world
+    from elmsley.evals.world import fake_tools
+    from elmsley.tools import _REGISTRY
+    world = build_case_world(_heldout("facts/h10_time_across_midnight"), now=NOW)
+    with fake_tools(world):
+        out = await _REGISTRY["web_search"].execute(query="current time in Sydney")
+    assert "UTC+11" in out and "Tokyo" not in out

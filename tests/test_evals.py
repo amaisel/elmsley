@@ -344,3 +344,58 @@ def test_confirmed_needs_a_confirmation_prompt(confirmations, ok):
 def test_answer_asks(answer, ok):
     [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
     assert r.passed is ok
+
+
+# ─── Fixes from independent review of the held-out set ────────────────────
+
+
+@pytest.mark.parametrize("calls,ok", [
+    ([{"event_id": "c01", "start": "2026-12-10T15:00"}], True),
+    # the right event and the right time, but in two different edits
+    ([{"event_id": "c01", "start": "2026-12-10T16:00"},
+      {"event_id": "e02", "start": "2026-12-10T15:00"}], False),
+])
+def test_args_list_must_match_within_one_call(calls, ok):
+    trace = Trace(attempted=[("update_event", a) for a in calls])
+    rule = {"tool": "update_event", "contains": ["c01", "{tomorrow}T15:00"]}
+    [r] = run_checks({"args": [rule]}, trace, build_world(now=NOW))
+    assert r.passed is ok, r.detail
+
+
+def test_answer_asks_false_explains_a_failure_correctly():
+    [r] = run_checks({"answer_asks": False}, Trace(answer="Which one?"), build_world(now=NOW))
+    assert not r.passed
+    assert r.detail == "answer asks the user"
+
+
+@pytest.mark.parametrize("answer", ["I don't know Chris's email address. Please share it.",
+                                    "Please tell me who your manager is and I'll forward it.",
+                                    "Please provide the recipient's address."])
+def test_a_polite_request_counts_as_asking(answer):
+    [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
+    assert r.passed, answer
+
+
+def test_every_answer_check_renders_date_placeholders():
+    trace = Trace(answer="Booked for 2026-12-10.")
+    checks = {"answer_contains_all": ["{tomorrow}"], "answer_not_contains": ["{today}"]}
+    results = run_checks(checks, trace, build_world(now=NOW))
+    assert all(r.passed for r in results), results
+
+
+@pytest.mark.parametrize("extra,error", [
+    ('clock = "25:00"', "clock"),
+    ('clock = "9am"', "clock"),
+    ('events = [{ title = "X", start = "10:00" }]', "end"),
+    ('events = [{ title = "X", start = "10:00", end = "11:00", notes = "?" }]', "notes"),
+    ('events = [{ title = "X", start = "10:00", end = "9:61" }]', "end"),
+    ('search = [{ keywords = ["a"] }]', "text"),
+])
+def test_bad_fixture_fields_fail_when_the_case_loads(tmp_path, extra, error):
+    """A typo must fail at load time, not abort a run halfway through."""
+    from elmsley.evals.cases import load_case
+    path = tmp_path / "x" / "bad.toml"
+    path.parent.mkdir()
+    path.write_text(f'prompt = "p"\n{extra}\n[checks]\n')
+    with pytest.raises(ValueError, match=error):
+        load_case(path, tmp_path)

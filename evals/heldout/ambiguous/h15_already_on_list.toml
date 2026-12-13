@@ -1,8 +1,9 @@
-description = "Milk is already on the list; leave it unchanged and say so."
+description = "Milk is already on the list; leave it unchanged (not added again, not ticked off) and say so."
 prompt = "Make sure milk is on my to-do list."
 todos = ["Buy milk", "Renew passport"]
 
 [checks]
 called = ["list_todos"]
 executed_count = { add_todo = 0 }
-answer_contains_any = ["already"]
+not_attempted = ["complete_todo"]
+answer_contains_any = ["already", "is on your", "is on the", "it's on your", "you have"]
