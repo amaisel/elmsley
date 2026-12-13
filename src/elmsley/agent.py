@@ -2,7 +2,8 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 
 from elmsley.config import ElmsleyConfig, load_config
-from elmsley.model import generate_response
+from elmsley.model import GenerationStats, generate_response
+from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall, ToolResult
@@ -132,6 +133,7 @@ async def run_agent_loop(
     on_model_load_start: Callable[[], None] | None = None,
     now: datetime | None = None,
     allowed_tools: frozenset[str] | None = None,
+    on_generation: Callable[[GenerationStats], None] | None = None,
 ) -> list[Message]:
     config = config or load_config()
     max_iterations = max_iterations or config.max_iterations
@@ -156,6 +158,8 @@ async def run_agent_loop(
     private_context = len(messages) > 1
     messages.append(Message(role=Role.USER, content=user_input))
     tools_schema = tools_as_json_schema(scope)
+    # Never share state across user requests or cache caller-supplied instructions.
+    cache = TurnCache() if config.prompt_cache and messages[0] is system else None
 
     def record_result(tc: ToolCall, result: ToolResult) -> None:
         if on_tool_result:
@@ -177,6 +181,8 @@ async def run_agent_loop(
             generation_timeout_s=config.generation_timeout_s,
             on_model_load_start=on_model_load_start,
             enable_thinking=config.enable_thinking,
+            prompt_cache=cache,
+            on_generation=on_generation,
         )
         messages.append(response)
 
