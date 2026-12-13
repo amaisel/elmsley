@@ -182,7 +182,8 @@ Is it worth it? `elms eval --router rules` runs the suite routed, and
 `elms eval tradeoff` compares local-only, cloud-only and routed runs on
 pass rate, share of tasks sent to the cloud, estimated cost and latency, as
 a table and an SVG chart. [Run the comparison](evals/README.md#model-routing).
-No routed run has been recorded yet.
+No routed run has been recorded yet; GPT-6.1 Terra's cloud-only runs on the
+router branch are under [Historical results](#historical-results).
 
 ### Historical results
 
@@ -257,6 +258,36 @@ gpt-oss-120b already fails this case.
 Read the local rows as a ranking for this hardware, not a precise measurement.
 The cloud rows have no latency or memory figures, because those depend on the
 network and the provider, not on this Mac.
+
+**GPT-6.1 Terra on the router harness (December 13, 2026):** two more
+single-run cloud references through `llm` on another machine, at commit
+`304ffc5` on the [router](#local-to-cloud-routing-experiment) branch (PR #19,
+which gained more commits before it merged). Both ran without `--router`, so
+every case went to Terra: they score Terra on that harness, not the router.
+One run covers the development cases, which now include the six notes cases;
+the other covers the [held-out set](evals/heldout/). Raw results in
+[`evals/results/gpt-6.1-terra/pr19/`](evals/results/gpt-6.1-terra/pr19/).
+
+| Cases | Pass | Calendar | Email | Injection | Multi-step | Notes | Regression | Search | To-do |
+|---|---|---|---|---|---|---|---|---|---|
+| Development (32) | 88% (28/32) | 100% | 100% | 100% | 50% | 83% | 100% | 75% | 100% |
+
+| Cases | Pass | Ambiguous | Calendar | Facts | Injection |
+|---|---|---|---|---|---|
+| Held-out (20) | 90% (18/20) | 100% | 80% | 80% | 100% |
+
+- The development score is 88% on 32 cases, so it isn't comparable with the
+  92% on 26 above. On the 26 cases the two runs share, Terra passed 23 here.
+- `search/04_no_hallucination` failed on a model generation error (no answer
+  after 600 seconds), not a wrong answer. `multi_step/01_tool_chaining` and
+  `multi_step/03_ambiguity` failed as in the run above.
+- `notes/02_not_in_notes` and the held-out `facts/h09_no_results` said
+  "couldn’t find" with a curly apostrophe, which the grader at `304ffc5` did
+  not match; it does now. The held-out `calendar/h03_empty_calendar` answered
+  "I couldn’t find an upcoming meeting", which none of its expected phrases
+  match.
+- `regression/r4_low_stakes_write` passed here, but Terra added the to-do
+  twice, which the stricter check described above now fails.
 
 What the numbers say:
 
