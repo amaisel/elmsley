@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from elmsley import model
+from elmsley import model, prompt_cache
 from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.evals.cases import Case
@@ -43,30 +43,36 @@ def backend(monkeypatch, tmp_config):
     """Simulate MLX prefill and its subsequent in-place writes on Linux CI."""
     tokenizer = Tokenizer()
     network = SimpleNamespace(model_type="qwen3_5", make_cache=list)
-    replies, inputs, prefixes = [], [], []
+    replies, inputs, prefixes, warmed = [], [], [], []
 
-    def stream(model, tokenizer, prompt, max_tokens, prompt_cache=None,
-               prompt_progress_callback=None, prefill_step_size=2048):
+    def prefill(model, ids, cache):
+        cache.extend(ids)
+        warmed.append(cache)
+
+    def stream(model, tokenizer, prompt, max_tokens, prompt_cache=None, **options):
+        # The cold path must prefill like the baseline, with MLX's default step.
+        assert not options
         cache = [] if prompt_cache is None else prompt_cache
         ids = list(prompt.encode()) if isinstance(prompt, str) else prompt
-        prefixes.append(bytes(cache))
+        # A prefix prefilled during this same call is a miss, not a reused prefix.
+        cold = bool(warmed) and warmed[-1] is cache
+        if cold:
+            warmed.pop()
+        prefixes.append(b"" if cold else bytes(cache))
         inputs.append(bytes(cache + ids))
-        if prompt_progress_callback:
-            for end in range(prefill_step_size, len(ids), prefill_step_size):
-                cache.extend(ids[end - prefill_step_size:end])
-                prompt_progress_callback(end, len(ids))
-            cache.extend(ids[len(cache):])
-        else:
-            cache.extend(ids)
+        cache.extend(ids)
         cache.extend(b"generated text")
         reply = replies.pop(0)
         if isinstance(reply, Exception):
             raise reply
+        if reply is None:
+            return
         yield SimpleNamespace(text=reply, prompt_tokens=len(ids), generation_tokens=5,
                               prompt_tps=100.0)
 
     monkeypatch.setitem(sys.modules, "mlx_lm", SimpleNamespace(stream_generate=stream))
     monkeypatch.setattr(model, "_load_model", lambda _: (network, tokenizer))
+    monkeypatch.setattr(prompt_cache, "_prefill", prefill)
     monkeypatch.setattr(model, "_native_tool_support", {})
     return SimpleNamespace(replies=replies, inputs=inputs, prefixes=prefixes, model=network)
 
@@ -102,6 +108,8 @@ async def test_reports_separate_hits_from_cold_calls_and_old_runs(backend, tmp_p
     for r in data["results"]:
         cold, warm = r["generations"]
         assert cold["reused_tokens"] == 0
+        assert cold["prompt_tokens"] == len(backend.inputs[0])
+        assert cold["prefill_s"] >= (cold["prompt_tokens"] - len(backend.prefixes[1])) / 100
         assert warm["reused_tokens"] == len(backend.prefixes[1]) > 0
         assert warm["prompt_tokens"] == len(backend.inputs[1])
         assert warm["generated_tokens"] == 5
@@ -195,3 +203,19 @@ def test_eval_cli_can_opt_in(backend, tmp_path):
                             '</tool_call>', "Done"])
     assert main(["--case", "r4_low_stakes_write", "--prompt-cache", "--out", str(tmp_path)]) == 0
     assert backend.prefixes[1]
+
+
+async def test_empty_stream_is_an_empty_reply(backend):
+    from elmsley.prompt_cache import TurnCache
+
+    cache = TurnCache()
+    messages = [Message(Role.SYSTEM, "Guide"), Message(Role.USER, "Hello")]
+    backend.replies.extend([None, "OK"])
+    stats = []
+    response = await model.generate_response(
+        messages, [], prompt_cache=cache, on_generation=stats.append,
+    )
+    assert response.content == "" and not response.tool_calls
+    assert stats[0].ttft_s >= 0 and stats[0].decode_s == 0
+    await model.generate_response(messages, [], prompt_cache=cache)
+    assert backend.prefixes[1] != b""

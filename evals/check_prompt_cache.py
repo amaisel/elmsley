@@ -42,7 +42,8 @@ def main() -> None:
             cold = list(stream_generate(model, tokenizer, prompt=prompt, max_tokens=3))
             warm = list(stream_generate(model, tokenizer, **options, max_tokens=3))
             assert (reused > 0) == (step > 0)
-            assert cold[0].prompt_tokens == warm[0].prompt_tokens + reused
+            assert (cache.prefilled[0] > 0) == (step == 0)
+            assert cold[0].prompt_tokens == warm[0].prompt_tokens + reused + cache.prefilled[0]
             assert [c.token for c in cold] == [w.token for w in warm]
             delta = max(mx.max(mx.abs(c.logprobs - w.logprobs)).item()
                         for c, w in zip(cold, warm, strict=True))

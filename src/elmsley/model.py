@@ -434,9 +434,10 @@ async def generate_response(
             for out in translator.feed(chunk):
                 on_token(out)
 
-        options, reused = {"prompt": prompt}, 0
+        options, reused, warmed, warm_s = {"prompt": prompt}, 0, 0, 0.0
         if pending is not None:
             options, reused = pending.prepare(model, tokenizer, prompt, enable_thinking)
+            warmed, warm_s = pending.prefilled
         for response in stream_generate(model, tokenizer, max_tokens=max_tokens, **options):
             token = response.text if hasattr(response, "text") else str(response)
             tokens.append(token)
@@ -462,15 +463,18 @@ async def generate_response(
 
         finished = time.perf_counter()
         if first_token is None:
-            raise RuntimeError("Model returned an empty stream")
+            # An empty stream is an empty reply, as before timing was recorded.
+            first_token = finished
         processed = getattr(response, "prompt_tokens", None)
         rate = getattr(response, "prompt_tps", None)
         stats = GenerationStats(
             cold_start=cold_start,
             ttft_s=round(first_token - started, 4),
-            prefill_s=round(processed / rate, 4) if processed is not None and rate else None,
+            prefill_s=(
+                round(warm_s + processed / rate, 4) if processed is not None and rate else None
+            ),
             decode_s=round(finished - first_token, 4),
-            prompt_tokens=processed + reused if processed is not None else None,
+            prompt_tokens=processed + reused + warmed if processed is not None else None,
             reused_tokens=reused,
             generated_tokens=getattr(response, "generation_tokens", None),
         )
@@ -500,7 +504,7 @@ async def generate_response(
             tool_calls=[],
         )
     content, tool_calls = _parse_tool_calls(raw_text, thinking_format=fmt)
-    if prompt_cache is not None and pending is not None:
+    if pending is not None:
         prompt_cache.entry = pending.entry
     if on_generation:
         on_generation(stats)
