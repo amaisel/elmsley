@@ -211,34 +211,6 @@ The unit tests in `tests/` and the Playwright suite for the web UI
 stub the model, web search and Google APIs, and run without a network: a test
 fixture fails any connection that leaves the machine.
 
-## Local tracing
-
-With `trace = true` in `config.toml` (or `--trace` on any command, `elms
-eval` included), Elms writes a span for each turn, model call and tool call
-to a JSON-lines file per day in `~/.config/elmsley/traces`, readable only by
-you. A span holds counts, timings and outcomes: input and output tokens, time
-to first token, decode speed, which registered tool ran and whether it
-succeeded, errored, was declined or was blocked. It never holds the prompt,
-the reply, tool arguments or tool results, and nothing is sent anywhere. The
-records follow OpenTelemetry's span shape and GenAI attribute names
-(`gen_ai.usage.input_tokens` and so on), so they could be loaded into a trace
-viewer later. Tracing is off by default.
-
-```bash
-uv run elms trace                       # last 7 days, per model and per tool
-uv run elms trace --compare-price 3,15  # what the local tokens would cost at $3/$15 per M
-```
-
-Local models cost $0. For cloud reference runs in the evals, whose CLIs
-report no usage, tokens are estimated at 4 characters each, and a cost is
-shown only for models priced in `config.toml`:
-
-```toml
-trace = true
-[trace_prices]  # USD per million input and output tokens
-"llm:MODEL" = [1.0, 4.0]  # example rates; use your provider's price list
-```
-
 ## Quick start
 
 Requires an Apple Silicon Mac, Python 3.11+ and [uv](https://docs.astral.sh/uv/).
@@ -269,6 +241,41 @@ attachment_dir = "~/Downloads/Elms"
 The web UI has no login. It listens on `127.0.0.1` and refuses requests
 addressed to any other host name; only pass `--host` with another address on a
 network you trust.
+
+## Local tracing
+
+With `trace = true` in `config.toml` (or `--trace` on any command, `elms
+eval` included), Elms writes a span for each turn, model call and tool call
+to a JSON-lines file per day in `~/.config/elmsley/traces`, readable only by
+you. A span holds counts, timings and outcomes: input and output tokens, time
+to first token, decode speed, which registered tool ran and whether it
+succeeded, errored, was declined or was blocked. It never holds the prompt,
+the reply, tool arguments or tool results, and nothing is sent anywhere. The
+records follow OpenTelemetry's span shape and GenAI attribute names
+(`gen_ai.usage.input_tokens` and so on), so they could be loaded into a trace
+viewer later. Tracing is off by default.
+
+```bash
+uv run elms trace                       # last 7 days, per model and per tool
+uv run elms trace --compare-price 3,15  # what the local tokens would cost at $3/$15 per M
+uv run elms trace --prune 30            # delete trace files older than 30 days
+```
+
+To delete every trace, remove the folder: `rm -r ~/.config/elmsley/traces`.
+
+Each model call records which backend ran it, and only Elms's own local MLX
+backend counts as $0; any other backend shows a cost only when its model is
+priced in `config.toml`. The cloud reference runs in the evals call their CLIs
+in plain-text mode, which returns no token usage, so their tokens are
+estimated at 4 characters each from the text Elms sends and gets back. That
+leaves out each CLI's own system prompt, so their input tokens and cost are a
+lower bound, and their timing is the whole call, not a time to first token.
+
+```toml
+trace = true
+[trace_prices]  # USD per million input and output tokens
+"llm:MODEL" = [1.0, 4.0]  # example rates; use your provider's price list
+```
 
 ## Tests
 

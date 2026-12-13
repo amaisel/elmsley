@@ -7,7 +7,7 @@ from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema
-from elmsley.tracing import Span, Tracer, generation_attributes
+from elmsley.tracing import Span, Tracer, generation_attributes, provider_of
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
 _SYSTEM_PREFIX = "You are Elms, a privacy-first AI assistant. It is "
@@ -333,6 +333,7 @@ async def _traced_generate(
         if on_generation:
             on_generation(s)
 
+    provider = provider_of(generate)
     span = tracer.start(f"chat {config.model_id}", turn, **{
         "gen_ai.operation.name": "chat",
         "gen_ai.request.model": config.model_id,
@@ -344,7 +345,9 @@ async def _traced_generate(
     except BaseException as exc:
         tracer.end(span, error=type(exc).__name__)
         raise
-    attrs = generation_attributes(config.model_id, stats[-1] if stats else None, tracer.prices)
+    attrs = generation_attributes(
+        config.model_id, stats[-1] if stats else None, provider, tracer.prices,
+    )
     totals["input_tokens"] += attrs.get("gen_ai.usage.input_tokens") or 0
     totals["output_tokens"] += attrs.get("gen_ai.usage.output_tokens") or 0
     tracer.end(

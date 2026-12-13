@@ -40,7 +40,9 @@ PREFIXES = ("claude", "codex", "gemini", "llm")
 
 _CODEX_APP_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 TIMEOUT_S = 600
-# The CLIs report no token usage. For traces, estimate it from text length.
+# As invoked here the CLIs return only text, no token usage, so traces estimate
+# it from the length of the text Elms sends and receives. The CLI's own system
+# prompt and tool definitions are not counted: the estimate is a lower bound.
 CHARS_PER_TOKEN = 4
 
 _INSTRUCTIONS = """\
@@ -192,3 +194,7 @@ async def generate_response(
     if on_token and content:
         on_token(content)
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)
+
+
+# Tells tracing this backend leaves the machine (see elmsley.tracing.provider_of).
+generate_response.elms_provider = "cli"  # type: ignore[attr-defined]

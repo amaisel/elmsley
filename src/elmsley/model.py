@@ -571,3 +571,7 @@ async def generate_response(
         len(raw_text),
     )
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)
+
+
+# Tells tracing this backend runs on this machine, so its calls cost nothing.
+generate_response.elms_provider = "mlx"  # type: ignore[attr-defined]

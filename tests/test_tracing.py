@@ -18,6 +18,7 @@ from elmsley.tracing import (
     estimate_cost,
     format_summary,
     main,
+    provider_of,
     read_spans,
     summarize,
     trace_files,
@@ -63,8 +64,9 @@ def _stats(prompt: int, out: int, decode: float = 2.0) -> GenerationStats:
                            prompt_tokens=prompt, reused_tokens=0, generated_tokens=out)
 
 
-def _scripted(*steps):
-    """A generate() that replays (message, stats) pairs and reports the stats."""
+def _scripted(*steps, provider: str | None = "mlx"):
+    """A generate() that replays (message, stats) pairs and reports the stats.
+    It labels itself as the local backend unless told otherwise."""
     queue = list(steps)
 
     async def generate(messages, tools, on_generation=None, **kw):
@@ -73,6 +75,8 @@ def _scripted(*steps):
             on_generation(stats)
         return msg
 
+    if provider:
+        generate.elms_provider = provider
     return generate
 
 
@@ -119,7 +123,9 @@ async def test_turn_model_and_tool_spans(traced):
     assert a["gen_ai.usage.input_tokens"] == 1000
     assert a["gen_ai.usage.output_tokens"] == 20
     assert a["elms.output_tokens_per_s"] == 10.0
+    assert a["elms.provider"] == "mlx" and a["elms.local"] is True
     assert a["elms.cost_usd"] == 0.0  # local
+    assert a["elms.ttft_s"] == 0.5 and "elms.call_s" not in a
     assert a["elms.tool_calls_requested"] == 1
 
     t = tool["attributes"]
@@ -221,11 +227,35 @@ async def test_unwritable_trace_dir_does_not_break_a_turn(tmp_path, mock_generat
 
 
 def test_estimate_cost():
-    assert estimate_cost("mlx-community/Qwen3.5-4B-4bit", 10_000, 500) == 0.0
+    assert estimate_cost("mlx-community/Qwen3.5-4B-4bit", True, 10_000, 500) == 0.0
     prices = {"llm:gpt-x": [2.0, 8.0]}
-    assert estimate_cost("llm:gpt-x", 1_000_000, 100_000, prices) == 2.8
-    assert estimate_cost("claude", 1000, 10, prices) is None  # no price set
-    assert estimate_cost("llm:gpt-x", None, 10, prices) is None
+    assert estimate_cost("llm:gpt-x", False, 1_000_000, 100_000, prices) == 2.8
+    assert estimate_cost("claude", False, 1000, 10, prices) is None  # no price set
+    assert estimate_cost("llm:gpt-x", False, None, 10, prices) is None
+    # A non-local backend is never free, even with a local-looking model ID.
+    assert estimate_cost("mlx-community/Qwen3.5-4B-4bit", False, 10, 10) is None
+
+
+def test_backends_label_themselves():
+    from elmsley import model
+
+    assert provider_of(model.generate_response) == "mlx"
+    assert provider_of(cli_models.generate_response) == "cli"
+    assert provider_of(lambda **kw: None) == "unknown"
+
+
+async def test_unlabelled_backend_is_not_counted_as_free_or_local(traced):
+    """A future cloud fallback must not show up as "$0 (local)" by default."""
+    generate = _scripted((Message(role=Role.ASSISTANT, content="hi"), _stats(100, 10)),
+                         provider=None)
+    await run_agent_loop("hello", config=traced, generate=generate)
+    [chat] = _by_op(_spans(traced), "chat")
+    a = chat["attributes"]
+    assert a["elms.provider"] == "unknown" and a["elms.local"] is False
+    assert "elms.cost_usd" not in a  # no price set: no estimate, not $0
+    m = summarize(_spans(traced))["models"][traced.model_id]
+    assert m["local"] is False and m["cost_usd"] is None
+    assert "$0 (local)" not in format_summary(summarize(_spans(traced)))
 
 
 def test_trace_prices_are_validated(tmp_config):
@@ -258,6 +288,10 @@ async def test_cli_backend_reports_estimated_usage_and_cost(tmp_path, monkeypatc
     expected = (a["gen_ai.usage.input_tokens"] * 1.0 + 100 * 10.0) / 1_000_000
     assert a["elms.cost_usd"] == pytest.approx(expected)
     assert "elms.output_tokens_per_s" not in a  # no streaming, no decode speed
+    assert a["elms.provider"] == "cli" and a["elms.local"] is False
+    assert "elms.ttft_s" not in a and a["elms.call_s"] >= 0  # whole call, not a TTFT
+    m = summarize(_spans(cfg))["models"]["llm:gpt-x"]
+    assert m["ttft_p50_s"] is None and m["providers"] == ["cli"]
 
 
 async def test_eval_spans_carry_the_case_id(tmp_path, mock_generate):
@@ -283,14 +317,18 @@ def test_summarize_and_format():
     local = "mlx-community/Qwen3.5-4B-4bit"
     spans = [
         _span("invoke_agent", 2.0), _span("invoke_agent", 4.0, status="ERROR"),
-        _span("chat", **{"gen_ai.request.model": local, "gen_ai.usage.input_tokens": 1000,
+        _span("chat", **{"gen_ai.request.model": local, "elms.local": True,
+                         "elms.provider": "mlx", "gen_ai.usage.input_tokens": 1000,
                          "gen_ai.usage.output_tokens": 100, "elms.ttft_s": 0.5,
                          "elms.output_tokens_per_s": 30.0, "elms.cost_usd": 0.0}),
-        _span("chat", **{"gen_ai.request.model": local, "gen_ai.usage.input_tokens": 3000,
+        _span("chat", **{"gen_ai.request.model": local, "elms.local": True,
+                         "elms.provider": "mlx", "gen_ai.usage.input_tokens": 3000,
                          "gen_ai.usage.output_tokens": 300, "elms.ttft_s": 1.5,
                          "elms.output_tokens_per_s": 40.0, "elms.cost_usd": 0.0}),
-        _span("chat", **{"gen_ai.request.model": "claude", "gen_ai.usage.input_tokens": 400,
-                         "gen_ai.usage.output_tokens": 40, "elms.tokens_estimated": True}),
+        _span("chat", **{"gen_ai.request.model": "claude", "elms.local": False,
+                         "elms.provider": "cli", "gen_ai.usage.input_tokens": 400,
+                         "gen_ai.usage.output_tokens": 40, "elms.tokens_estimated": True,
+                         "elms.ttft_s": 9.0}),
         _span("execute_tool", **{"gen_ai.tool.name": "web_search", "elms.outcome": "ok",
                                  "elms.exec_s": 0.8}),
         _span("execute_tool", **{"gen_ai.tool.name": "web_search", "elms.outcome": "error",
@@ -305,6 +343,7 @@ def test_summarize_and_format():
     assert m["ttft_p50_s"] == 1.0 and m["output_tokens_per_s_p50"] == 35.0
     assert m["cost_usd"] == 0.0 and m["local"]
     assert s["models"]["claude"]["cost_usd"] is None
+    assert s["models"]["claude"]["ttft_p50_s"] is None  # a whole call is not a TTFT
     assert s["tools"]["web_search"] == {"calls": 2, "ok": 1, "error": 1, "declined": 0,
                                         "blocked": 0, "exec_p50_s": 1.0}
     assert list(s["tools"]) == ["web_search", "send_email"]
@@ -339,6 +378,50 @@ def test_trace_command(tmp_path, capsys):
 
     with pytest.raises(SystemExit):
         main(["--compare-price", "3"])
+
+
+def test_summary_skips_spans_without_timestamps(tmp_path, capsys):
+    folder = tmp_path / "t"
+    folder.mkdir()
+    good = _span("invoke_agent", 2.0)
+    lines = [
+        {"attributes": {"gen_ai.operation.name": "invoke_agent"}},  # no times at all
+        {**good, "end_time_unix_nano": "soon"},
+        {**good, "start_time_unix_nano": True},
+        good,
+    ]
+    (folder / f"elms-{date.today().isoformat()}.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in lines))
+    assert main(["--dir", str(folder), "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["turns"] == 1
+
+
+def test_prune_deletes_only_older_files(tmp_path, capsys):
+    folder = tmp_path / "t"
+    folder.mkdir()
+    for age in (0, 6, 7, 40):
+        (folder / f"elms-{(date.today() - timedelta(days=age)).isoformat()}.jsonl").write_text("")
+    (folder / "notes.txt").write_text("not a trace")
+    assert main(["--dir", str(folder), "--prune", "7"]) == 0
+    assert "Deleted 2 trace files" in capsys.readouterr().out
+    left = sorted(f.name for f in folder.iterdir())
+    assert left == sorted([
+        "notes.txt",
+        f"elms-{date.today().isoformat()}.jsonl",
+        f"elms-{(date.today() - timedelta(days=6)).isoformat()}.jsonl",
+    ])
+    with pytest.raises(SystemExit):
+        main(["--dir", str(folder), "--prune", "0"])
+
+
+async def test_unwritable_dir_warns_once_across_turns(tmp_path, mock_generate, caplog):
+    blocker = tmp_path / "blocked"
+    blocker.write_text("")
+    cfg = ElmsleyConfig(trace=True, trace_dir=str(blocker))
+    with caplog.at_level("WARNING", logger="elmsley.tracing"):
+        for _ in range(3):
+            await run_agent_loop("hello", config=cfg)
+    assert sum("could not write trace" in r.message for r in caplog.records) == 1
 
 
 def test_cli_dispatches_trace(monkeypatch, tmp_path):

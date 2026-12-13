@@ -36,36 +36,46 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from elmsley.config import ElmsleyConfig, load_config
+
+if TYPE_CHECKING:
+    from elmsley.model import GenerationStats
 
 logger = logging.getLogger("elmsley.tracing")
 
 SCHEMA_VERSION = 1
 _FILE_PREFIX = "elms-"
 _Attr = str | int | float | bool | None
+_WARNED_DIRS: set[Path] = set()
 
 
-def is_local_model(model_id: str) -> bool:
-    """True for models Elms runs on this machine (everything but eval CLI backends)."""
-    from elmsley.evals.cli_models import is_cli_model
+# Which backend a generate() function runs on. The function says so itself with an
+# `elms_provider` attribute: "mlx" for Elms's own local backend, anything else for
+# a backend that may leave the machine. Unlabelled functions count as not local,
+# so a new cloud backend can never be reported as free by mistake.
+LOCAL_PROVIDERS = frozenset({"mlx"})
 
-    return not is_cli_model(model_id)
+
+def provider_of(generate: object) -> str:
+    provider = getattr(generate, "elms_provider", None)
+    return provider if isinstance(provider, str) and provider else "unknown"
 
 
 def estimate_cost(
     model_id: str,
+    local: bool,
     input_tokens: int | None,
     output_tokens: int | None,
     prices: dict[str, list[float]] | None = None,
 ) -> float | None:
     """Estimated USD for one model call, or None when there is no price to use.
 
-    Local models cost nothing per token. For other models, `prices` maps a model ID
-    to USD per million [input, output] tokens (config `trace_prices`).
+    Local models cost nothing per token. For any other backend, `prices` maps a
+    model ID to USD per million [input, output] tokens (config `trace_prices`).
     """
-    if is_local_model(model_id):
+    if local:
         return 0.0
     rates = (prices or {}).get(model_id)
     if rates is None or input_tokens is None or output_tokens is None:
@@ -96,7 +106,6 @@ class Tracer:
         self.prices = prices or {}
         self.base_attributes = dict(base_attributes or {})
         self._lock = threading.Lock()
-        self._warned = False
 
     @classmethod
     def from_config(
@@ -135,6 +144,8 @@ class Tracer:
         return self.trace_dir / f"{_FILE_PREFIX}{date.today().isoformat()}.jsonl"
 
     def _write(self, record: dict[str, Any]) -> None:
+        # A blocking append of one short line (well under a millisecond on a local
+        # disk). Kept synchronous so a span is on disk even if the turn crashes next.
         line = json.dumps(record, separators=(",", ":")) + "\n"
         try:
             with self._lock:
@@ -143,34 +154,43 @@ class Tracer:
                 with os.fdopen(fd, "a", encoding="utf-8") as f:
                     f.write(line)
         except OSError as exc:
-            if not self._warned:  # tracing must never break a turn
+            # Tracing must never break a turn. Warn once per folder per process,
+            # not once per turn (a Tracer is built for each turn).
+            if self.trace_dir not in _WARNED_DIRS:
                 logger.warning("could not write trace to %s: %s", self.trace_dir, exc)
-                self._warned = True
+                _WARNED_DIRS.add(self.trace_dir)
 
 
 def generation_attributes(
-    model_id: str, stats: Any, prices: dict[str, list[float]] | None = None,
+    model_id: str,
+    stats: GenerationStats | None,
+    provider: str,
+    prices: dict[str, list[float]] | None = None,
 ) -> dict[str, _Attr]:
-    """Span attributes from an elmsley.model.GenerationStats (or None)."""
+    """Span attributes for one model call. `provider` comes from provider_of()."""
+    local = provider in LOCAL_PROVIDERS
+    attrs: dict[str, _Attr] = {"elms.provider": provider, "elms.local": local}
     if stats is None:
-        return {}
+        return attrs
     out_tokens = stats.generated_tokens
     tps = (
         round(out_tokens / stats.decode_s, 2)
         if out_tokens and stats.decode_s and stats.decode_s > 0 else None
     )
-    return {
+    attrs.update({
         "gen_ai.usage.input_tokens": stats.prompt_tokens,
         "gen_ai.usage.output_tokens": out_tokens,
         "elms.reused_tokens": stats.reused_tokens,
-        "elms.tokens_estimated": getattr(stats, "tokens_estimated", False),
+        "elms.tokens_estimated": stats.tokens_estimated,
         "elms.cold_start": stats.cold_start,
-        "elms.ttft_s": stats.ttft_s,
         "elms.prefill_s": stats.prefill_s,
         "elms.decode_s": stats.decode_s,
         "elms.output_tokens_per_s": tps,
-        "elms.cost_usd": estimate_cost(model_id, stats.prompt_tokens, out_tokens, prices),
-    }
+        "elms.cost_usd": estimate_cost(model_id, local, stats.prompt_tokens, out_tokens, prices),
+    })
+    # An unstreamed call (a CLI backend) has no first token, only a total time.
+    attrs["elms.call_s" if stats.tokens_estimated else "elms.ttft_s"] = stats.ttft_s
+    return attrs
 
 
 # ─── Reading and summarizing ────────────────────────────────────────────────
@@ -199,8 +219,16 @@ def read_spans(paths: Iterable[Path]) -> Iterator[dict[str, Any]]:
                     record = json.loads(line)
                 except ValueError:
                     continue  # a line cut short by a crash
-                if isinstance(record, dict) and isinstance(record.get("attributes"), dict):
+                if _well_formed(record):
                     yield record
+
+
+def _well_formed(record: object) -> bool:
+    """A span this summary can use; anything else (hand-edited, truncated) is skipped."""
+    if not isinstance(record, dict) or not isinstance(record.get("attributes"), dict):
+        return False
+    times = (record.get("start_time_unix_nano"), record.get("end_time_unix_nano"))
+    return all(isinstance(t, int) and not isinstance(t, bool) for t in times)
 
 
 def _duration_s(span: dict[str, Any]) -> float:
@@ -230,13 +258,17 @@ def summarize(spans: Iterable[dict[str, Any]]) -> dict[str, Any]:
         elif op == "chat":
             m = models.setdefault(a.get("gen_ai.request.model", "unknown"), {
                 "calls": 0, "input_tokens": 0, "output_tokens": 0, "estimated": False,
-                "ttft": [], "tps": [], "cost": 0.0, "unpriced": 0,
+                "ttft": [], "tps": [], "cost": 0.0, "unpriced": 0, "local": True,
+                "providers": set(),
             })
+            # Local only if every call says so; old or unlabelled spans are not.
+            m["local"] &= a.get("elms.local") is True
+            m["providers"].add(str(a.get("elms.provider", "unknown")))
             m["calls"] += 1
             m["input_tokens"] += a.get("gen_ai.usage.input_tokens") or 0
             m["output_tokens"] += a.get("gen_ai.usage.output_tokens") or 0
             m["estimated"] |= bool(a.get("elms.tokens_estimated"))
-            if a.get("elms.ttft_s") is not None:
+            if a.get("elms.ttft_s") is not None and not a.get("elms.tokens_estimated"):
                 m["ttft"].append(a["elms.ttft_s"])
             if a.get("elms.output_tokens_per_s") is not None:
                 m["tps"].append(a["elms.output_tokens_per_s"])
@@ -267,7 +299,8 @@ def summarize(spans: Iterable[dict[str, Any]]) -> dict[str, Any]:
                 "ttft_p50_s": _p(m["ttft"], 0.5),
                 "output_tokens_per_s_p50": _p(m["tps"], 0.5),
                 "cost_usd": None if m["unpriced"] else round(m["cost"], 6),
-                "local": is_local_model(name),
+                "local": m["local"],
+                "providers": sorted(m["providers"]),
             }
             for name, m in sorted(models.items())
         },
@@ -315,16 +348,21 @@ def format_summary(summary: dict[str, Any], compare_price: list[float] | None = 
                 cost = f"~${m['cost_usd']:.4f}"
             tps = m["output_tokens_per_s_p50"]
             rows.append([
-                name, str(m["calls"]), f"{est}{m['input_tokens']:,}",
+                name, ", ".join(m["providers"]), str(m["calls"]), f"{est}{m['input_tokens']:,}",
                 f"{est}{m['output_tokens']:,}", _secs(m["ttft_p50_s"]),
                 "–" if tps is None else f"{tps:.1f}", cost,
             ])
         parts.append(_table(
-            ["Model", "Calls", "Input tokens", "Output tokens", "TTFT p50", "Tokens/s p50",
-             "Cost"], rows,
+            ["Model", "Backend", "Calls", "Input tokens", "Output tokens", "TTFT p50",
+             "Tokens/s p50", "Cost"], rows,
         ))
         if any(m["tokens_estimated"] for m in summary["models"].values()):
-            parts.append("~ Estimated at 4 characters per token (the CLI reports no usage).")
+            parts.append(
+                "~ Estimated at 4 characters per token from the text Elms sends and gets back "
+                "(the CLIs are not asked for usage). A CLI's own system prompt is not counted, "
+                "so input tokens and cost are a lower bound, and its timing is the whole call, "
+                "so it is left out of TTFT."
+            )
     if summary["tools"]:
         parts.append(_table(
             ["Tool", "Calls", "OK", "Errors", "Declined", "Blocked", "Run time p50"],
@@ -365,11 +403,22 @@ def main(argv: list[str]) -> int:
                    help="Only the last N days, today included (default 7; 0 for all)")
     p.add_argument("--dir", type=Path, help="Trace folder (default: config trace_dir)")
     p.add_argument("--json", action="store_true", help="Print the summary as JSON")
+    p.add_argument("--prune", type=int, metavar="DAYS",
+                   help="Delete trace files older than the last DAYS days, then exit")
     p.add_argument("--compare-price", type=_price_pair, metavar="IN,OUT",
                    help="Also show what the local tokens would cost at these cloud rates "
                         "(USD per million input and output tokens)")
     args = p.parse_args(argv)
     trace_dir = (args.dir or default_trace_dir()).expanduser()
+    if args.prune is not None:
+        if args.prune < 1:
+            p.error("--prune needs 1 or more days")
+        keep = set(trace_files(trace_dir, args.prune))
+        old = [f for f in trace_files(trace_dir) if f not in keep]
+        for f in old:
+            f.unlink()
+        print(f"Deleted {_n(len(old), 'trace file')} from {trace_dir}.")
+        return 0
     files = trace_files(trace_dir, None if args.days <= 0 else args.days)
     summary = summarize(read_spans(files))
     if args.json:
