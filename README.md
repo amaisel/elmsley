@@ -36,9 +36,11 @@ uv run elms eval report evals/results/round3/*.json --cases
   on your Mac, so your chat is never sent to a cloud model. Web searches,
   which the model writes from your request, go to public search engines
   through [`ddgs`](https://pypi.org/project/ddgs/), and pages it browses are
-  fetched from the web. An opt-in cloud fallback for documents too large to
-  read locally is planned but not built yet; today, long documents are
-  truncated at 50,000 characters.
+  fetched from the web. The one way a request reaches a cloud model is the
+  [model router](#local-to-cloud-routing-experiment), which is off unless you
+  turn it on and name the cloud model. A cloud fallback for documents too
+  large to read locally is not built yet; today, long documents are truncated
+  at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
   LangChain or LangGraph: web search and page browsing, Gmail (read, triage,
   draft, send, reply, forward, labels, attachments), Google Calendar (list,
@@ -149,6 +151,49 @@ in memory for one request and excludes user messages and tool results.
 It defaults to off. [Check the cache and benchmark all four combinations](evals/README.md#prompt-caching)
 of tool routing and caching. Timing and task quality on the 4B model are
 still unmeasured.
+
+### Local-to-cloud routing experiment
+
+Most requests are easy for the local model; a few lose most of its points.
+With the router on, Elms scores each request from its own text, before any
+model or tool runs, and sends the hard ones to a cloud model you name. Since
+the score comes from your request alone, a planted instruction in an email or
+web page can't raise it. The rules add points for a write that reaches other people or is hard to undo
+(+2), a request that spans two of web, mail, calendar, to-dos and files (+2),
+a comparison or research question (+2), a bulk write (+1), chained steps
+(+1) and a long request (+1). A score of 2 or more goes to the cloud. Each
+decision lists the rules behind it. Optionally, a request that started
+locally moves to the cloud after a set number of tool calls or a local error.
+That escalation is the model's doing, not your request's: a planted
+instruction can make the local model call tools or fail. It also sends what
+the tools have read so far (mail, notes, pages), so Elms always asks before
+an escalation and names how many tool results go with it.
+
+It is off by default and needs two settings:
+
+```toml
+# ~/.config/elmsley/config.toml
+model_router = "rules"
+cloud_model = "llm:gpt-6.1-terra"   # claude[:MODEL], codex[:MODEL], gemini[:MODEL] or llm:MODEL
+# router_threshold = 2
+# router_escalate_after = 0         # 0 never escalates
+# router_confirm = true             # ask before each request leaves the Mac;
+                                    # false prints a notice, but escalation still asks
+```
+
+or `elms --router rules --cloud-model llm:gpt-6.1-terra "..."` for one run.
+The command line asks before each routed request leaves the Mac and says
+whether earlier turns and tool results go with it. Anything but yes keeps
+the request on the local model. So does a run with no terminal to ask, such
+as a prompt piped in on stdin. Each model call is logged to
+`~/.config/elmsley/routing.log` with the backend, score, reasons, latency and
+estimated tokens, never the conversation. The web UI always stays local.
+
+Is it worth it? `elms eval --router rules` runs the suite routed, and
+`elms eval tradeoff` compares local-only, cloud-only and routed runs on
+pass rate, share of tasks sent to the cloud, estimated cost and latency, as
+a table and an SVG chart. [Run the comparison](evals/README.md#model-routing).
+No routed run has been recorded yet.
 
 ### Historical results
 
