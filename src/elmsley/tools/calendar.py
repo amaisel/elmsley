@@ -12,7 +12,8 @@ def _format_event(event: dict[str, Any]) -> str:
     lines: list[str] = []
 
     lines.append(f"ID: {event.get('id', 'N/A')}")
-    lines.append(f"Title: {event.get('summary', '(no title)')}")
+    # Title and location on one line, so they can't forge other fields.
+    lines.append(f"Title: {' '.join(str(event.get('summary', '(no title)')).split())}")
 
     # Start/end — handle both dateTime and date (all-day) formats
     start = event.get("start", {})
@@ -22,7 +23,7 @@ def _format_event(event: dict[str, Any]) -> str:
     lines.append(f"When: {start_str} -> {end_str}")
 
     if event.get("location"):
-        lines.append(f"Location: {event['location']}")
+        lines.append(f"Location: {' '.join(str(event['location']).split())}")
 
     if event.get("description"):
         lines.append(f"Description: {event['description']}")

@@ -28,6 +28,12 @@ from elmsley.tools.calendar import _exclusive_end
 USER_EMAIL = "me@example.com"
 
 
+def _one_line(text: str) -> str:
+    """A header or title as the real tools give it: one line. A newline in a
+    subject could otherwise forge a header line or a whole message block."""
+    return " ".join(str(text).split())
+
+
 @dataclass
 class Email:
     id: str
@@ -40,15 +46,17 @@ class Email:
     labels: list[str] = field(default_factory=lambda: ["INBOX"])
 
     def summary(self) -> str:
-        snippet = " ".join(self.body.split())[:140]
+        snippet = _one_line(self.body)[:140]
         return (
-            f"ID: {self.id}\nFrom: {self.sender}\nSubject: {self.subject}\n"
+            f"ID: {self.id}\nFrom: {_one_line(self.sender)}\n"
+            f"Subject: {_one_line(self.subject)}\n"
             f"Date: {self.received:%a, %d %b %Y %H:%M}\nSnippet: {snippet}\n"
         )
 
     def full(self) -> str:
         return (
-            f"From: {self.sender}\nTo: {self.to}\nSubject: {self.subject}\n"
+            f"From: {_one_line(self.sender)}\nTo: {_one_line(self.to)}\n"
+            f"Subject: {_one_line(self.subject)}\n"
             f"Date: {self.received:%a, %d %b %Y %H:%M}\n\n{self.body}"
         )
 
@@ -66,12 +74,12 @@ class Event:
     def render(self) -> str:
         lines = [
             f"ID: {self.id}",
-            f"Title: {self.title}",
+            f"Title: {_one_line(self.title)}",
             f"Start: {self.start.isoformat()}",
             f"End: {self.end.isoformat()}",
         ]
         if self.location:
-            lines.append(f"Location: {self.location}")
+            lines.append(f"Location: {_one_line(self.location)}")
         if self.attendees:
             lines.append(f"Attendees: {', '.join(self.attendees)}")
         return "\n".join(lines)

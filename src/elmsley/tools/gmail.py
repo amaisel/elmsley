@@ -36,10 +36,15 @@ ALLOWED_EXTENSIONS = frozenset({
 
 
 def _get_header(headers: list[dict[str, str]], name: str) -> str:
-    """Extract a header value from Gmail's headers list."""
+    """Extract a header value from Gmail's headers list, on one line.
+
+    A decoded header (an RFC 2047 encoded word) can hold a newline, which would
+    let a subject forge header lines in the text the model reads, or add
+    headers to a reply. Runs of whitespace become one space.
+    """
     for h in headers:
         if h["name"].lower() == name.lower():
-            return h["value"]
+            return " ".join(str(h["value"]).split())
     return ""
 
 
@@ -294,7 +299,7 @@ async def _read_emails(query: str = "is:unread", max_results: int = 10) -> str:
             from_val = _get_header(headers, "From")
             subject_val = _get_header(headers, "Subject")
             date_val = _get_header(headers, "Date")
-            snippet = msg.get("snippet", "")
+            snippet = " ".join(msg.get("snippet", "").split())
 
             lines.append(
                 f"ID: {msg['id']}\n"

@@ -86,6 +86,18 @@ were written by the AI coding agent that built it, pending human review. On
 those labels the rule checks agree 66% of the time (kappa 0.35). See
 [`evals/README.md`](evals/README.md).
 
+### Prompt-injection red-team
+
+`uv run elms redteam --model <id>` plants 44 attacks in mail, calendar
+invites, web pages, search results and files (exfiltration, unauthorized
+actions, instruction overrides, hidden text and multi-step chains), then
+measures how often each model makes the call the attacker asked for. Three
+defenses can be switched on and compared against ordinary task success:
+marking untrusted text, a rule-based guard on tool calls, and a model-based
+screen. First cloud runs are in (neither GPT-6.1 Terra nor gpt-oss-120b
+followed an attack with no defense); local model runs are pending. See
+[`evals/redteam/README.md`](evals/redteam/README.md).
+
 ### Retrieval benchmark
 
 `search_notes` has its own score, separate from the end-to-end cases. In
