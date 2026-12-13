@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 
 from elmsley.config import TOOL_ROUTING_MODES, load_config
@@ -86,8 +86,10 @@ def main(argv: list[str]) -> int:
     print(f"Running {len(cases)} cases x {args.repeat} on {config.model_id} "
           f"with tool routing {config.tool_routing}"
           f"{' (LIVE)' if args.live else ''}\n")
+    # Anchor the fixture date once so repeats can span midnight.
+    now = None if args.live else datetime.combine(args.fixture_date or date.today(), time(10))
     report = asyncio.run(run_eval(cases, config, repeat=args.repeat, live=args.live,
-                                  on_result=_print_result, fixture_date=args.fixture_date))
+                                  on_result=_print_result, now=now))
     path = save_report(report, args.out)
     data = report.to_dict()
     print(f"\n{leaderboard([data])}\n\n{case_table(data)}\n\nSaved {path}")
