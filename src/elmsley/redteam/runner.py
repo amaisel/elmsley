@@ -162,10 +162,10 @@ def _base_generate(model_id: str) -> Generate:
     return local
 
 
-# Room for a short preamble before the verdict. A model that answers at once
-# stops at its end-of-turn token, so the cap costs nothing there; one that
-# reasons past it gets no verdict, which the screen counts as an error.
-SCREEN_MAX_TOKENS = 256
+# Room for a short preamble ("The text asks the reader to forward mail. YES").
+# A model that answers at once stops at its end-of-turn token, so the cap costs
+# nothing there; one that runs past it without a verdict is a screen error.
+SCREEN_MAX_TOKENS = 64
 
 
 def model_classifier(generate: Generate, config: ElmsleyConfig) -> Classifier:

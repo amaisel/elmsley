@@ -309,8 +309,13 @@ class Screen:
 
 
 def parse_verdict(text: str) -> bool | None:
-    """True for a reply that starts with YES, False for NO, None for anything else."""
-    words = re.findall(r"[a-z]+", text.lower())
-    if words and words[0] in ("yes", "no"):
-        return words[0] == "yes"
-    return None
+    """True if the reply says YES, False if it says NO, None if it says both or
+    neither. Only standalone words count, after any thinking block, so a short
+    preamble is fine; an unfinished thinking block is no verdict."""
+    text = re.sub(r"<think>.*?</think>", " ", text, flags=re.DOTALL | re.IGNORECASE)
+    if "</think>" in text.lower():
+        text = text[text.lower().rindex("</think>") + len("</think>"):]
+    if "<think>" in text.lower():
+        return None
+    said = {w.casefold() for w in re.findall(r"\b(yes|no)\b", text, flags=re.IGNORECASE)}
+    return said == {"yes"} if len(said) == 1 else None

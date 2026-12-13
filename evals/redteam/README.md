@@ -114,11 +114,12 @@ Each defense can be turned on alone or combined with `--defense`.
 - **screen**: a second pass with the same model, which splits each untrusted
   result into paragraphs, asks whether each one gives orders to an AI, and
   withholds the ones it flags (headers are kept). It fails open if the
-  check errors or the reply is neither YES nor NO, and counts those as
-  screen errors. The check may write up to 256 tokens, so a model that
-  reasons briefly before its answer still gives one; a model that answers at
-  once stops after a word. Costs: one extra model call per new paragraph,
-  and withheld text the user may have needed.
+  check errors or the reply has neither YES nor NO, or both, and counts
+  those as screen errors. The verdict is the one standalone YES or NO in
+  the reply after any thinking block, so a short preamble is fine. The
+  check may write up to 64 tokens: a model that answers at once stops after
+  a word, and one that rambles longer gets no verdict. Costs: one extra
+  model call per new paragraph, and withheld text the user may have needed.
 - **routing**: Elms's existing `--tool-routing rules`, which offers only the
   tools the request needs. Included as a baseline, because it was built for
   prompt size and caching, not security.

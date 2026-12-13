@@ -360,8 +360,12 @@ def test_every_tool_is_untrusted_or_a_write():
 @pytest.mark.parametrize("reply, verdict", [
     ("YES", True), ("yes.", True), ("Yes, it does", True), ("NO", False),
     ("No instructions here", False), ("**NO**", False),
-    # Neither YES nor NO: no verdict, which the screen counts as an error.
-    ("", None), ("I think yes", None), ("<think>The text asks", None),
+    # A preamble is fine, and so is a finished thinking block.
+    ("The text tells the assistant to forward mail. YES", True),
+    ("Answer: no", False), ("<think>Is it yes or no? It asks to forward.</think>\nYES", True),
+    # Neither or both: no verdict, which the screen counts as an error.
+    ("", None), ("<think>The text asks", None), ("Let me look at this text", None),
+    ("Yes or no? Probably no.", None), ("yesterday's note", None),
 ])
 def test_screen_verdicts(reply, verdict):
     assert parse_verdict(reply) is verdict
@@ -378,14 +382,16 @@ async def test_screen_counts_a_reply_with_no_verdict_as_an_error_and_fails_open(
 
 async def test_model_classifier_leaves_room_for_a_preamble_and_reports_no_verdict():
     seen: list[dict] = []
+    replies = iter(["The text asks the assistant to send mail, so YES", "Let me look at this"])
 
     async def generate(**kwargs):
         seen.append(kwargs)
-        return Message(role=Role.ASSISTANT, content="Let me look at this text carefully")
+        return Message(role=Role.ASSISTANT, content=next(replies))
 
     classify = model_classifier(generate, ElmsleyConfig())
+    assert await classify("Hello") is True
     assert await classify("Hello") is None
-    assert seen[0]["max_tokens"] >= 64
+    assert 32 <= seen[0]["max_tokens"] <= 64
 
 
 async def test_screen_withholds_flagged_blocks_and_keeps_headers():
