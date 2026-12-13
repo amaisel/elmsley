@@ -34,6 +34,9 @@ class ElmsleyConfig:
     enable_thinking: bool = False
     tool_routing: str = "all"
     prompt_cache: bool = False
+    # Folder that `elms index` reads when no --notes-dir is given. Empty means
+    # none: notes search stays off until the user builds an index.
+    notes_dir: str = ""
     # Local tracing (see elmsley/tracing.py). Off by default. When on, each turn,
     # model call and tool call is appended to a JSON-lines file in trace_dir:
     # counts, timings and outcomes only, never prompts, replies or tool arguments.
@@ -98,6 +101,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
     mid = str(c.model_id).strip() or DEFAULT_MODEL
     adir = str(c.attachment_dir).strip() or "~/Downloads"
     cred = str(c.credentials_path).strip() or "~/.config/elmsley/credentials.json"
+    notes_dir = str(c.notes_dir or "").strip()
     routing = str(c.tool_routing).strip().lower()
     if routing not in TOOL_ROUTING_MODES:
         routing = "all"
@@ -118,6 +122,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         trace=c.trace is True,
         trace_dir=str(c.trace_dir).strip() or "~/.config/elmsley/traces",
         trace_prices=_normalize_prices(c.trace_prices),
+        notes_dir=notes_dir,
     )
 
 
@@ -142,5 +147,7 @@ def save_default_config() -> None:
         'autonomy_level = "medium"\n'
         "# Mail can only attach files from inside this folder.\n"
         'attachment_dir = "~/Downloads"\n'
+        "# Notes search is off until you index a folder: elms index --notes-dir ~/Notes\n"
+        '# notes_dir = "~/Notes"\n'
     )
 

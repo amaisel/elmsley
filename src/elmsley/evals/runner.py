@@ -158,6 +158,7 @@ def build_case_world(case: Case, now: datetime | None = None) -> World:
             unread=bool(spec.get("unread", True)),
         ))
     world.pages.update(case.pages)
+    world.notes.update(case.notes)
     return world
 
 

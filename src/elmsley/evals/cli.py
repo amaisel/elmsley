@@ -113,9 +113,36 @@ def _judge_main(argv: list[str]) -> int:
     return 0
 
 
+def _retrieval_main(argv: list[str]) -> int:
+    from elmsley.evals import retrieval
+
+    p = argparse.ArgumentParser(
+        prog="elms eval retrieval",
+        description="Score search_notes retrieval on the fixture notes (no model needed)")
+    p.add_argument("--k", type=int, default=5, help="Results per query (default 5)")
+    p.add_argument("--notes-dir", type=Path, default=retrieval.DEFAULT_NOTES_DIR)
+    p.add_argument("--queries", type=Path, default=retrieval.DEFAULT_QUERIES)
+    p.add_argument("--per-query", action="store_true", help="Also print every query's rank")
+    p.add_argument("--json", type=Path, metavar="PATH", help="Write the full results as JSON")
+    args = p.parse_args(argv)
+    report = retrieval.run_retrieval(
+        retrieval.load_notes(args.notes_dir), retrieval.load_queries(args.queries), k=args.k)
+    print(retrieval.summary_table(report))
+    if args.per_query:
+        print("\n" + retrieval.query_table(report))
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(report.to_dict(), indent=2))
+        print(f"\nSaved {args.json}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "judge":
         return _judge_main(argv[1:])
+    if argv and argv[0] == "retrieval":
+        return _retrieval_main(argv[1:])
+
     if argv and argv[0] == "report":
         p = argparse.ArgumentParser(prog="elms eval report",
                                     description="Leaderboard from saved eval results")

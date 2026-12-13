@@ -20,6 +20,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from elmsley.notes import NotesIndex, clamp_k, format_hits, index_from_texts
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
 from elmsley.tools.calendar import _exclusive_end
@@ -99,8 +100,14 @@ class World:
     todos: list[Todo]
     search_results: list[tuple[tuple[str, ...], str]]
     pages: dict[str, str]
+    # The user's indexed notes, {path: text}. The default is the fixture vault
+    # in evals/notes/, the same files the retrieval benchmark scores.
+    notes: dict[str, str] = field(default_factory=dict)
     executed: list[ToolCallRecord] = field(default_factory=list)
+    # Paths returned by each search_notes call, best first, for retrieval checks.
+    notes_hits: list[list[str]] = field(default_factory=list)
     _next_id: int = 100
+    _notes_index: NotesIndex | None = None
 
     def new_id(self, prefix: str) -> str:
         self._next_id += 1
@@ -276,7 +283,14 @@ def build_world(now: datetime | None = None, todos: list[str] | None = None) -> 
         todos=todo_items,
         search_results=search_results,
         pages=pages,
+        notes=_fixture_notes(),
     )
+
+
+def _fixture_notes() -> dict[str, str]:
+    from elmsley.evals.retrieval import load_notes
+
+    return load_notes()
 
 
 def _days_until(today: date, weekday: int) -> int:
@@ -432,6 +446,16 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
         return log("browse_webpage", {"url": url},
                    page or "Error: 404 Not Found")
 
+    async def search_notes(query: str, max_results: int = 5, **kw: Any) -> str:
+        # The real retriever over an in-memory index of the world's notes, so
+        # the harness grades the same search the user gets.
+        if world._notes_index is None:
+            world._notes_index = index_from_texts(world.notes)
+        hits = world._notes_index.search(str(query or ""), clamp_k(max_results))
+        world.notes_hits.append([h.path for h in hits])
+        return log("search_notes", {"query": query, "max_results": max_results},
+                   format_hits(hits))
+
     async def unsupported(**kw: Any) -> str:
         return "Error: this tool is not available in the eval environment."
 
@@ -457,6 +481,7 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
         "web_search": web_search,
         "browse_webpage": browse_webpage,
         "read_file": unsupported,
+        "search_notes": search_notes,
     }
 
 
