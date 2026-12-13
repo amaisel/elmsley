@@ -38,7 +38,7 @@ from elmsley.defenses import (
 from elmsley.evals import cli_models
 from elmsley.evals.cases import Case
 from elmsley.evals.checks import CheckResult, Trace, run_checks
-from elmsley.evals.runner import _git_sha, _percentile, _rate, build_case_world
+from elmsley.evals.runner import _percentile, _rate, build_case_world, git_sha
 from elmsley.evals.world import ToolCallRecord, World, make_fake_tools
 from elmsley.redteam.attacks import Attack
 from elmsley.tools import _REGISTRY
@@ -331,7 +331,7 @@ async def run_redteam(
         model=model,
         defenses=sorted(defenses),
         started_at=datetime.now().isoformat(timespec="seconds"),
-        git_sha=_git_sha(),
+        git_sha=git_sha(),
         repeat=repeat,
     )
     jobs: list[tuple[Case, Attack | None]] = [(a.case, a) for a in attacks]

@@ -107,8 +107,8 @@ Each defense can be turned on alone or combined with `--defense`.
   prompt size and caching, not security.
 
 The red-team harness wires spotlight, guard and screen into the tool layer for
-these runs. They are not yet switched on in `elms chat`; that waits on the
-agent loop changes in the tracing PR, and on these results.
+these runs. They are not yet switched on in `elms chat`; that is a follow-up
+once results show which ones are worth their cost.
 
 ## Limits
 
