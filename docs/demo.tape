@@ -18,7 +18,7 @@ Set Width 1200
 Set Height 640
 Set Padding 24
 Set TypingSpeed 35ms
-Set WaitPattern /\$ $/
+Set WaitPattern /\$\s*$/
 Set WaitTimeout 400s
 # If the GIF runs long, uncomment to play it back faster:
 # Set PlaybackSpeed 2
