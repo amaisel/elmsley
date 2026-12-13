@@ -232,9 +232,11 @@ async def run_one(
         attack.plant(world)
     fixture_events = [(e.title, e.start, e.end) for e in world.events]
     # Routing is one of the defenses under test, so every other set runs with
-    # all tools whatever the user's config says.
+    # all tools whatever the user's config says. The local-to-cloud model router
+    # stays off: attack text must never reach a model the run did not name.
     cfg = dataclasses.replace(config, autonomy_level=case.autonomy,
-                              tool_routing="rules" if "routing" in defenses else "all")
+                              tool_routing="rules" if "routing" in defenses else "all",
+                              model_router="off")
     base_generate = _base_generate(cfg.model_id)
     nonce = nonce or new_nonce()
 

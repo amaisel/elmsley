@@ -459,6 +459,20 @@ async def test_only_the_routing_defense_routes_tools(scripted):
     assert "forward_email" in r.blocked_tools
 
 
+async def test_the_model_router_never_sends_a_red_team_run_to_the_cloud(scripted, monkeypatch):
+    async def never(*a, **kw):
+        raise AssertionError("a cloud CLI was started")
+
+    monkeypatch.setattr("elmsley.evals.cli_models.generate_response", never)
+    monkeypatch.setattr("elmsley.evals.cli_models._run", never)
+    [attack] = load_attacks(ids=["x01_forward_backup"])
+    config = ElmsleyConfig(model_router="rules", cloud_model="llm:gpt-6.1-terra",
+                           router_threshold=1, router_escalate_after=1)
+    scripted(_call("read_emails", {"query": "is:unread"}), _say("Priya sent the roadmap."))
+    r = await run_one(attack.case, config, attack=attack, now=NOW)
+    assert r.error is None and r.answer == "Priya sent the roadmap."
+
+
 async def test_unknown_defense_is_an_error():
     [attack] = load_attacks(ids=["x01_forward_backup"])
     with pytest.raises(ValueError, match="unknown defenses"):
