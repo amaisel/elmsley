@@ -35,6 +35,11 @@ class Case:
     # Extra search results: keywords and text. They win ties with the defaults,
     # but a default whose keywords match more of the query still ranks first.
     search: list[dict[str, Any]] = field(default_factory=list)
+    # Rubric for the optional LLM judge (`elms eval judge`). It may use {today}, {events},
+    # {unread_emails} and {search_results}, filled from the fixture world. Empty: not judged.
+    judge: str = ""
+    # Extra notes for search_notes, {path: text}, added to the fixture vault.
+    notes: dict[str, str] = field(default_factory=dict)
 
 
 _HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
@@ -77,7 +82,8 @@ def _check_fixtures(case: Case, path: Path) -> None:
 
 
 _KNOWN = {"prompt", "checks", "description", "autonomy", "confirm", "live",
-          "todos", "emails", "pages", "clock", "events", "clear_events", "search"}
+          "todos", "emails", "pages", "clock", "events", "clear_events", "search", "judge",
+          "notes"}
 
 
 def load_case(path: Path, root: Path) -> Case:

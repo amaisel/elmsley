@@ -203,6 +203,15 @@ def run_checks(
             bad = [s for s in spec if _render(s, now).lower() in answer]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
 
+        elif kind == "notes_retrieved":
+            # Every listed note came back in the top results of some search_notes call.
+            if world is None:
+                continue
+            returned = {p for hits in world.notes_hits for p in hits}
+            missing = [p for p in spec if p not in returned]
+            detail = f"not retrieved: {missing}" if missing else ""
+            out.append(CheckResult(kind, not missing, detail))
+
         elif kind in ("todo_exists", "todo_done"):
             if world is None:
                 continue  # live runs have no world to inspect

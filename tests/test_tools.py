@@ -3,7 +3,7 @@ from elmsley.tools import get_all_tools, get_tool, tools_as_json_schema
 
 EXPECTED_TOOLS = {
     "web_search", "browse_webpage",
-    "read_file",
+    "read_file", "search_notes",
     "send_email", "read_emails", "read_email",
     "reply_email", "forward_email", "create_draft",
     "manage_email", "download_attachment",
@@ -30,7 +30,8 @@ def test_get_tool_returns_none_for_unknown():
     assert get_tool("nonexistent_tool") is None
 
 
-def test_tools_as_json_schema():
+def test_tools_as_json_schema(tmp_config):
+    (tmp_config / "notes.db").touch()  # search_notes is offered only with an index
     schema = tools_as_json_schema()
     assert isinstance(schema, list)
     assert len(schema) == len(EXPECTED_TOOLS)

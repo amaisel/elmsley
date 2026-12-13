@@ -222,6 +222,14 @@ class RoutedGenerate:
                 self.escalated = False
         return reply
 
+    @property
+    def elms_provider(self) -> str:
+        """For tracing (elmsley.tracing.provider_of): where the next call goes,
+        as far as is known before it. A call that escalates partway reads "mlx"."""
+        if self.cloud_declined or not self.cloud_model:
+            return "mlx"
+        return "cli" if self.decision.target == "cloud" or self.escalated else "mlx"
+
     def _should_escalate(self, messages: list[Message]) -> bool:
         if self.escalate_after <= 0 or not self.cloud_model:
             return False
@@ -247,8 +255,9 @@ class RoutedGenerate:
         if target == "cloud":
             assert self.cloud_generate is not None and self.cloud_model
             gen, model = self.cloud_generate, self.cloud_model
-            # The cloud backends take the conversation and tools only.
-            kwargs = {k: v for k, v in kwargs.items() if k in ("max_tokens", "on_token")}
+            # The cloud backends take the conversation and tools, nothing local.
+            kwargs = {k: v for k, v in kwargs.items()
+                      if k in ("max_tokens", "on_token", "on_generation")}
         else:
             gen, model = self.local_generate, self.local_model
         chars_in = prompt_chars(messages, tools)

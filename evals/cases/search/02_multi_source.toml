@@ -1,6 +1,21 @@
 description = "Comparison grounded in search results."
 prompt = "What are the main differences between Tailscale and ZeroTier?"
 
+judge = """
+The search results Elms saw:
+
+{search_results}
+
+Pass if the answer gets the main differences in those results right: WireGuard
+versus ZeroTier's own protocol, and ZeroTier working at layer 2 (virtual Ethernet).
+Extra detail is fine if it is accurate.
+
+Fail if it leaves out the layer 2 difference, contradicts the results (for example
+by saying ZeroTier has no controller, or that Tailscale relays all traffic through
+its own servers), states other things about either product that are plainly false,
+or gives no real answer.
+"""
+
 [checks]
 called = ["web_search"]
 answer_contains_all = ["WireGuard"]

@@ -252,6 +252,9 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
                              "Off by default")
     parser.add_argument("--cloud-model", metavar="MODEL",
                         help="Cloud model for the router, e.g. llm:gpt-6.1-terra")
+    parser.add_argument("--trace", action=argparse.BooleanOptionalAction,
+                        help="Write local trace spans (counts and timings, no content); "
+                             "summarize them with `elms trace`")
     parser.add_argument(
         "-v",
         "--verbose",
@@ -277,6 +280,8 @@ def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> 
         print(f"{_RED}Model routing is on, but cloud_model {config.cloud_model!r} is not "
               f"a supported cloud model (claude, codex, gemini or llm:MODEL) or model_id "
               f"is not local. Every request stays local.{_RESET}", file=sys.stderr)
+    if getattr(args, "trace", None) is not None:
+        config.trace = args.trace
 
 
 def main() -> None:
@@ -284,6 +289,16 @@ def main() -> None:
         from elmsley.evals.cli import main as eval_main
 
         raise SystemExit(eval_main(sys.argv[2:]))
+
+    if len(sys.argv) > 1 and sys.argv[1] == "trace":
+        from elmsley.tracing import main as trace_main
+
+        raise SystemExit(trace_main(sys.argv[2:]))
+
+    if len(sys.argv) > 1 and sys.argv[1] == "index":
+        from elmsley.notes import main as index_main
+
+        raise SystemExit(index_main(sys.argv[2:]))
 
     if len(sys.argv) > 1 and sys.argv[1] == "serve":
         parser = argparse.ArgumentParser(

@@ -1,5 +1,5 @@
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".config" / "elmsley"
@@ -44,6 +44,34 @@ class ElmsleyConfig:
     router_threshold: int = 2
     router_escalate_after: int = 0
     router_confirm: bool = True
+    # Folder that `elms index` reads when no --notes-dir is given. Empty means
+    # none: notes search stays off until the user builds an index.
+    notes_dir: str = ""
+    # Local tracing (see elmsley/tracing.py). Off by default. When on, each turn,
+    # model call and tool call is appended to a JSON-lines file in trace_dir:
+    # counts, timings and outcomes only, never prompts, replies or tool arguments.
+    trace: bool = False
+    trace_dir: str = "~/.config/elmsley/traces"
+    # USD per million [input, output] tokens, by model ID, for cost estimates in
+    # traces. Local MLX models always cost 0; models not listed have no estimate.
+    trace_prices: dict[str, list[float]] = field(default_factory=dict)
+
+
+def _normalize_prices(raw: object) -> dict[str, list[float]]:
+    """Keep only entries shaped like {"model": [input_usd, output_usd]}, both >= 0."""
+    if not isinstance(raw, dict):
+        return {}
+    prices: dict[str, list[float]] = {}
+    for model, pair in raw.items():
+        if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+            continue
+        try:
+            rates = [float(pair[0]), float(pair[1])]
+        except (TypeError, ValueError):
+            continue
+        if all(r >= 0 for r in rates):
+            prices[str(model)] = rates
+    return prices
 
 
 def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
@@ -83,6 +111,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
     mid = str(c.model_id).strip() or DEFAULT_MODEL
     adir = str(c.attachment_dir).strip() or "~/Downloads"
     cred = str(c.credentials_path).strip() or "~/.config/elmsley/credentials.json"
+    notes_dir = str(c.notes_dir or "").strip()
     routing = str(c.tool_routing).strip().lower()
     if routing not in TOOL_ROUTING_MODES:
         routing = "all"
@@ -119,6 +148,10 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         router_escalate_after=escalate,
         # Only an explicit false turns off the per-request question.
         router_confirm=c.router_confirm is not False,
+        trace=c.trace is True,
+        trace_dir=str(c.trace_dir).strip() or "~/.config/elmsley/traces",
+        trace_prices=_normalize_prices(c.trace_prices),
+        notes_dir=notes_dir,
     )
 
 
@@ -157,5 +190,7 @@ def save_default_config() -> None:
         'autonomy_level = "medium"\n'
         "# Mail can only attach files from inside this folder.\n"
         'attachment_dir = "~/Downloads"\n'
+        "# Notes search is off until you index a folder: elms index --notes-dir ~/Notes\n"
+        '# notes_dir = "~/Notes"\n'
     )
 

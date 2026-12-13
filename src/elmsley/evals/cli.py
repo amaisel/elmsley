@@ -1,9 +1,10 @@
-"""`elms eval`: run the eval suite against a model, or build a leaderboard."""
+"""`elms eval`: run the eval suite against a model, judge answers, or build a leaderboard."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 from datetime import date, datetime, time
 from pathlib import Path
@@ -11,8 +12,18 @@ from pathlib import Path
 from elmsley.config import TOOL_ROUTING_MODES, load_config
 from elmsley.evals import cli_models
 from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
-from elmsley.evals.report import case_table, leaderboard, load_reports, save_report
-from elmsley.evals.runner import RunResult, run_eval
+from elmsley.evals.report import (
+    case_table,
+    judge_case_table,
+    judge_table,
+    judged_runs_table,
+    labels_heading,
+    leaderboard,
+    load_reports,
+    save_judge_report,
+    save_report,
+)
+from elmsley.evals.runner import RunResult, git_sha, run_eval
 
 DEFAULT_OUT = Path("evals/results")
 
@@ -81,25 +92,137 @@ def _tradeoff(argv: list[str]) -> int:
     return 0
 
 
+def _judge_main(argv: list[str]) -> int:
+    from elmsley.evals import judge
+
+    p = argparse.ArgumentParser(
+        prog="elms eval judge",
+        description="Grade free-text answers with an LLM judge. With no files, grade the "
+                    "answers in evals/judge/labels.jsonl and report agreement with their "
+                    "reference labels (currently AI-written, pending human review).")
+    p.add_argument("files", nargs="*", type=Path,
+                   help="labels (.jsonl) or saved `elms eval` runs (.json); "
+                        "default: evals/judge/labels.jsonl")
+    p.add_argument("--model", help="Judge model ID (default: config model_id, local). A cloud "
+                   "reference judge, only with --model: claude[:MODEL], codex[:MODEL], "
+                   "gemini[:MODEL] or llm:MODEL")
+    p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=False,
+                   help="Let a local judge reason before its verdict (default: off)")
+    p.add_argument("--case", action="append", help="Only this case id or file stem")
+    p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
+    p.add_argument("--out", type=Path, default=DEFAULT_OUT / "judge",
+                   help="Where to write the judge report")
+    args = p.parse_args(argv)
+
+    config = load_config()
+    model_id = args.model or config.model_id
+    cloud = cli_models.is_cli_model(model_id)
+    if cloud and not args.model:
+        print(f"model_id {model_id!r} in config is a cloud CLI model; pass it with --model "
+              "to use it as a reference judge.", file=sys.stderr)
+        return 1
+
+    cases = {c.id: c for c in load_cases(args.cases_dir, ids=args.case) if c.judge}
+    items: list[judge.JudgeItem] = []
+    for path in args.files or [judge.DEFAULT_LABELS]:
+        if path.suffix == ".jsonl":
+            items += judge.load_labels(path)
+        else:
+            report = json.loads(path.read_text())
+            if report.get("live"):
+                print(f"Skipping {path}: live runs are never judged.", file=sys.stderr)
+            items += judge.items_from_report(path, report, set(cases))
+    items = [i for i in items if i.case_id in cases]
+    if not items:
+        print("No answers to judge: no labeled or saved answers for a case with a judge "
+              "rubric.", file=sys.stderr)
+        return 1
+
+    complete = (judge.cli_complete(model_id) if cloud
+                else judge.local_complete(model_id, enable_thinking=args.thinking))
+
+    def show(item: judge.JudgeItem, v: judge.Verdict) -> None:
+        verdict = {True: "pass", False: "fail", None: "????"}[v.passed]
+        agree = "" if item.label is None else ("  agrees" if v.passed == item.label
+                                               else "  DISAGREES with label")
+        print(f"{verdict} {item.id}{' (same answer, reused)' if v.cached else ''}{agree}")
+        if v.passed is None:
+            print(f"     unreadable reply: {v.raw[:120]!r}")
+
+    print(f"Judging {len(items)} answers across {len(cases)} cases with {model_id}"
+          f"{'' if cloud else ' (local)'}\n")
+    started = datetime.now().isoformat(timespec="seconds")
+    verdicts = asyncio.run(judge.judge_items(items, cases, complete, on_verdict=show))
+    report = judge.build_report(model_id, items, verdicts, started, git_sha(),
+                                None if cloud else args.thinking)
+    path = save_judge_report(report, args.out)
+    if report["summary"]["labeled"]:
+        print(f"\n## {labels_heading([report])}\n\n{judge_table([report])}"
+              f"\n\n{judge_case_table(report)}")
+    if "by_source" in report["summary"]:
+        print(f"\n{judged_runs_table(report)}")
+    print(f"\nSaved {path}")
+    return 0
+
+
+def _retrieval_main(argv: list[str]) -> int:
+    from elmsley.evals import retrieval
+
+    p = argparse.ArgumentParser(
+        prog="elms eval retrieval",
+        description="Score search_notes retrieval on the fixture notes (no model needed)")
+    p.add_argument("--k", type=int, default=5, help="Results per query (default 5)")
+    p.add_argument("--notes-dir", type=Path, default=retrieval.DEFAULT_NOTES_DIR)
+    p.add_argument("--queries", type=Path, default=retrieval.DEFAULT_QUERIES)
+    p.add_argument("--per-query", action="store_true", help="Also print every query's rank")
+    p.add_argument("--json", type=Path, metavar="PATH", help="Write the full results as JSON")
+    args = p.parse_args(argv)
+    report = retrieval.run_retrieval(
+        retrieval.load_notes(args.notes_dir), retrieval.load_queries(args.queries), k=args.k)
+    print(retrieval.summary_table(report))
+    if args.per_query:
+        print("\n" + retrieval.query_table(report))
+    if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
+        args.json.write_text(json.dumps(report.to_dict(), indent=2))
+        print(f"\nSaved {args.json}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "judge":
+        return _judge_main(argv[1:])
+    if argv and argv[0] == "retrieval":
+        return _retrieval_main(argv[1:])
+    if argv and argv[0] == "tradeoff":
+        return _tradeoff(argv[1:])
+
     if argv and argv[0] == "report":
         p = argparse.ArgumentParser(prog="elms eval report",
                                     description="Leaderboard from saved eval results")
         p.add_argument("files", nargs="+", type=Path)
         p.add_argument("--cases", action="store_true", help="Also print per-case tables")
         args = p.parse_args(argv[1:])
-        reports = load_reports(args.files)
-        print(leaderboard(reports))
+        loaded = load_reports(args.files)
+        judged = [r for r in loaded if r.get("kind") == "judge"]
+        reports = [r for r in loaded if r.get("kind") != "judge"]
+        if reports:
+            print(leaderboard(reports))
+        if any(r["summary"].get("labeled") for r in judged):
+            print(f"\n## {labels_heading(judged)}\n\n{judge_table(judged)}")
+        for r in judged:
+            if "by_source" in r["summary"]:
+                print(f"\n## {r['judge_model']} on saved runs\n\n{judged_runs_table(r)}")
         if args.cases:
+            for r in judged:
+                if r["summary"].get("labeled"):
+                    print(f"\n### Judge {r['judge_model']} by case\n\n{judge_case_table(r)}")
             for r in reports:
                 mode = "on" if r.get("prompt_cache") else "off"
                 route = r.get("tool_routing", "all")
                 print(f"\n### {r['model']} · routing {route} · cache {mode}\n")
                 print(case_table(r))
         return 0
-
-    if argv and argv[0] == "tradeoff":
-        return _tradeoff(argv[1:])
 
     p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
     p.add_argument("--model", help="Model ID (default: config model_id). For a cloud "
@@ -128,6 +251,8 @@ def main(argv: list[str]) -> int:
                    help="Turn the chat template's reasoning mode on or off "
                         "(default: config enable_thinking)")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help="Where to write results JSON")
+    p.add_argument("--trace", action=argparse.BooleanOptionalAction,
+                   help="Write local trace spans for each case (default: config trace)")
     clock = p.add_mutually_exclusive_group()
     clock.add_argument("--fixture-date", type=date.fromisoformat, metavar="YYYY-MM-DD",
                        help="Simulate 10:00 local time on this date (default: today)")
@@ -170,6 +295,8 @@ def main(argv: list[str]) -> int:
         if args.live:
             print("--live never runs on a cloud model.", file=sys.stderr)
             return 1
+    if args.trace is not None:
+        config.trace = args.trace
     if cli_models.is_cli_model(config.model_id) and not args.model:
         # A cloud reference run is never picked up from config.toml: it has to be
         # asked for on the command line, so `elms eval` alone always stays local.
