@@ -49,6 +49,7 @@ SCHEMA_VERSION = 1
 _FILE_PREFIX = "elms-"
 _Attr = str | int | float | bool | None
 _WARNED_DIRS: set[Path] = set()
+DEFAULT_TRACE_DIR = Path(ElmsleyConfig.trace_dir).expanduser()
 
 
 # Which backend a generate() function runs on. The function says so itself with an
@@ -106,6 +107,7 @@ class Tracer:
         self.prices = prices or {}
         self.base_attributes = dict(base_attributes or {})
         self._lock = threading.Lock()
+        self._dir_ready = False
 
     @classmethod
     def from_config(
@@ -149,9 +151,18 @@ class Tracer:
         line = json.dumps(record, separators=(",", ":")) + "\n"
         try:
             with self._lock:
-                self.trace_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+                if not self._dir_ready:
+                    created = not self.trace_dir.exists()
+                    self.trace_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    # mkdir's mode applies only when it creates the folder. Tighten
+                    # Elms's own folder even if it already existed; leave a folder
+                    # the user chose themselves as they set it.
+                    if created or self.trace_dir == DEFAULT_TRACE_DIR:
+                        os.chmod(self.trace_dir, 0o700)
+                    self._dir_ready = True
                 fd = os.open(self._path(), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
                 with os.fdopen(fd, "a", encoding="utf-8") as f:
+                    os.fchmod(f.fileno(), 0o600)  # also an existing file with a wider mode
                     f.write(line)
         except OSError as exc:
             # Tracing must never break a turn. Warn once per folder per process,
@@ -231,6 +242,18 @@ def _well_formed(record: object) -> bool:
     return all(isinstance(t, int) and not isinstance(t, bool) for t in times)
 
 
+def _num(value: object) -> float | None:
+    """A number from a span attribute, or None for anything else (a hand-edited
+    or corrupted line must not crash the summary)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value
+
+
+def _text(value: object, default: str) -> str:
+    return value if isinstance(value, str) and value else default
+
+
 def _duration_s(span: dict[str, Any]) -> float:
     return (span["end_time_unix_nano"] - span["start_time_unix_nano"]) / 1e9
 
@@ -254,37 +277,45 @@ def summarize(spans: Iterable[dict[str, Any]]) -> dict[str, Any]:
         op = a.get("gen_ai.operation.name")
         if op == "invoke_agent":
             turns.append(_duration_s(span))
-            turn_errors += span.get("status", {}).get("code") == "ERROR"
+            status = span.get("status")
+            turn_errors += isinstance(status, dict) and status.get("code") == "ERROR"
         elif op == "chat":
-            m = models.setdefault(a.get("gen_ai.request.model", "unknown"), {
+            m = models.setdefault(_text(a.get("gen_ai.request.model"), "unknown"), {
                 "calls": 0, "input_tokens": 0, "output_tokens": 0, "estimated": False,
-                "ttft": [], "tps": [], "cost": 0.0, "unpriced": 0, "local": True,
-                "providers": set(),
+                "ttft": [], "call": [], "tps": [], "cost": 0.0, "priced": 0,
+                "no_usage": 0, "local": True, "providers": set(),
             })
             # Local only if every call says so; old or unlabelled spans are not.
             m["local"] &= a.get("elms.local") is True
-            m["providers"].add(str(a.get("elms.provider", "unknown")))
+            m["providers"].add(_text(a.get("elms.provider"), "unknown"))
             m["calls"] += 1
-            m["input_tokens"] += a.get("gen_ai.usage.input_tokens") or 0
-            m["output_tokens"] += a.get("gen_ai.usage.output_tokens") or 0
-            m["estimated"] |= bool(a.get("elms.tokens_estimated"))
-            if a.get("elms.ttft_s") is not None and not a.get("elms.tokens_estimated"):
-                m["ttft"].append(a["elms.ttft_s"])
-            if a.get("elms.output_tokens_per_s") is not None:
-                m["tps"].append(a["elms.output_tokens_per_s"])
-            if a.get("elms.cost_usd") is None:
-                m["unpriced"] += 1
-            else:
-                m["cost"] += a["elms.cost_usd"]
+            tin = _num(a.get("gen_ai.usage.input_tokens"))
+            tout = _num(a.get("gen_ai.usage.output_tokens"))
+            if tin is None and tout is None:
+                m["no_usage"] += 1  # a failed or timed-out call reports no usage
+            m["input_tokens"] += int(tin or 0)
+            m["output_tokens"] += int(tout or 0)
+            estimated = a.get("elms.tokens_estimated") is True
+            m["estimated"] |= estimated
+            for key, attr in (("ttft", "elms.ttft_s"), ("call", "elms.call_s"),
+                              ("tps", "elms.output_tokens_per_s")):
+                value = _num(a.get(attr))
+                if value is not None and not (key == "ttft" and estimated):
+                    m[key].append(value)
+            cost = _num(a.get("elms.cost_usd"))
+            if cost is not None:
+                m["cost"] += cost
+                m["priced"] += 1
         elif op == "execute_tool":
-            t = tools.setdefault(a.get("gen_ai.tool.name", "unknown"), {
+            t = tools.setdefault(_text(a.get("gen_ai.tool.name"), "unknown"), {
                 "calls": 0, "ok": 0, "error": 0, "declined": 0, "blocked": 0, "exec": [],
             })
             t["calls"] += 1
-            outcome = a.get("elms.outcome", "error")
+            outcome = a.get("elms.outcome")
             t[outcome if outcome in ("ok", "declined", "blocked") else "error"] += 1
-            if a.get("elms.exec_s") is not None:
-                t["exec"].append(a["elms.exec_s"])
+            exec_s = _num(a.get("elms.exec_s"))
+            if exec_s is not None:
+                t["exec"].append(exec_s)
     return {
         "turns": len(turns),
         "turn_errors": turn_errors,
@@ -297,8 +328,12 @@ def summarize(spans: Iterable[dict[str, Any]]) -> dict[str, Any]:
                 "output_tokens": m["output_tokens"],
                 "tokens_estimated": m["estimated"],
                 "ttft_p50_s": _p(m["ttft"], 0.5),
+                "call_p50_s": _p(m["call"], 0.5),
                 "output_tokens_per_s_p50": _p(m["tps"], 0.5),
-                "cost_usd": None if m["unpriced"] else round(m["cost"], 6),
+                # None only when no call of this model had a price. Calls that
+                # reported no usage (failures) don't hide the others' cost.
+                "cost_usd": round(m["cost"], 6) if m["priced"] else None,
+                "calls_without_usage": m["no_usage"],
                 "local": m["local"],
                 "providers": sorted(m["providers"]),
             }
@@ -346,22 +381,24 @@ def format_summary(summary: dict[str, Any], compare_price: list[float] | None = 
                 cost = "no price set"
             else:
                 cost = f"~${m['cost_usd']:.4f}"
+            if m["calls_without_usage"] and not m["local"]:
+                cost += f" ({_n(m['calls_without_usage'], 'call')} without usage)"
             tps = m["output_tokens_per_s_p50"]
             rows.append([
                 name, ", ".join(m["providers"]), str(m["calls"]), f"{est}{m['input_tokens']:,}",
                 f"{est}{m['output_tokens']:,}", _secs(m["ttft_p50_s"]),
-                "–" if tps is None else f"{tps:.1f}", cost,
+                _secs(m["call_p50_s"]), "–" if tps is None else f"{tps:.1f}", cost,
             ])
         parts.append(_table(
             ["Model", "Backend", "Calls", "Input tokens", "Output tokens", "TTFT p50",
-             "Tokens/s p50", "Cost"], rows,
+             "Call p50", "Tokens/s p50", "Cost"], rows,
         ))
         if any(m["tokens_estimated"] for m in summary["models"].values()):
             parts.append(
                 "~ Estimated at 4 characters per token from the text Elms sends and gets back "
-                "(the CLIs are not asked for usage). A CLI's own system prompt is not counted, "
-                "so input tokens and cost are a lower bound, and its timing is the whole call, "
-                "so it is left out of TTFT."
+                "(the CLIs are not asked for usage). A CLI's own system prompt and any hidden "
+                "reasoning tokens are not counted, so input tokens, output tokens and cost are "
+                "lower bounds. Its timing is the whole call, shown as Call p50, not TTFT."
             )
     if summary["tools"]:
         parts.append(_table(

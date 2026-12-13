@@ -246,8 +246,9 @@ network you trust.
 
 With `trace = true` in `config.toml` (or `--trace` on any command, `elms
 eval` included), Elms writes a span for each turn, model call and tool call
-to a JSON-lines file per day in `~/.config/elmsley/traces`, readable only by
-you. A span holds counts, timings and outcomes: input and output tokens, time
+to a JSON-lines file per day in `~/.config/elmsley/traces`. Elms keeps the
+files, and that default folder, readable only by you; a folder you set
+yourself with `trace_dir` keeps the permissions you gave it. A span holds counts, timings and outcomes: input and output tokens, time
 to first token, decode speed, which registered tool ran and whether it
 succeeded, errored, was declined or was blocked. It never holds the prompt,
 the reply, tool arguments or tool results, and nothing is sent anywhere. The
@@ -268,8 +269,9 @@ backend counts as $0; any other backend shows a cost only when its model is
 priced in `config.toml`. The cloud reference runs in the evals call their CLIs
 in plain-text mode, which returns no token usage, so their tokens are
 estimated at 4 characters each from the text Elms sends and gets back. That
-leaves out each CLI's own system prompt, so their input tokens and cost are a
-lower bound, and their timing is the whole call, not a time to first token.
+leaves out each CLI's own system prompt and any hidden reasoning tokens, so
+their input tokens, output tokens and cost are lower bounds. Their timing is
+the whole call, shown as call time rather than time to first token.
 
 ```toml
 trace = true

@@ -396,6 +396,74 @@ def test_summary_skips_spans_without_timestamps(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["turns"] == 1
 
 
+def test_summary_ignores_bad_values_in_a_line(tmp_path, capsys):
+    folder = tmp_path / "t"
+    folder.mkdir()
+    lines = [
+        _span("chat", **{"gen_ai.request.model": ["not", "a", "name"],
+                         "gen_ai.usage.input_tokens": "lots", "gen_ai.usage.output_tokens": None,
+                         "elms.ttft_s": "fast", "elms.output_tokens_per_s": True,
+                         "elms.cost_usd": "free", "elms.provider": 7}),
+        _span("execute_tool", **{"gen_ai.tool.name": {"x": 1}, "elms.outcome": ["ok"],
+                                 "elms.exec_s": "1s"}),
+        {**_span("invoke_agent"), "status": "broken"},
+    ]
+    (folder / f"elms-{date.today().isoformat()}.jsonl").write_text(
+        "".join(json.dumps(r) + "\n" for r in lines))
+    assert main(["--dir", str(folder)]) == 0  # no crash
+    assert "1 turn" in capsys.readouterr().out
+    s = summarize(read_spans(trace_files(folder)))
+    m = s["models"]["unknown"]
+    assert (m["input_tokens"], m["output_tokens"], m["ttft_p50_s"], m["cost_usd"]) == (
+        0, 0, None, None)
+    assert m["providers"] == ["unknown"]
+    assert s["tools"]["unknown"]["error"] == 1 and s["tools"]["unknown"]["exec_p50_s"] is None
+    assert s["turns"] == 1 and s["turn_errors"] == 0
+
+
+def test_a_failed_call_does_not_hide_a_priced_models_cost():
+    priced = {"gen_ai.request.model": "llm:gpt-x", "elms.local": False, "elms.provider": "cli",
+              "elms.tokens_estimated": True}
+    spans = [
+        _span("chat", **priced, **{"gen_ai.usage.input_tokens": 1000,
+                                   "gen_ai.usage.output_tokens": 100, "elms.call_s": 4.0,
+                                   "elms.cost_usd": 0.02}),
+        _span("chat", status="ERROR", **priced),  # timed out: no usage, no cost
+    ]
+    m = summarize(spans)["models"]["llm:gpt-x"]
+    assert m["cost_usd"] == 0.02 and m["calls_without_usage"] == 1
+    assert m["call_p50_s"] == 4.0 and m["ttft_p50_s"] is None
+    text = format_summary(summarize(spans))
+    assert "~$0.0200 (1 call without usage)" in text and "no price set" not in text
+    assert "| 4.00s |" in text  # Call p50
+
+
+async def test_existing_trace_files_and_default_folder_are_tightened(tmp_path, monkeypatch,
+                                                                     mock_generate):
+    from elmsley import tracing
+
+    default = tmp_path / "default-traces"
+    default.mkdir(mode=0o755)
+    default.chmod(0o755)
+    today = default / f"elms-{date.today().isoformat()}.jsonl"
+    today.write_text("")
+    today.chmod(0o644)
+    monkeypatch.setattr(tracing, "DEFAULT_TRACE_DIR", default)
+    await run_agent_loop("hello", config=ElmsleyConfig(trace=True, trace_dir=str(default)))
+    assert stat.S_IMODE(default.stat().st_mode) == 0o700
+    assert stat.S_IMODE(today.stat().st_mode) == 0o600
+
+
+async def test_a_folder_the_user_chose_keeps_its_permissions(tmp_path, mock_generate):
+    chosen = tmp_path / "my-traces"
+    chosen.mkdir()
+    chosen.chmod(0o750)
+    await run_agent_loop("hello", config=ElmsleyConfig(trace=True, trace_dir=str(chosen)))
+    assert stat.S_IMODE(chosen.stat().st_mode) == 0o750
+    [path] = trace_files(chosen)
+    assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
 def test_prune_deletes_only_older_files(tmp_path, capsys):
     folder = tmp_path / "t"
     folder.mkdir()

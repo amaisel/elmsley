@@ -42,7 +42,8 @@ _CODEX_APP_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/cod
 TIMEOUT_S = 600
 # As invoked here the CLIs return only text, no token usage, so traces estimate
 # it from the length of the text Elms sends and receives. The CLI's own system
-# prompt and tool definitions are not counted: the estimate is a lower bound.
+# prompt, tool definitions and any hidden reasoning tokens are not counted, so
+# both input and output estimates are lower bounds.
 CHARS_PER_TOKEN = 4
 
 _INSTRUCTIONS = """\
@@ -180,7 +181,8 @@ async def generate_response(
                            content=f"[Error: model generation failed: {exc}]", tool_calls=[])
     content, tool_calls = _parse_tool_calls(raw)
     if on_generation:
-        # No streaming: the whole call is time to first token.
+        # No streaming, so there is no first token: ttft_s carries the whole call,
+        # which tracing records as elms.call_s because tokens_estimated is set.
         on_generation(GenerationStats(
             cold_start=False,
             ttft_s=round(time.perf_counter() - started, 4),
