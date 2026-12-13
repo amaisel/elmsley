@@ -33,12 +33,12 @@ uv run --locked elms eval report evals/results/post-pr6/*.json --cases
 
 ## 2. Freeze a separate evaluation set before tuning
 
-- [ ] Add 20 synthetic tasks under `evals/heldout/`, outside the default
+- [x] Add 20 synthetic tasks under `evals/heldout/`, outside the default
   case directory. Use five each for calendar-dependent actions, current
   facts, ambiguous requests and instructions embedded in untrusted content.
   Vary both the data and the decisions required. Include cases where Elms
   should ask for clarification or leave state unchanged.
-- [ ] Specify expected answers, final state, forbidden actions and required
+- [x] Specify expected answers, final state, forbidden actions and required
   approvals. Test the graders offline with scripted successes and plausible
   failures. Freeze the cases, fixtures and graders at a recorded commit.
 - [ ] Once the candidate is fixed, run both the post-#6 baseline and the

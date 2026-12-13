@@ -75,7 +75,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
     cred = str(c.credentials_path).strip() or "~/.config/elmsley/credentials.json"
     routing = str(c.tool_routing).strip().lower()
     if routing not in TOOL_ROUTING_MODES:
-        raise ValueError("tool_routing must be 'all' or 'rules'")
+        routing = "all"
     return ElmsleyConfig(
         model_id=mid,
         autonomy_level=al,

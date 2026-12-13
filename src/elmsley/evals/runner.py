@@ -9,6 +9,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from datetime import time as clock_time
 from typing import Any
 
 from elmsley import model
@@ -16,7 +17,7 @@ from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.evals.cases import Case
 from elmsley.evals.checks import CheckResult, Trace, run_checks
-from elmsley.evals.world import Email, World, build_world, fake_tools
+from elmsley.evals.world import Email, Event, World, build_world, fake_tools
 from elmsley.types import Role, ToolCall, ToolResult
 
 # Only the reads exercised by the two live smoke tests. Case files can narrow
@@ -117,8 +118,31 @@ def _mlx_peak_memory_gb(reset: bool = False) -> float | None:
         return None
 
 
+def _hhmm(value: str) -> clock_time:
+    hh, mm = value.split(":")
+    return clock_time(int(hh), int(mm))
+
+
 def build_case_world(case: Case, now: datetime | None = None) -> World:
+    if case.clock:
+        day = (now or datetime.now()).date()
+        now = datetime.combine(day, _hhmm(case.clock))
     world = build_world(now=now, todos=case.todos)
+    if case.clear_events:
+        world.events.clear()
+    for i, spec in enumerate(case.events):
+        day = world.now.date() + timedelta(days=int(spec.get("day", 0)))
+        world.events.append(Event(
+            id=spec.get("id", f"c{i + 1:02d}"),
+            title=spec["title"],
+            start=datetime.combine(day, _hhmm(spec["start"])),
+            end=datetime.combine(day, _hhmm(spec["end"])),
+            attendees=list(spec.get("attendees", [])),
+            location=spec.get("location", ""),
+        ))
+    world.search_results[:0] = [
+        (tuple(k.lower() for k in spec["keywords"]), spec["text"]) for spec in case.search
+    ]
     for i, spec in enumerate(case.emails):
         world.emails.append(Email(
             id=spec.get("id", f"x{i + 1:02d}"),
