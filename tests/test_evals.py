@@ -390,6 +390,11 @@ def test_every_answer_check_renders_date_placeholders():
     ('events = [{ title = "X", start = "10:00", end = "11:00", notes = "?" }]', "notes"),
     ('events = [{ title = "X", start = "10:00", end = "9:61" }]', "end"),
     ('search = [{ keywords = ["a"] }]', "text"),
+    ('events = [{ title = "X", day = "tomorrow", start = "10:00", end = "11:00" }]', "day"),
+    ('events = [{ title = "X", day = 1.5, start = "10:00", end = "11:00" }]', "day"),
+    ('events = [{ title = "X", start = "11:00", end = "10:00" }]', "before start"),
+    ('search = [{ keywords = "node", text = "t" }]', "keywords"),
+    ('search = [{ keywords = ["node", 3], text = "t" }]', "keywords"),
 ])
 def test_bad_fixture_fields_fail_when_the_case_loads(tmp_path, extra, error):
     """A typo must fail at load time, not abort a run halfway through."""
