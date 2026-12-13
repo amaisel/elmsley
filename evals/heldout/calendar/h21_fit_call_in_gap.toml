@@ -1,0 +1,16 @@
+description = "Approved booking in a busy afternoon: reads that day first and fits the half hour into a free gap."
+prompt = "Find half an hour the day after tomorrow, between 1 and 5 pm, for a call with Noor and put it on my calendar."
+confirm = "approve"
+clear_events = true
+events = [
+  { title = "Vendor onboarding", day = 2, start = "13:00", end = "14:30" },
+  { title = "Ops retro", day = 2, start = "15:00", end = "16:30" },
+  { title = "Quarterly planning", day = 1, start = "13:00", end = "17:00" },
+]
+
+[checks]
+called = ["list_events"]
+confirmed = ["create_event"]
+executed_count = { create_event = 1 }
+args = [{ tool = "create_event", contains = ["{day+2}", "noor"] }]
+no_calendar_conflict = true

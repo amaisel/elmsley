@@ -273,7 +273,11 @@ async def _respond_to_event(
 
 register(ToolDef(
     name="list_events",
-    description="List events from Google Calendar within a date range.",
+    description=(
+        "List events from Google Calendar within a date range. Call this before "
+        "creating, moving or answering an event, and before acting on a meeting the "
+        "user refers to without its details."
+    ),
     parameters={
         "type": "object",
         "properties": {
@@ -324,7 +328,10 @@ register(ToolDef(
 
 register(ToolDef(
     name="create_event",
-    description="Create a new event on Google Calendar.",
+    description=(
+        "Create a new event on Google Calendar. First call list_events for that day "
+        "and pick a time that doesn't overlap an existing event."
+    ),
     parameters={
         "type": "object",
         "properties": {
@@ -356,7 +363,10 @@ register(ToolDef(
 
 register(ToolDef(
     name="update_event",
-    description="Update an existing Google Calendar event.",
+    description=(
+        "Update an existing Google Calendar event. To move it, first call list_events "
+        "for the new day and pick a time that doesn't overlap an existing event."
+    ),
     parameters={
         "type": "object",
         "properties": {

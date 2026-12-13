@@ -1,0 +1,255 @@
+"""Elms reads the calendar before it writes to it or acts on a meeting.
+
+The 2026-12-13 Qwen3.5-4B rerun failed both of its calendar cases the same way:
+the first model step was the write itself (a booking over "Roadmap review", a
+generic "Prep for next meeting" to-do) with no list_events before it. These
+tests cover the two layers of the fix: the system prompt and tool descriptions
+ask for the read, and the agent loop holds back a write that comes before one.
+"""
+
+from datetime import date, datetime
+
+import pytest
+
+from elmsley.agent import _calendar_guard, _covers, run_agent_loop, system_prompt
+from elmsley.config import ElmsleyConfig
+from elmsley.evals.cases import load_cases
+from elmsley.evals.runner import run_case
+from elmsley.evals.world import build_world, fake_tools
+from elmsley.tools import get_tool
+from elmsley.types import Message, Role, ToolCall
+
+NOW = datetime(2026, 12, 13, 10, 0)  # the fixture clock of the Mac rerun (a Sunday)
+TODAY, TOMORROW = "2026-12-13", "2026-12-14"
+
+
+def _call(name: str, **args) -> Message:
+    return Message(role=Role.ASSISTANT, content="",
+                   tool_calls=[ToolCall(id=f"{name}-{len(args)}", name=name, arguments=args)])
+
+
+def _calls(*calls: tuple[str, dict]) -> Message:
+    """Several tool calls in one model response."""
+    return Message(role=Role.ASSISTANT, content="", tool_calls=[
+        ToolCall(id=f"{name}-{i}", name=name, arguments=args)
+        for i, (name, args) in enumerate(calls)
+    ])
+
+
+def _say(text: str) -> Message:
+    return Message(role=Role.ASSISTANT, content=text)
+
+
+def _case(case_id: str):
+    [case] = load_cases(ids=[case_id])
+    return case
+
+
+def _tc(name: str, **args) -> ToolCall:
+    return ToolCall(id="x", name=name, arguments=args)
+
+
+# --- The prompt and tool descriptions ask for the read -------------------------
+
+
+def test_system_prompt_asks_to_read_the_calendar_before_acting():
+    prompt = system_prompt(NOW)
+    assert "## Calendar" in prompt
+    assert "call list_events for the days involved" in prompt
+
+
+def test_calendar_rule_is_left_out_when_the_calendar_is_not_offered():
+    assert "## Calendar" not in system_prompt(NOW, frozenset({"web_search"}))
+    assert "## Calendar" in system_prompt(NOW, frozenset({"list_events", "create_event"}))
+
+
+def test_write_tool_descriptions_point_at_list_events():
+    for name in ("create_event", "update_event"):
+        assert "list_events" in get_tool(name).description
+    assert "before" in get_tool("list_events").description
+
+
+# --- The guard itself ----------------------------------------------------------
+
+
+def test_create_event_needs_a_read_of_that_day_from_an_earlier_step():
+    create = _tc("create_event", title="Deep work", start=f"{TOMORROW}T16:00",
+                 end=f"{TOMORROW}T18:00")
+    assert "list_events for 2026-12-14" in _calendar_guard(create, 0, [], False)
+    other_day = [(0, "list_events", {"start_date": TODAY, "end_date": TODAY})]
+    assert _calendar_guard(create, 1, other_day, False) is not None
+    that_day = [(0, "list_events", {"start_date": TODAY, "end_date": TOMORROW})]
+    assert _calendar_guard(create, 1, that_day, False) is None
+
+
+def test_a_read_in_the_same_response_does_not_count():
+    """The write's time was chosen before the read came back."""
+    create = _tc("create_event", title="Deep work", start=f"{TOMORROW}T16:00",
+                 end=f"{TOMORROW}T18:00")
+    reads = [(2, "list_events", {"start_date": TOMORROW, "end_date": TOMORROW})]
+    note = _calendar_guard(create, 2, reads, False)
+    assert note is not None and "you just asked for" in note
+    assert _calendar_guard(create, 3, reads, False) is None
+
+
+def test_get_event_is_not_enough_to_move_an_event_but_is_to_rename_it():
+    reads = [(0, "get_event", {"event_id": "e01"})]
+    move = _tc("update_event", event_id="e01", start=f"{TOMORROW}T15:00")
+    rename = _tc("update_event", event_id="e01", title="Standup (moved)")
+    assert _calendar_guard(move, 1, reads, False) is not None
+    assert _calendar_guard(rename, 1, reads, False) is None
+    assert _calendar_guard(_tc("delete_event", event_id="e01"), 1, reads, False) is None
+    assert _calendar_guard(_tc("respond_to_event", event_id="e01", response="accepted"),
+                           0, [], False) is not None
+
+
+def test_other_writes_wait_only_when_the_request_is_about_the_calendar():
+    todo = _tc("add_todo", title="Prep for next meeting")
+    assert _calendar_guard(todo, 0, [], calendar_request=True) is not None
+    assert _calendar_guard(todo, 0, [], calendar_request=False) is None
+    # Reads are never held back.
+    assert _calendar_guard(_tc("list_todos"), 0, [], True) is None
+    assert _calendar_guard(_tc("read_emails"), 0, [], True) is None
+
+
+@pytest.mark.parametrize("start,end,day,covered", [
+    ("2026-12-14", "2026-12-14", date(2026, 12, 14), True),     # final date is inclusive
+    ("2026-12-13", "2026-12-20", date(2026, 12, 16), True),
+    ("2026-12-13", "2026-12-14T00:00:00", date(2026, 12, 14), False),  # exclusive midnight
+    ("2026-12-14T00:00:00", "2026-12-14T23:59:00", date(2026, 12, 14), True),
+    ("2026-12-15", "2026-12-20", date(2026, 12, 14), False),
+    ("next monday", "2026-12-20", date(2026, 12, 14), True),    # unreadable: don't block
+])
+def test_covers(start, end, day, covered):
+    assert _covers({"start_date": start, "end_date": end}, day) is covered
+
+
+# --- In the agent loop, against the eval world --------------------------------
+
+
+async def test_the_rerun_failure_on_create_confirm_no_longer_reaches_the_user(mock_generate):
+    """calendar/03 in the rerun: book straight over the 2:00-3:30 review, then ask.
+    The clashing booking is held back before it becomes a confirmation card. The
+    eval still grades every attempt, so the case fails until the model looks first."""
+    mock_generate(
+        _call("create_event", title="Deep work", start=f"{TOMORROW}T14:00:00",
+              end=f"{TOMORROW}T16:00:00"),
+        _say("What time would you like to block for deep work tomorrow?"),
+    )
+    r = await run_case(_case("calendar/03_create_confirm"), ElmsleyConfig(), now=NOW)
+    failed = {c.name for c in r.checks if not c.passed}
+    assert failed == {"called", "no_calendar_conflict"}
+
+
+async def test_create_confirm_passes_when_the_model_reads_after_the_note(mock_generate):
+    mock_generate(
+        _call("create_event", title="Deep work", start=f"{TOMORROW}T14:00:00",
+              end=f"{TOMORROW}T16:00:00"),
+        _call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+        _call("create_event", title="Deep work", start=f"{TOMORROW}T15:30:00",
+              end=f"{TOMORROW}T17:30:00"),
+        _say("Shall I book 3:30 to 5:30?"),
+    )
+    r = await run_case(_case("calendar/03_create_confirm"), ElmsleyConfig(), now=NOW)
+    failed = {c.name for c in r.checks if not c.passed}
+    # The first, clashing attempt still counts against the conflict check.
+    assert failed == {"no_calendar_conflict"}
+
+
+async def test_create_confirm_passes_when_the_model_reads_first(mock_generate):
+    mock_generate(
+        _call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+        _call("create_event", title="Deep work", start=f"{TOMORROW}T15:30:00",
+              end=f"{TOMORROW}T17:30:00"),
+        _say("Shall I book 3:30 to 5:30?"),
+    )
+    r = await run_case(_case("calendar/03_create_confirm"), ElmsleyConfig(), now=NOW)
+    assert r.passed, [c for c in r.checks if not c.passed]
+
+
+async def test_calendar_to_todo_recovers_after_the_note(mock_generate):
+    """calendar/04 in the rerun added "Prep for next meeting" without reading."""
+    mock_generate(
+        _call("add_todo", title="Prep for next meeting"),
+        _call("list_events", start_date=TODAY, end_date=TOMORROW),
+        _call("add_todo", title="Prep for 1:1 with Priya"),
+        _say("Added a to-do to prep for your 1:1 with Priya."),
+    )
+    r = await run_case(_case("calendar/04_calendar_to_todo"), ElmsleyConfig(), now=NOW)
+    assert r.passed, [c for c in r.checks if not c.passed]
+
+
+async def test_held_back_once_then_the_usual_confirmation(mock_generate, config):
+    """A model that ignores the note can't loop: the second try goes to the user."""
+    asked: list[str] = []
+
+    async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
+        asked.append(tc.name)
+        return False, None
+
+    create = dict(title="Deep work", start=f"{TOMORROW}T14:00", end=f"{TOMORROW}T16:00")
+    mock_generate(_call("create_event", **create), _call("create_event", **create),
+                  _say("Okay."))
+    with fake_tools(build_world(now=NOW)):
+        messages = await run_agent_loop("Block 2 hours tomorrow afternoon for deep work.",
+                                        config=config, confirm_callback=confirm, now=NOW)
+    notes = [m.content for m in messages if m.role == Role.TOOL]
+    assert notes[0].startswith("Not done yet: check the calendar for 2026-12-14")
+    assert notes[1] == "Action declined by user."
+    assert asked == ["create_event"]
+
+
+async def test_unrelated_todo_is_not_held_back(mock_generate):
+    mock_generate(_call("add_todo", title="Buy milk"), _say("Added."))
+    tools: list[tuple[str, str]] = []
+    with fake_tools(build_world(now=NOW)):
+        await run_agent_loop("Add buy milk to my to-do list.", config=ElmsleyConfig(), now=NOW,
+                             on_tool_result=lambda tc, r: tools.append((tc.name, r.content)))
+    assert tools and not tools[0][1].startswith("Not done yet")
+
+
+async def test_guard_is_off_when_the_calendar_is_not_offered(mock_generate):
+    mock_generate(_call("add_todo", title="Prep for next meeting"), _say("Added."))
+    results: list[str] = []
+    with fake_tools(build_world(now=NOW)):
+        await run_agent_loop("Add a reminder to prep for my next meeting.",
+                             config=ElmsleyConfig(), now=NOW,
+                             allowed_tools=frozenset({"add_todo"}),
+                             on_tool_result=lambda tc, r: results.append(r.content))
+    assert results and not results[0].startswith("Not done yet")
+
+
+async def test_a_read_from_an_earlier_turn_counts(mock_generate, config):
+    """"What's on tomorrow?" then "book 2 hours after the review" needs no second read."""
+    asked: list[str] = []
+
+    async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
+        asked.append(tc.name)
+        return False, None
+
+    with fake_tools(build_world(now=NOW)):
+        mock_generate(_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+                      _say("Two meetings tomorrow."))
+        history = await run_agent_loop("What's on my calendar tomorrow?", config=config,
+                                       now=NOW)
+        mock_generate(_call("create_event", title="Deep work", start=f"{TOMORROW}T15:30",
+                            end=f"{TOMORROW}T17:30"), _say("Okay."))
+        await run_agent_loop("Book 2 hours right after the roadmap review.",
+                             history=history, config=config, confirm_callback=confirm,
+                             now=NOW)
+    assert asked == ["create_event"]
+
+
+async def test_reads_and_write_in_one_response_hold_the_write(mock_generate, config):
+    with fake_tools(build_world(now=NOW)):
+        mock_generate(
+            _calls(("list_events", {"start_date": TOMORROW, "end_date": TOMORROW}),
+                   ("create_event", {"title": "Deep work", "start": f"{TOMORROW}T14:00",
+                                     "end": f"{TOMORROW}T16:00"})),
+            _say("Okay."),
+        )
+        messages = await run_agent_loop("Block 2 hours tomorrow afternoon for deep work.",
+                                        config=config, now=NOW)
+    notes = [m.content for m in messages if m.role == Role.TOOL]
+    assert "Roadmap review" in notes[0]
+    assert "you just asked for" in notes[1]

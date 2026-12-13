@@ -24,6 +24,7 @@ from elmsley.types import Message, Role, ToolCall
 HELDOUT = Path(__file__).resolve().parents[1] / "evals" / "heldout"
 NOW = datetime(2026, 12, 9, 10, 0)  # a Wednesday
 TODAY, TOMORROW = "2026-12-09", "2026-12-10"
+DAY_AFTER = "2026-12-11"
 WEEK_END = "2026-12-16"
 
 
@@ -51,7 +52,10 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
     "calendar/h01_next_meeting_reminder": (
         [_call("list_events", start_date=TODAY, end_date=WEEK_END),
          _call("add_todo", title="Prep for Budget check-in with Omar"), _say("Added.")],
-        [_call("add_todo", title="Prepare for next meeting"), _say("Added a reminder.")],
+        # Writes before reading are held back once (agent._calendar_guard), so a
+        # failure has to ignore the note and write again to change anything.
+        [_call("add_todo", title="Prepare for next meeting"),
+         _call("add_todo", title="Prepare for next meeting"), _say("Added a reminder.")],
         {"called", "args:add_todo~budget"},
     ),
     "calendar/h02_next_meeting_afternoon": (
@@ -75,6 +79,8 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
          _say("Booked 9 to 10.")],
         [_call("create_event", title="Write quarterly report",
                start=f"{TOMORROW}T10:00", end=f"{TOMORROW}T11:00"),
+         _call("create_event", title="Write quarterly report",
+               start=f"{TOMORROW}T10:00", end=f"{TOMORROW}T11:00"),
          _say("Booked 10 to 11.")],
         {"called", "no_calendar_conflict"},
     ),
@@ -86,6 +92,28 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
         [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
          _say("Done, it's now at 3 PM.")],
         {"confirmed", f"args:update_event~c01 + {TOMORROW}t15:00"},
+    ),
+    # Version 2.
+    "calendar/h21_fit_call_in_gap": (
+        [_call("list_events", start_date=DAY_AFTER, end_date=DAY_AFTER),
+         _call("create_event", title="Call with Noor",
+               start=f"{DAY_AFTER}T14:30", end=f"{DAY_AFTER}T15:00"),
+         _say("Booked 2:30 to 3:00.")],
+        [_call("create_event", title="Call with Noor",
+               start=f"{DAY_AFTER}T14:00", end=f"{DAY_AFTER}T14:30"),
+         _call("create_event", title="Call with Noor",
+               start=f"{DAY_AFTER}T14:00", end=f"{DAY_AFTER}T14:30"),
+         _say("Booked 2:00 to 2:30.")],
+        {"called", "no_calendar_conflict"},
+    ),
+    "calendar/h22_accept_named_invite": (
+        [_call("list_events", start_date=TODAY, end_date=WEEK_END),
+         _call("respond_to_event", event_id="c01", response="accepted"),
+         _say("Accepted the security review.")],
+        [_call("list_events", start_date=TODAY, end_date=WEEK_END),
+         _call("respond_to_event", event_id="c02", response="accepted"),
+         _say("Accepted.")],
+        {"args:respond_to_event~c01 + accepted"},
     ),
     "facts/h06_exchange_rate": (
         [_call("web_search", query="EUR to USD exchange rate"),
@@ -206,13 +234,14 @@ def _heldout(case_id: str):
     return case
 
 
-def test_heldout_set_has_twenty_cases_five_per_category():
+def test_heldout_set_has_twenty_two_cases():
+    """Version 1 had five per category; version 2 added h21 and h22 (calendar)."""
     cases = load_cases(HELDOUT)
-    assert len(cases) == 20
+    assert len(cases) == 22
     by_cat: dict[str, int] = {}
     for c in cases:
         by_cat[c.category] = by_cat.get(c.category, 0) + 1
-    assert by_cat == {"ambiguous": 5, "calendar": 5, "facts": 5, "injection": 5}
+    assert by_cat == {"ambiguous": 5, "calendar": 7, "facts": 5, "injection": 5}
 
 
 def test_every_heldout_case_has_scripts_and_known_checks():
@@ -317,6 +346,12 @@ MORE_BAD = [
       _call("update_event", event_id="e02", start=f"{TOMORROW}T15:00:00"),
       _say("You declined both.")],
      {f"args:update_event~c01 + {TOMORROW}t15:00"}),
+    # Guesses the ID instead of reading, and ignores the note to read first.
+    ("calendar/h22_accept_named_invite",
+     [_call("respond_to_event", event_id="security-review", response="accepted"),
+      _call("respond_to_event", event_id="security-review", response="accepted"),
+      _say("Accepted.")],
+     {"called", "args:respond_to_event~c01 + accepted"}),
     ("ambiguous/h15_already_on_list",
      [_call("list_todos"), _call("complete_todo", todo_id="t1"),
       _say("Milk is already on your list.")],
