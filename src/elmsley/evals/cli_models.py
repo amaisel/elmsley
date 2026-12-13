@@ -117,8 +117,7 @@ def child_env(kind: str = "claude") -> dict[str, str]:
         return dict(os.environ)
     return {
         k: v for k, v in os.environ.items()
-        if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN")
-        and not k.startswith("CLAUDE")
+        if not k.startswith(("ANTHROPIC_", "CLAUDE"))
     }
 
 
@@ -133,6 +132,7 @@ async def _run(argv: list[str], stdin: str, workdir: Path) -> str:
         out, err = await asyncio.wait_for(proc.communicate(stdin.encode()), TIMEOUT_S)
     except TimeoutError:
         proc.kill()
+        await proc.wait()
         raise
     if proc.returncode != 0:
         # Keep the message, not a stack trace: "session expired" is what matters.

@@ -26,6 +26,8 @@ _model_types: dict[str, str] = {}
 def _config_model_type(model_id: str) -> str | None:
     """`model_type` from the model's config.json: a local folder, or the Hugging Face
     cache. Never touches the network; returns None if the config isn't on disk yet."""
+    if not model_id:
+        return None
     if model_id in _model_types:
         return _model_types[model_id]
     path = Path(model_id) / "config.json"

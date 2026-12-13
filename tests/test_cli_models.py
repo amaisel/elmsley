@@ -68,13 +68,14 @@ def test_llm_needs_a_model(tmp_path):
 def test_child_env_drops_api_key_and_session_vars(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://proxy.invalid")
+    monkeypatch.setenv("ANTHROPIC_MODEL", "some-model")
     monkeypatch.setenv("CLAUDECODE", "1")
     monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "x")
     monkeypatch.setenv("HOME_TEST_VAR", "kept")
     assert "ANTHROPIC_API_KEY" in cli_models.child_env("codex")
     env = cli_models.child_env("claude")
-    assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "CLAUDECODE",
-                "CLAUDE_CODE_SESSION_ID"} & env.keys()
+    assert not {"ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "ANTHROPIC_MODEL",
+                "CLAUDECODE", "CLAUDE_CODE_SESSION_ID"} & env.keys()
     assert env["HOME_TEST_VAR"] == "kept"
 
 
@@ -109,6 +110,14 @@ async def test_cli_failure_is_a_failed_run(monkeypatch):
     [case] = load_cases(ids=["r4_low_stakes_write"])
     r = await run_case(case, ElmsleyConfig(model_id="claude"), now=NOW)
     assert not r.passed and "not signed in" in r.error
+
+
+def test_cloud_model_from_config_is_refused(monkeypatch, capsys):
+    from elmsley.evals import cli as eval_cli
+
+    monkeypatch.setattr(eval_cli, "load_config", lambda: ElmsleyConfig(model_id="claude"))
+    assert eval_main([]) == 1
+    assert "--model" in capsys.readouterr().err
 
 
 def test_live_refuses_cli_models(capsys):

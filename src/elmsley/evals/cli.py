@@ -87,6 +87,12 @@ def main(argv: list[str]) -> int:
     config.generation_timeout_s = 0
     if args.thinking is not None:
         config.enable_thinking = args.thinking
+    if cli_models.is_cli_model(config.model_id) and not args.model:
+        # A cloud reference run is never picked up from config.toml: it has to be
+        # asked for on the command line, so `elms eval` alone always stays local.
+        print(f"model_id {config.model_id!r} in config is a cloud CLI model; pass it "
+              "with --model to run a cloud reference eval.", file=sys.stderr)
+        return 1
     if args.live and cli_models.is_cli_model(config.model_id):
         print("--live never runs on a cloud model.", file=sys.stderr)
         return 1
