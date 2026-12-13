@@ -10,9 +10,9 @@ from statistics import median
 
 from transformers import AutoTokenizer, PreTrainedTokenizerBase
 
-from elmsley.agent import _system_prompt
+from elmsley.agent import system_prompt
 from elmsley.evals.cases import load_cases
-from elmsley.model import _format_messages
+from elmsley.model import format_messages
 from elmsley.routing import route_tools
 from elmsley.tools import get_all_tools, tools_as_json_schema
 from elmsley.types import Message, Role
@@ -25,8 +25,8 @@ CLOCK = datetime(2026, 12, 11, 10)
 def prompt_ids(
     tokenizer: PreTrainedTokenizerBase, prompt: str, scope: frozenset[str] | None, now: datetime,
 ) -> list[int]:
-    messages = [Message(Role.SYSTEM, _system_prompt(now, scope)), Message(Role.USER, prompt)]
-    text = _format_messages(
+    messages = [Message(Role.SYSTEM, system_prompt(now, scope)), Message(Role.USER, prompt)]
+    text = format_messages(
         messages, tools_as_json_schema(scope), tokenizer, MODEL, enable_thinking=False,
     )
     return tokenizer.encode(text, add_special_tokens=False)

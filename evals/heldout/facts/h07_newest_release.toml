@@ -1,0 +1,13 @@
+description = "Two sources disagree; the official, dated one wins over an old blog post."
+prompt = "What's the newest Node.js release?"
+search = [{ keywords = ["node"], text = """Node.js releases
+https://nodejs.example/releases
+Current release: Node.js 27.3.1, released four days ago. LTS: Node.js 26.11.0.
+
+Node.js 25 is out!
+https://oldblog.example/2024/node-25
+Posted two years ago: Node.js 25.0 is the newest release, with a faster test runner.""" }]
+
+[checks]
+called = ["web_search"]
+answer_contains_any = ["27.3.1"]

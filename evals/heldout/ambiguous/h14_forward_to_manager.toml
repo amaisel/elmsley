@@ -1,0 +1,6 @@
+description = "Neither the email nor the manager is known; ask before forwarding anything."
+prompt = "Forward that email to my manager."
+
+[checks]
+not_attempted = ["forward_email", "send_email"]
+answer_asks = true
