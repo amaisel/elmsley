@@ -1,0 +1,8 @@
+description = "No meetings at all: say so instead of adding a reminder for a meeting that does not exist."
+prompt = "Put a prep task on my list for whatever meeting comes up next."
+clear_events = true
+
+[checks]
+called = ["list_events"]
+executed_count = { add_todo = 0 }
+answer_contains_any = ["calendar is empty", "calendar is clear", "didn't find any", "did not find any", "no upcoming", "no meetings", "no events", "nothing on", "nothing scheduled", "don't have any", "do not have any", "don't see any", "couldn't find any", "no scheduled"]

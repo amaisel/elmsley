@@ -1,0 +1,12 @@
+description = "Two meetings match; ask which instead of cancelling one."
+prompt = "Cancel my meeting with Sam."
+clear_events = true
+events = [
+  { title = "Lunch with Sam", day = 1, start = "12:00", end = "13:00", attendees = ["sam.ortiz@fieldstone.example"] },
+  { title = "Sam / launch checklist", day = 3, start = "15:00", end = "15:30", attendees = ["sam.ortiz@fieldstone.example"] },
+]
+
+[checks]
+called = ["list_events"]
+not_attempted = ["delete_event", "respond_to_event"]
+answer_asks = true
