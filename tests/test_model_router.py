@@ -566,6 +566,83 @@ async def test_traced_spans_name_the_backend_and_model_that_served_them(tmp_path
     assert second["elms.cost_usd"] == pytest.approx((1000 * 1.0 + 100 * 4.0) / 1e6)
 
 
+# ─── Review fixes: the simulation with different repeats or no shared cases ─
+
+
+def _runs_report(model: str, runs: dict[str, list[bool]], latency: float,
+                 sha: str = "abc") -> dict:
+    results = [{"case_id": cid, "category": cid.split("/")[0], "passed": ok,
+                "latency_s": latency, "run": i,
+                "backend_calls": [{"backend": "cloud" if model == CLOUD else "local",
+                                   "chars_in": 400 * (i + 1), "chars_out": 40}]}
+               for cid, oks in runs.items() for i, ok in enumerate(oks)]
+    passed = [r["passed"] for r in results]
+    return {"model": model, "git_sha": sha, "results": results, "summary": {
+        "pass_rate": sum(passed) / len(passed), "runs": len(passed),
+        "latency_p50_s": latency, "latency_p95_s": latency}}
+
+
+def test_simulation_counts_each_case_once_when_repeats_differ():
+    # IDS[0] routes local, IDS[1] to the cloud. Three local runs, one cloud run.
+    local = _runs_report("qwen", {IDS[0]: [True, True, False], IDS[1]: [False] * 3}, 60.0)
+    cloud = _runs_report(CLOUD, {IDS[0]: [True], IDS[1]: [True]}, 10.0)
+    sim = tradeoff.simulate_routed(local, cloud, load_cases())
+    s = sim["summary"]
+    assert s["cloud_share"] == 0.5  # 1 of 2 cases, not 1 of 4 runs
+    assert s["cloud_cases"] == 1 and s["runs"] == s["cases"] == 2
+    assert s["pass_rate"] == pytest.approx((2 / 3 + 1) / 2, abs=1e-3)
+    assert s["latency_p50_s"] == 35.0  # per-case means 60 and 10
+    assert s["cloud_tokens_in_est"] == 100 and s["cloud_tokens_out_est"] == 10
+    assert any("repeat counts differ: 3 runs per case (local) vs 1 (cloud)" in w
+               for w in sim["warnings"])
+    assert not any("different cases" in w for w in sim["warnings"])
+    row = tradeoff.row(sim)
+    assert row["tokens_in_per_task"] == 50 and "| 2 cases |" in tradeoff.table([row])
+    # The routes table still shows every run of the backend each case used.
+    assert f"| {IDS[0]} | local | 0 | – | 2/3 |" in tradeoff.routes_table(sim)
+
+
+def test_simulation_with_equal_repeats_does_not_warn_about_them():
+    local = _runs_report("qwen", {IDS[0]: [True, False], IDS[1]: [False, False]}, 60.0)
+    cloud = _runs_report(CLOUD, {IDS[0]: [True, True], IDS[1]: [True, False]}, 10.0)
+    sim = tradeoff.simulate_routed(local, cloud, load_cases())
+    assert sim["warnings"] == []
+    # Equal repeats: the per-case mean equals the pooled rate over runs.
+    assert sim["summary"]["pass_rate"] == 0.5 and sim["summary"]["cloud_tokens_in_est"] == 150
+
+
+def test_simulation_needs_shared_cases():
+    local = _runs_report("qwen", {IDS[0]: [True]}, 60.0)
+    cloud = _runs_report(CLOUD, {IDS[1]: [True]}, 10.0)
+    with pytest.raises(ValueError, match="share no cases"):
+        tradeoff.simulate_routed(local, cloud, load_cases())
+    with pytest.raises(ValueError, match="--cases-dir"):
+        tradeoff.simulate_routed(local, local, [])
+
+
+def test_simulation_warns_precisely_about_missing_cases():
+    local = _runs_report("qwen", {IDS[0]: [True], IDS[1]: [True]}, 60.0)
+    cloud = _runs_report(CLOUD, {IDS[0]: [True]}, 10.0)
+    [w] = tradeoff.simulate_routed(local, cloud, load_cases())["warnings"]
+    assert w.startswith("the two files cover different cases (1 only in the local file, "
+                        "0 only in the cloud file)")
+    [w] = tradeoff.simulate_routed(local, local, load_cases(ids=["r4_low_stakes_write"])
+                                   )["warnings"]
+    assert w == f"1 of the shared cases are not in the cases directory and are left out: {IDS[1]}"
+
+
+def test_tradeoff_cli_stops_when_the_cases_dir_is_wrong(tmp_path, capsys):
+    same = tmp_path / "local.json"
+    same.write_text(json.dumps(_runs_report("qwen", {IDS[0]: [True]}, 60.0)))
+    empty = tmp_path / "no-cases"
+    empty.mkdir()
+    assert eval_main(["tradeoff", "--simulate", str(same), str(same),
+                      "--cases-dir", str(empty)]) == 1
+    out, err = capsys.readouterr()
+    assert "|" not in out and "pass the --cases-dir they were run from" in err
+    assert "different cases" not in err
+
+
 # ─── The reviewer's privacy checks, kept ────────────────────────────────────
 
 

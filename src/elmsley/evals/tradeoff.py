@@ -7,6 +7,14 @@ cases, without running any model: the router decides from the request text
 alone, so a routed run without escalation sends each case to the same backend
 it would get here. That holds only if both files used the same cases and
 harness, and models whose answers vary from run to run will differ.
+
+The two files may have different repeat counts (say 3 local runs per case and
+1 cloud run). The simulation counts each case once: its pass rate on the
+backend it routes to, averaged over that backend's runs of it. The routed pass
+rate is the mean of those per-case rates, the cloud share is the share of
+cases routed to the cloud, and latency and cloud tokens use each case's mean
+over its runs. Pooling the runs instead would weight a case by how often its
+backend happened to repeat it.
 """
 
 from __future__ import annotations
@@ -88,43 +96,92 @@ def table(rows: list[dict[str, Any]]) -> str:
             r["label"], r["mode"], _fmt(r["pass_rate"], "pct"), _fmt(r["p50"], "s"),
             _fmt(r["p95"], "s"), _fmt(r["cloud_share"], "pct"),
             _fmt(r["tokens_in_per_task"], "tok"), _fmt(r["tokens_out_per_task"], "tok"),
-            _fmt(r["cost_per_task"], "usd"), str(r["runs"]),
+            _fmt(r["cost_per_task"], "usd"),
+            # A simulated row counts each case once, whatever the repeats.
+            f"{r['runs']} cases" if r["mode"] == "simulated routed" else str(r["runs"]),
         ]) + " |")
     return "\n".join(lines)
 
 
+def _repeats(runs: dict[str, list[dict[str, Any]]], ids: list[str]) -> str:
+    counts = sorted({len(runs[cid]) for cid in ids})
+    return str(counts[0]) if len(counts) == 1 else f"{counts[0]} to {counts[-1]}"
+
+
 def simulate_routed(local: dict[str, Any], cloud: dict[str, Any], cases: list[Case],
                     threshold: int = 2) -> dict[str, Any]:
-    """A routed report assembled from a local-only and a cloud-only report."""
+    """A routed report assembled from a local-only and a cloud-only report.
+
+    Each case counts once, at its pass rate on the backend it routes to (see the
+    module docstring). Raises ValueError when the two files share no case whose
+    prompt is in `cases`, since there is then nothing to simulate.
+    """
     prompts = {c.id: c.prompt for c in cases}
     by_case: dict[str, dict[str, list[dict[str, Any]]]] = {"local": {}, "cloud": {}}
     for side, rep in (("local", local), ("cloud", cloud)):
         for r in rep["results"]:
             by_case[side].setdefault(r["case_id"], []).append(r)
-    common = [cid for cid in by_case["local"] if cid in by_case["cloud"] and cid in prompts]
+    shared = [cid for cid in by_case["local"] if cid in by_case["cloud"]]
+    if not shared:
+        raise ValueError("the local and cloud files share no cases, so there is "
+                         "nothing to simulate")
+    common = [cid for cid in shared if cid in prompts]
+    if not common:
+        raise ValueError(f"none of the {len(shared)} cases the two files share are in "
+                         "the cases directory; pass the --cases-dir they were run from")
+
+    mean = lambda xs: sum(xs) / len(xs)  # noqa: E731
     results: list[dict[str, Any]] = []
+    per_case: list[dict[str, Any]] = []
     for cid in common:
         decision = score_request(prompts[cid], threshold)
-        for r in by_case[decision.target][cid]:
-            results.append({**r, "route": decision.target, "route_score": decision.score,
-                            "route_reasons": list(decision.reasons)})
-    cloud_runs = [r for r in results if r["route"] == "cloud"]
+        runs = by_case[decision.target][cid]
+        results += [{**r, "route": decision.target, "route_score": decision.score,
+                     "route_reasons": list(decision.reasons)} for r in runs]
+        tokens = None
+        if decision.target == "cloud" and all(r.get("backend_calls") for r in runs):
+            calls = [[c for c in r["backend_calls"] if c["backend"] == "cloud"] for r in runs]
+            tokens = (mean([sum(estimate_tokens(c["chars_in"]) for c in cs) for cs in calls]),
+                      mean([sum(estimate_tokens(c["chars_out"]) for c in cs) for cs in calls]))
+        per_case.append({
+            "category": runs[0]["category"],
+            "cloud": decision.target == "cloud",
+            "pass_rate": mean([bool(r["passed"]) for r in runs]),
+            "latency_s": mean([r["latency_s"] for r in runs]),
+            "tokens": tokens,
+        })
+    routed_to_cloud = [c for c in per_case if c["cloud"]]
     tin = tout = None
-    if all(r.get("backend_calls") for r in cloud_runs):
-        calls = [c for r in cloud_runs for c in r["backend_calls"] if c["backend"] == "cloud"]
-        tin = sum(estimate_tokens(c["chars_in"]) for c in calls)
-        tout = sum(estimate_tokens(c["chars_out"]) for c in calls)
-    by_cat: dict[str, list[bool]] = {}
-    for r in results:
-        by_cat.setdefault(r["category"], []).append(r["passed"])
-    lat = [r["latency_s"] for r in results]
-    rate = lambda xs: round(sum(xs) / len(xs), 3) if xs else 0.0  # noqa: E731
+    if all(c["tokens"] is not None for c in routed_to_cloud):
+        tin = sum(c["tokens"][0] for c in routed_to_cloud)
+        tout = sum(c["tokens"][1] for c in routed_to_cloud)
+    by_cat: dict[str, list[float]] = {}
+    for c in per_case:
+        by_cat.setdefault(c["category"], []).append(c["pass_rate"])
+    lat = [c["latency_s"] for c in per_case]
+    rate = lambda xs: round(mean(xs), 3) if xs else 0.0  # noqa: E731
+
     warnings = []
     if local.get("git_sha") != cloud.get("git_sha"):
         warnings.append(f"harness commits differ: {local.get('git_sha')} (local) vs "
                         f"{cloud.get('git_sha')} (cloud)")
-    if len(common) < len(by_case["local"]) or len(common) < len(by_case["cloud"]):
-        warnings.append("the two files cover different cases; only shared ones count")
+    only_local = len(by_case["local"]) - len(shared)
+    only_cloud = len(by_case["cloud"]) - len(shared)
+    if only_local or only_cloud:
+        warnings.append(f"the two files cover different cases ({only_local} only in the "
+                        f"local file, {only_cloud} only in the cloud file); only the "
+                        f"{len(shared)} shared cases count")
+    if len(common) < len(shared):
+        missing = [cid for cid in shared if cid not in prompts]
+        warnings.append(f"{len(missing)} of the shared cases are not in the cases directory "
+                        f"and are left out: {', '.join(missing[:3])}"
+                        f"{', ...' if len(missing) > 3 else ''}")
+    local_repeats = _repeats(by_case["local"], common)
+    cloud_repeats = _repeats(by_case["cloud"], common)
+    if local_repeats != cloud_repeats:
+        warnings.append(f"repeat counts differ: {local_repeats} runs per case (local) vs "
+                        f"{cloud_repeats} (cloud); each case counts once, at its pass rate "
+                        f"on the backend it routes to")
     return {
         "model": f"{local['model']} + {cloud['model']} (simulated routing)",
         "router": "rules",
@@ -134,12 +191,15 @@ def simulate_routed(local: dict[str, Any], cloud: dict[str, Any], cases: list[Ca
         "warnings": warnings,
         "results": results,
         "summary": {
-            "pass_rate": rate([r["passed"] for r in results]),
+            "pass_rate": rate([c["pass_rate"] for c in per_case]),
             "by_category": {c: rate(v) for c, v in sorted(by_cat.items())},
-            "latency_p50_s": statistics.median(lat) if lat else None,
+            "latency_p50_s": statistics.median(lat),
             "latency_p95_s": _percentile(lat, 0.95),
-            "runs": len(results),
-            "cloud_share": rate([r["route"] == "cloud" for r in results]),
+            # One per case: the per-task columns divide by this.
+            "runs": len(per_case),
+            "cases": len(per_case),
+            "cloud_cases": len(routed_to_cloud),
+            "cloud_share": rate([c["cloud"] for c in per_case]),
             "cloud_tokens_in_est": tin,
             "cloud_tokens_out_est": tout,
         },

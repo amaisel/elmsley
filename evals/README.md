@@ -327,7 +327,11 @@ The simulation takes each case's result from the backend the router would
 pick. It matches a real routed run only when both files come from the same
 cases and harness, there's no escalation, and the models answer the same way
 each time. It warns when the harness commits differ. Its latency mixes the
-two machines the runs came from.
+two machines the runs came from. When the files have different repeat counts
+(say 3 local runs per case and 1 cloud run), each case counts once, at its
+pass rate over its runs on the backend it routes to; the simulation warns
+about the mismatch. It stops with an error when the two files share no case
+whose prompt is in `--cases-dir`.
 
 The rules were written after seeing which categories the local model lost,
 so a result on the development cases flatters them. Treat the held-out set

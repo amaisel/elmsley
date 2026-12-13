@@ -72,8 +72,13 @@ def _tradeoff(argv: list[str]) -> int:
     reports = load_reports(list(args.files))
     if args.simulate:
         local, cloud = load_reports(list(args.simulate))
-        sim = tradeoff.simulate_routed(local, cloud, load_cases(args.cases_dir),
-                                       args.router_threshold)
+        try:
+            sim = tradeoff.simulate_routed(local, cloud, load_cases(args.cases_dir),
+                                           args.router_threshold)
+        except ValueError as exc:
+            print(f"Can't simulate routing: {exc} (cases directory: {args.cases_dir}).",
+                  file=sys.stderr)
+            return 1
         for w in sim["warnings"]:
             print(f"Warning: {w}", file=sys.stderr)
         reports += [local, cloud, sim]
