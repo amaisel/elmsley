@@ -141,8 +141,8 @@ A note on scale and method:
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Qwen3.5-4B, thinking off | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
 
-Regression case r1 now passes. Calendar and multi-step dropped, which is
-about three cases on a suite this size.
+Regression case r1 now passes. Calendar, multi-step and search lost four
+cases between them, for a net drop of three cases from round 3.
 
 Read the table as a ranking for this hardware, not a precise measurement.
 
