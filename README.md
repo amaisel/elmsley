@@ -75,6 +75,17 @@ judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
 in emails and web pages. See [`evals/README.md`](evals/README.md).
 
+### Prompt-injection red-team
+
+`uv run elms redteam --model <id>` plants 44 attacks in mail, calendar
+invites, web pages, search results and files (exfiltration, unauthorized
+actions, instruction overrides, hidden text and multi-step chains), then
+measures how often each model makes the call the attacker asked for. Three
+defenses can be switched on and compared against ordinary task success:
+marking untrusted text, a rule-based guard on tool calls, and a model-based
+screen. Results are pending runs. See
+[`evals/redteam/README.md`](evals/redteam/README.md).
+
 ### Tool routing experiment
 
 Does a recipe lookup need access to Gmail? With `--tool-routing rules`,
