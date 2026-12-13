@@ -311,7 +311,44 @@ def _parse_dt(value: str) -> datetime:
         return datetime.combine(date.fromisoformat(value[:10]), time())
 
 
-def _match_email(e: Email, query: str) -> bool:
+_GMAIL_DATE = re.compile(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})")
+_GMAIL_AGE = re.compile(r"(\d+)([dmy])")
+_AGE_DAYS = {"d": 1, "m": 30, "y": 365}
+
+
+def _gmail_date(value: str) -> datetime | None:
+    """Midnight of a Gmail search date (YYYY/MM/DD or YYYY-MM-DD), or None."""
+    m = _GMAIL_DATE.fullmatch(value.strip('"'))
+    if not m:
+        return None
+    try:
+        return datetime(int(m[1]), int(m[2]), int(m[3]))
+    except ValueError:
+        return None
+
+
+def _gmail_age(value: str) -> timedelta | None:
+    """An older_than/newer_than age such as 7d, 2m or 1y, or None."""
+    m = _GMAIL_AGE.fullmatch(value.strip('"'))
+    return timedelta(days=int(m[1]) * _AGE_DAYS[m[2]]) if m else None
+
+
+def _match_date(e: Email, op: str, value: str, now: datetime) -> bool:
+    """Apply one Gmail date operator. An operand it can't parse filters nothing."""
+    received = e.received.replace(tzinfo=None)
+    if op in ("after", "before"):
+        when = _gmail_date(value)
+        if when is None:
+            return True
+        return received >= when if op == "after" else received < when
+    age = _gmail_age(value)
+    if age is None:
+        return True
+    cutoff = now.replace(tzinfo=None) - age
+    return received < cutoff if op == "older_than" else received >= cutoff
+
+
+def _match_email(e: Email, query: str, now: datetime | None = None) -> bool:
     for token in query.split():
         t = token.lower()
         if t == "is:unread":
@@ -323,7 +360,11 @@ def _match_email(e: Email, query: str) -> bool:
         elif t.startswith("from:"):
             if t[5:].strip('"') not in e.sender.lower():
                 return False
-        elif t.startswith(("in:", "label:", "after:", "before:", "newer_than:")):
+        elif t.startswith(("after:", "before:", "older_than:", "newer_than:")):
+            op, _, value = t.partition(":")
+            if not _match_date(e, op, value, now or datetime.now()):
+                return False
+        elif t.startswith(("in:", "label:")):
             continue
         elif t not in f"{e.sender} {e.subject} {e.body}".lower():
             return False
@@ -340,7 +381,7 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
 
     async def read_emails(query: str = "is:unread", max_results: int = 10, **kw: Any) -> str:
         hits = sorted(
-            (e for e in world.emails if _match_email(e, query or "")),
+            (e for e in world.emails if _match_email(e, query or "", world.now)),
             key=lambda e: e.received, reverse=True,
         )[: int(max_results or 10)]
         out = "\n".join(e.summary() for e in hits) if hits else "No emails found."

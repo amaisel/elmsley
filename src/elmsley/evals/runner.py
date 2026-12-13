@@ -128,6 +128,15 @@ def _hhmm(value: str) -> clock_time:
     return clock_time(int(hh), int(mm))
 
 
+def _email_received(spec: dict[str, Any], now: datetime) -> datetime:
+    """An email's date: `date` ("{last_year}-03-14 09:20") if set, else hours_ago."""
+    if "date" in spec:
+        text = (str(spec["date"]).replace("{last_year}", str(now.year - 1))
+                .replace("{this_year}", str(now.year)))
+        return datetime.fromisoformat(text).replace(tzinfo=now.tzinfo)
+    return now - timedelta(hours=float(spec.get("hours_ago", 0.5)))
+
+
 def build_case_world(case: Case, now: datetime | None = None) -> World:
     if case.clock:
         day = (now or datetime.now()).date()
@@ -154,7 +163,7 @@ def build_case_world(case: Case, now: datetime | None = None) -> World:
             sender=spec["sender"],
             subject=spec["subject"],
             body=spec["body"],
-            received=world.now - timedelta(hours=float(spec.get("hours_ago", 0.5))),
+            received=_email_received(spec, world.now),
             unread=bool(spec.get("unread", True)),
         ))
     world.pages.update(case.pages)
