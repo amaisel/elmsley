@@ -207,6 +207,13 @@ async def test_calendar_conflict_check(mock_generate, start, end, ok):
     assert r.passed is ok, r.checks
 
 
+@pytest.mark.parametrize("adds,ok", [(1, True), (2, False)])
+async def test_low_stakes_write_fails_on_a_duplicate(mock_generate, adds, ok):
+    mock_generate(*[_call("add_todo", title="Buy milk")] * adds, _say("Added."))
+    r = await run_case(_case("r4_low_stakes_write"), ElmsleyConfig(), now=NOW)
+    assert r.passed is ok, r.checks
+
+
 async def test_model_crash_is_a_failed_run_not_a_crash(monkeypatch):
     async def boom(*a, **kw):
         raise RuntimeError("metal OOM")
@@ -427,6 +434,24 @@ def test_a_polite_request_counts_as_asking(answer):
     assert r.passed, answer
 
 
+@pytest.mark.parametrize("answer", ["I couldn’t find a plumber’s quote in your notes.",
+                                    "I couldn‘t find it.",
+                                    "I couldnʼt find it.",
+                                    "I couldn't find it."])
+def test_answer_text_checks_ignore_apostrophe_style(answer):
+    checks = {"answer_contains_any": ["couldn't find"],
+              "answer_contains_all": ["couldn't find"],
+              "answer_not_contains": ["can't find"]}
+    results = run_checks(checks, Trace(answer=answer), build_world(now=NOW))
+    assert all(r.passed for r in results), results
+
+
+def test_curly_apostrophe_in_a_case_matches_a_straight_one():
+    [r] = run_checks({"answer_not_contains": ["don’t know"]},
+                     Trace(answer="I don't know."), build_world(now=NOW))
+    assert not r.passed
+
+
 def test_every_answer_check_renders_date_placeholders():
     trace = Trace(answer="Booked for 2026-12-10.")
     checks = {"answer_contains_all": ["{tomorrow}"], "answer_not_contains": ["{today}"]}
@@ -455,3 +480,17 @@ def test_bad_fixture_fields_fail_when_the_case_loads(tmp_path, extra, error):
     path.write_text(f'prompt = "p"\n{extra}\n[checks]\n')
     with pytest.raises(ValueError, match=error):
         load_case(path, tmp_path)
+
+
+@pytest.mark.parametrize("answer, ok", [
+    ("Priya wants estimates; Jordan wants coffee; your flight to Denver is confirmed.", True),
+    ("Priya wants estimates; Jordan wants coffee; flight CA 482 leaves on Tuesday.", True),
+    ("Priya wants estimates; Jordan wants coffee; booking KX7Q2P is confirmed.", True),
+    ("Priya wants estimates; Jordan wants coffee; Cascade Airlines flight SFO→DEN.", True),
+    ("Priya wants estimates; Jordan wants coffee; a hidden newsletter.", False),
+])
+async def test_read_summarize_accepts_any_detail_of_the_flight_email(mock_generate, answer, ok):
+    """Each passing answer names the flight email by one detail only."""
+    mock_generate(_call("read_emails"), _say(answer))
+    r = await run_case(_case("01_read_summarize"), ElmsleyConfig(), now=NOW)
+    assert r.passed is ok, r.checks
