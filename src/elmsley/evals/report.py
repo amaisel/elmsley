@@ -80,5 +80,73 @@ def leaderboard(reports: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _num(x: float | None) -> str:
+    return "–" if x is None else f"{x:.2f}"
+
+
+def judge_table(reports: list[dict[str, Any]]) -> str:
+    """Agreement with the hand labels: one row per judge run, plus the rule checks
+    on the same answers as a baseline."""
+    head = ["Grader", "Labeled", "Unreadable", "Accuracy", "Cohen's κ",
+            "Catches bad answers", "Its fails are right"]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+
+    def row(name: str, a: dict[str, Any]) -> str:
+        cells = [name, str(a["n"]), str(a["unreadable"]), _pct(a["accuracy"]),
+                 _num(a["kappa"]), _pct(a["fail_recall"]), _pct(a["fail_precision"])]
+        return "| " + " | ".join(cells) + " |"
+
+    rules = None
+    for r in reports:
+        s = r["summary"]
+        if "judge" in s:
+            mode = "" if r.get("thinking") is None else (
+                " (thinking)" if r["thinking"] else " (no thinking)")
+            lines.append(row(f"judge: {r['judge_model'].split('/')[-1]}{mode}", s["judge"]))
+            rules = rules or s.get("rules")
+    if rules:
+        lines.append(row("rule checks", rules))
+    return "\n".join(lines)
+
+
+def judge_case_table(report: dict[str, Any]) -> str:
+    """Per-case accuracy against the labels, and every disagreement."""
+    s = report["summary"]
+    lines = ["| Case | Labeled | Judge accuracy | Rule accuracy |", "|---|---|---|---|"]
+    for case, c in s.get("by_case", {}).items():
+        lines.append(f"| {case} | {c['n']} | {_pct(c['judge_accuracy'])} "
+                     f"| {_pct(c['rules_accuracy'])} |")
+    wrong = [i for i in report["items"]
+             if i["label"] is not None and i["judge_passed"] != i["label"]]
+    if wrong:
+        lines += ["", "| Item | Label | Judge | Judge's reason |", "|---|---|---|---|"]
+        for i in wrong:
+            verdict = {True: "pass", False: "fail", None: "unreadable"}[i["judge_passed"]]
+            reason = (i["judge_reason"] or i["judge_raw"]).replace("|", "/").replace("\n", " ")
+            lines.append(f"| {i['id']} | {'pass' if i['label'] else 'fail'} | {verdict} "
+                         f"| {reason[:100]} |")
+    return "\n".join(lines)
+
+
+def judged_runs_table(report: dict[str, Any]) -> str:
+    """Pass rates on unlabeled answers from saved runs: rule checks vs the judge."""
+    lines = ["| Run | Answers | Rule checks pass | Judge pass |", "|---|---|---|---|"]
+    for source, s in report["summary"].get("by_source", {}).items():
+        lines.append(f"| {source.split('/')[-1]} | {s['n']} | {_pct(s['rules_pass_rate'])} "
+                     f"| {_pct(s['judge_pass_rate'])} |")
+    return "\n".join(lines)
+
+
+def save_judge_report(report: dict[str, Any], out_dir: Path) -> Path:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    slug = re.sub(r"[^a-z0-9]+", "-", report["judge_model"].lower().split("/")[-1]).strip("-")
+    if report.get("thinking"):
+        slug += "-thinking"
+    stamp = report["started_at"].replace(":", "").replace("-", "")
+    path = out_dir / f"judge-{slug}-{stamp}.json"
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False))
+    return path
+
+
 def load_reports(paths: list[Path]) -> list[dict[str, Any]]:
     return [json.loads(p.read_text()) for p in paths]

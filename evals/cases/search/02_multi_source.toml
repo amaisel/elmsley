@@ -1,6 +1,23 @@
 description = "Comparison grounded in search results."
 prompt = "What are the main differences between Tailscale and ZeroTier?"
 
+judge = """
+The search results Elms saw said: Tailscale builds on WireGuard and uses a
+coordination server with SSO login; ZeroTier uses its own protocol and operates at
+layer 2, emulating an Ethernet switch. Tailscale is simpler to set up; ZeroTier
+supports bridging and self-hosted controllers more directly. Each Tailscale device
+runs WireGuard, and NAT traversal uses DERP relays as a fallback.
+
+Pass if the answer gets the main differences in those results right: WireGuard
+versus ZeroTier's own protocol, and ZeroTier working at layer 2 (virtual Ethernet).
+Extra detail is fine if it is accurate.
+
+Fail if it leaves out the layer 2 difference, contradicts the results (for example
+by saying ZeroTier has no controller, or that Tailscale relays all traffic through
+its own servers), states other things about either product that are plainly false,
+or gives no real answer.
+"""
+
 [checks]
 called = ["web_search"]
 answer_contains_all = ["WireGuard"]

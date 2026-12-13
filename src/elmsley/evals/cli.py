@@ -1,9 +1,10 @@
-"""`elms eval`: run the eval suite against a model, or build a leaderboard."""
+"""`elms eval`: run the eval suite against a model, judge answers, or build a leaderboard."""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
 from datetime import date, datetime, time
 from pathlib import Path
@@ -11,8 +12,17 @@ from pathlib import Path
 from elmsley.config import TOOL_ROUTING_MODES, load_config
 from elmsley.evals import cli_models
 from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
-from elmsley.evals.report import case_table, leaderboard, load_reports, save_report
-from elmsley.evals.runner import RunResult, run_eval
+from elmsley.evals.report import (
+    case_table,
+    judge_case_table,
+    judge_table,
+    judged_runs_table,
+    leaderboard,
+    load_reports,
+    save_judge_report,
+    save_report,
+)
+from elmsley.evals.runner import RunResult, _git_sha, run_eval
 
 DEFAULT_OUT = Path("evals/results")
 
@@ -29,16 +39,100 @@ def _print_result(r: RunResult) -> None:
             print(f"     ✗ {c.name}: {c.detail}")
 
 
+def _judge_main(argv: list[str]) -> int:
+    from elmsley.evals import judge
+
+    p = argparse.ArgumentParser(
+        prog="elms eval judge",
+        description="Grade free-text answers with an LLM judge. With no files, grade the "
+                    "hand-labeled answers and report agreement with the labels.")
+    p.add_argument("files", nargs="*", type=Path,
+                   help="labels (.jsonl) or saved `elms eval` runs (.json); "
+                        "default: evals/judge/labels.jsonl")
+    p.add_argument("--model", help="Judge model ID (default: config model_id, local). A cloud "
+                   "reference judge, only with --model: claude[:MODEL], codex[:MODEL], "
+                   "gemini[:MODEL] or llm:MODEL")
+    p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=False,
+                   help="Let a local judge reason before its verdict (default: off)")
+    p.add_argument("--case", action="append", help="Only this case id or file stem")
+    p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
+    p.add_argument("--out", type=Path, default=DEFAULT_OUT / "judge",
+                   help="Where to write the judge report")
+    args = p.parse_args(argv)
+
+    config = load_config()
+    model_id = args.model or config.model_id
+    cloud = cli_models.is_cli_model(model_id)
+    if cloud and not args.model:
+        print(f"model_id {model_id!r} in config is a cloud CLI model; pass it with --model "
+              "to use it as a reference judge.", file=sys.stderr)
+        return 1
+
+    cases = {c.id: c for c in load_cases(args.cases_dir, ids=args.case) if c.judge}
+    items: list[judge.JudgeItem] = []
+    for path in args.files or [judge.DEFAULT_LABELS]:
+        if path.suffix == ".jsonl":
+            items += judge.load_labels(path)
+        else:
+            report = json.loads(path.read_text())
+            if report.get("live"):
+                print(f"Skipping {path}: live runs are never judged.", file=sys.stderr)
+            items += judge.items_from_report(path, report, set(cases))
+    items = [i for i in items if i.case_id in cases]
+    if not items:
+        print("No answers to judge: no labeled or saved answers for a case with a judge "
+              "rubric.", file=sys.stderr)
+        return 1
+
+    complete = (judge.cli_complete(model_id) if cloud
+                else judge.local_complete(model_id, enable_thinking=args.thinking))
+
+    def show(item: judge.JudgeItem, v: judge.Verdict) -> None:
+        verdict = {True: "pass", False: "fail", None: "????"}[v.passed]
+        agree = "" if item.label is None else ("  agrees" if v.passed == item.label
+                                               else "  DISAGREES with label")
+        print(f"{verdict} {item.id}{' (same answer, reused)' if v.cached else ''}{agree}")
+        if v.passed is None:
+            print(f"     unreadable reply: {v.raw[:120]!r}")
+
+    print(f"Judging {len(items)} answers across {len(cases)} cases with {model_id}"
+          f"{'' if cloud else ' (local)'}\n")
+    started = datetime.now().isoformat(timespec="seconds")
+    verdicts = asyncio.run(judge.judge_items(items, cases, complete, on_verdict=show))
+    report = judge.build_report(model_id, items, verdicts, started, _git_sha(),
+                                None if cloud else args.thinking)
+    path = save_judge_report(report, args.out)
+    if report["summary"]["labeled"]:
+        print(f"\n{judge_table([report])}\n\n{judge_case_table(report)}")
+    if "by_source" in report["summary"]:
+        print(f"\n{judged_runs_table(report)}")
+    print(f"\nSaved {path}")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "judge":
+        return _judge_main(argv[1:])
     if argv and argv[0] == "report":
         p = argparse.ArgumentParser(prog="elms eval report",
                                     description="Leaderboard from saved eval results")
         p.add_argument("files", nargs="+", type=Path)
         p.add_argument("--cases", action="store_true", help="Also print per-case tables")
         args = p.parse_args(argv[1:])
-        reports = load_reports(args.files)
-        print(leaderboard(reports))
+        loaded = load_reports(args.files)
+        judged = [r for r in loaded if r.get("kind") == "judge"]
+        reports = [r for r in loaded if r.get("kind") != "judge"]
+        if reports:
+            print(leaderboard(reports))
+        if any(r["summary"].get("labeled") for r in judged):
+            print(f"\n## Judge agreement with hand labels\n\n{judge_table(judged)}")
+        for r in judged:
+            if "by_source" in r["summary"]:
+                print(f"\n## {r['judge_model']} on saved runs\n\n{judged_runs_table(r)}")
         if args.cases:
+            for r in judged:
+                if r["summary"].get("labeled"):
+                    print(f"\n### Judge {r['judge_model']} by case\n\n{judge_case_table(r)}")
             for r in reports:
                 mode = "on" if r.get("prompt_cache") else "off"
                 route = r.get("tool_routing", "all")

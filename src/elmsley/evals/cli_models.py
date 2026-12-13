@@ -200,3 +200,18 @@ async def generate_response(
 
 # Tells tracing this backend leaves the machine (see elmsley.tracing.provider_of).
 generate_response.elms_provider = "cli"  # type: ignore[attr-defined]
+
+
+async def complete(model_id: str, system: str, prompt: str) -> str:
+    """One plain completion: `system` as the system prompt and `prompt` as the user's
+    message, with no Elms framing. Used by the eval judge as a cloud reference."""
+    assert is_cli_model(model_id)
+    with tempfile.TemporaryDirectory(prefix="elms-judge-") as tmp:
+        workdir = Path(tmp)
+        argv, system_in_stdin = command(model_id, system, workdir)
+        stdin = f"{system}\n\n{prompt}" if system_in_stdin else prompt
+        raw = await _run(argv, stdin, workdir)
+        reply = workdir / "reply.txt"
+        if reply.is_file():  # codex writes only its last message here
+            raw = reply.read_text()
+    return raw
