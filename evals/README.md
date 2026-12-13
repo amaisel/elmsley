@@ -286,9 +286,60 @@ Each turn sends Elms's system prompt, its tools and the conversation as text,
 and the model answers with `<tool_call>` blocks like a prompt-injected local
 model. The fixtures are synthetic, but the prompts still leave the machine,
 so these IDs refuse `--live`. Latency and memory numbers mean nothing here;
-compare pass rates and failures only. Elms itself never uses these backends,
-and `elms eval` uses one only when it's named with `--model`: a cloud ID set as
-`model_id` in config.toml is refused.
+compare pass rates and failures only. Elms itself uses these backends only
+through the opt-in [model router](#model-routing), and `elms eval` uses one
+only when it's named on the command line: a cloud ID set as `model_id` in
+config.toml is refused, and the router settings in config.toml are ignored.
+
+## Model routing
+
+Three runs of the same cases answer whether routing pays: the local model
+alone, the cloud model alone, and routed, where each case goes to one or the
+other by its score (see the [README](../README.md#local-to-cloud-routing-experiment)).
+The routed run needs the local model and the cloud CLI on the same machine,
+so on a Mac that has `llm` set up for the cloud model:
+
+```sh
+LOCAL=mlx-community/Qwen3.5-4B-4bit
+CLOUD=llm:gpt-6.1-terra   # check first: llm -m gpt-6.1-terra 'Say ok'
+uv run --locked elms eval --model $LOCAL --no-thinking --out evals/results/routing
+uv run --locked elms eval --model $CLOUD --out evals/results/routing
+uv run --locked elms eval --model $LOCAL --no-thinking --router rules \
+  --cloud-model $CLOUD --out evals/results/routing
+uv run --locked elms eval tradeoff evals/results/routing/*.json --routes \
+  --price-in IN --price-out OUT --chart evals/results/routing/tradeoff.svg
+```
+
+`IN` and `OUT` are your price in US dollars per million input and output
+tokens; leave both out for a table without costs. Token counts are estimates
+(about four characters per token) because the CLI backends don't report
+them. Add `--escalate-after 4` to the routed run to move a local case to the
+cloud after four tool calls or a local error, and `--cases-dir evals/heldout`
+to check the rules on cases they weren't written from. The cloud and routed
+runs spend API credits.
+
+Every result file now records where each model call ran (`backend_calls`)
+and, for a routed run, each case's route, score and reasons. Saved local-only
+and cloud-only files can also be combined without running anything:
+
+```sh
+uv run --locked elms eval tradeoff --routes --simulate \
+  evals/results/post-pr6/*.json evals/results/gpt-6.1-terra/*.json
+```
+
+The simulation takes each case's result from the backend the router would
+pick. It matches a real routed run only when both files come from the same
+cases and harness, there's no escalation, and the models answer the same way
+each time. It warns when the harness commits differ. Its latency mixes the
+two machines the runs came from. When the files have different repeat counts
+(say 3 local runs per case and 1 cloud run), each case counts once, at its
+pass rate over its runs on the backend it routes to; the simulation warns
+about the mismatch. It stops with an error when the two files share no case
+whose prompt is in `--cases-dir`.
+
+The rules were written after seeing which categories the local model lost,
+so a result on the development cases flatters them. Treat the held-out set
+as the real test.
 
 ## LLM judge
 

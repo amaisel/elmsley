@@ -64,6 +64,14 @@ def provider_of(generate: object) -> str:
     return provider if isinstance(provider, str) and provider else "unknown"
 
 
+def model_of(generate: object, default: str) -> str:
+    """The model that served the latest call. A router that picks the backend per
+    call (model_router.RoutedGenerate) says so with `elms_model`; any other
+    generate() runs the model it was asked for."""
+    model = getattr(generate, "elms_model", None)
+    return model if isinstance(model, str) and model else default
+
+
 def estimate_cost(
     model_id: str,
     local: bool,

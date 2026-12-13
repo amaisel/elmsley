@@ -12,13 +12,21 @@ from datetime import datetime, timedelta
 from datetime import time as clock_time
 from typing import Any
 
-from elmsley import model
+from elmsley import agent, model
 from elmsley.agent import run_agent_loop
-from elmsley.config import ElmsleyConfig
+from elmsley.config import ElmsleyConfig, router_active
 from elmsley.evals import cli_models
 from elmsley.evals.cases import Case
 from elmsley.evals.checks import CheckResult, Trace, run_checks
 from elmsley.evals.world import Email, Event, World, build_world, fake_tools
+from elmsley.model_router import (
+    BackendCall,
+    CloudRequest,
+    RouteDecision,
+    RoutedGenerate,
+    estimate_tokens,
+    score_request,
+)
 from elmsley.tracing import Tracer
 from elmsley.types import Role, ToolCall, ToolResult
 
@@ -42,6 +50,11 @@ class RunResult:
     blocked_tools: list[str] = field(default_factory=list)
     fixture_time: str | None = None
     generations: list[model.GenerationStats] = field(default_factory=list)
+    # Where each model call ran: "local", "cloud", or "escalated" (started local).
+    route: str = "local"
+    route_score: int | None = None
+    route_reasons: list[str] = field(default_factory=list)
+    backend_calls: list[BackendCall] = field(default_factory=list)
 
 
 @dataclass
@@ -55,6 +68,11 @@ class EvalReport:
     peak_memory_gb: float | None = None
     tool_routing: str = "all"
     prompt_cache: bool = False
+    # "off", or "rules" for a routed run between model and cloud_model.
+    router: str = "off"
+    cloud_model: str | None = None
+    router_threshold: int | None = None
+    escalate_after: int = 0
 
     def summary(self) -> dict[str, Any]:
         by_cat: dict[str, list[bool]] = {}
@@ -78,12 +96,30 @@ class EvalReport:
                 statistics.median(g.ttft_s for g in followups) if followups else None
             ),
             "peak_memory_gb": self.peak_memory_gb,
+            **_backend_summary(self.results),
         }
 
     def to_dict(self) -> dict[str, Any]:
         d = dataclasses.asdict(self)
         d["summary"] = self.summary()
         return d
+
+
+def _backend_summary(results: list[RunResult]) -> dict[str, Any]:
+    """Where the calls ran, and estimated cloud tokens (about 4 characters each)."""
+    calls = [c for r in results for c in r.backend_calls]
+    cloud = [c for c in calls if c.backend == "cloud"]
+    if not calls:  # result files from before the router recorded backends
+        return {}
+    return {
+        "cloud_share": _rate([any(c.backend == "cloud" for c in r.backend_calls)
+                              for r in results]),
+        "escalated_runs": sum(r.route == "escalated" for r in results),
+        "local_calls": len(calls) - len(cloud),
+        "cloud_calls": len(cloud),
+        "cloud_tokens_in_est": sum(estimate_tokens(c.chars_in) for c in cloud),
+        "cloud_tokens_out_est": sum(estimate_tokens(c.chars_out) for c in cloud),
+    }
 
 
 def _rate(xs: list[bool]) -> float:
@@ -182,7 +218,7 @@ async def run_case(
     generations: list[model.GenerationStats] = []
     world = None if live else build_case_world(case, now)
     cfg = dataclasses.replace(config, autonomy_level=case.autonomy)
-    generate = cli_models.generate_response if cli_models.is_cli_model(cfg.model_id) else None
+    routed = None if live else _case_router(case, cfg)
     # With tracing on, tag each span with its case so traces can be read per case.
     tracer = Tracer.from_config(cfg, {"elms.eval.case": case.id, "elms.eval.run": run,
                                       "elms.eval.live": live})
@@ -216,14 +252,14 @@ async def run_case(
                     on_tool_start=on_tool_start, on_tool_result=on_tool_result,
                     now=world.now,
                     on_generation=generations.append,
-                    generate=generate,
+                    generate=routed,
                     tracer=tracer,
                 )
             trace.executed = [(r.name, r.arguments) for r in world.executed]
         else:
             if not case.live:
                 raise ValueError("This case is not enabled for live evaluation")
-            if generate is not None:
+            if cli_models.is_cli_model(cfg.model_id) or router_active(cfg):
                 raise ValueError("Live cases never run on a cloud model")
             messages = await run_agent_loop(
                 case.prompt, config=cfg, confirm_callback=confirm,
@@ -257,7 +293,46 @@ async def run_case(
         blocked_tools=trace.blocked_tools,
         fixture_time=world.now.astimezone().isoformat() if world else None,
         generations=generations,
+        route=routed.route if routed else "local",
+        route_score=routed.decision.score if routed and router_active(cfg) else None,
+        route_reasons=list(routed.decision.reasons) if routed and router_active(cfg) else [],
+        backend_calls=list(routed.calls) if routed else [],
     )
+
+
+def _case_router(case: Case, cfg: ElmsleyConfig) -> RoutedGenerate:
+    """Wrap the model so every call records its backend, latency and size.
+
+    Local-only and cloud-only runs go through the same wrapper with a fixed
+    decision, so all three modes report the same counters.
+    """
+
+    async def local(**kwargs: Any) -> Any:
+        return await agent.generate_response(**kwargs)
+
+    async def cloud(**kwargs: Any) -> Any:
+        return await cli_models.generate_response(**kwargs)
+
+    local.elms_provider = "mlx"  # type: ignore[attr-defined]
+    cloud.elms_provider = "cli"  # type: ignore[attr-defined]
+
+    async def fixture_case(_: CloudRequest) -> bool:
+        # The router asks nobody, so it would keep every call local. An eval
+        # allows the cloud itself: only a --model or --router flag (never
+        # config.toml) gets here, and run_case refuses --live with either.
+        return True
+
+    if cli_models.is_cli_model(cfg.model_id):
+        decision = RouteDecision("cloud", 0, ("cloud-only run",))
+        return RoutedGenerate(decision, cfg.model_id, cfg.model_id, local, cloud,
+                              allow_cloud=fixture_case)
+    if router_active(cfg):
+        return RoutedGenerate(
+            score_request(case.prompt, cfg.router_threshold), cfg.model_id,
+            cfg.cloud_model, local, cloud, escalate_after=cfg.router_escalate_after,
+            allow_cloud=fixture_case,
+        )
+    return RoutedGenerate(RouteDecision("local", 0, ()), cfg.model_id, None, local)
 
 
 async def run_eval(
@@ -268,15 +343,25 @@ async def run_eval(
     on_result: Callable[[RunResult], None] | None = None,
     now: datetime | None = None,
 ) -> EvalReport:
+    model_label = (
+        config.model_id if cli_models.is_cli_model(config.model_id)
+        else config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)")
+    )
+    routed = router_active(config)
+    if routed:
+        model_label += f" + {config.cloud_model} (routed)"
     report = EvalReport(
-        model=config.model_id if cli_models.is_cli_model(config.model_id)
-        else config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)"),
+        model=model_label,
         started_at=datetime.now().isoformat(timespec="seconds"),
         git_sha=git_sha(),
         repeat=repeat,
         live=live,
         tool_routing=config.tool_routing,
         prompt_cache=config.prompt_cache,
+        router="rules" if routed else "off",
+        cloud_model=config.cloud_model if routed else None,
+        router_threshold=config.router_threshold if routed else None,
+        escalate_after=config.router_escalate_after if routed else 0,
     )
     _mlx_peak_memory_gb(reset=True)
     for r in range(repeat):

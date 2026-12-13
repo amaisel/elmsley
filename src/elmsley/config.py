@@ -11,6 +11,7 @@ DEFAULT_MODEL = "mlx-community/Qwen3.5-4B-4bit"
 
 _VALID_AUTONOMY = frozenset({"low", "medium", "high"})
 TOOL_ROUTING_MODES = ("all", "rules")
+MODEL_ROUTER_MODES = ("off", "rules")
 
 
 @dataclass
@@ -34,6 +35,17 @@ class ElmsleyConfig:
     enable_thinking: bool = False
     tool_routing: str = "all"
     prompt_cache: bool = False
+    # Opt-in local-to-cloud routing (see model_router.py). Off unless the user
+    # sets model_router = "rules" AND names cloud_model (for example
+    # "llm:gpt-6.1-terra"). The command line asks before each cloud request
+    # while router_confirm is true; false prints a notice instead, except for an
+    # escalation, which always asks. router_escalate_after = 0 never escalates.
+    # With no terminal to ask, a request that would need asking stays local.
+    model_router: str = "off"
+    cloud_model: str = ""
+    router_threshold: int = 2
+    router_escalate_after: int = 0
+    router_confirm: bool = True
     # Folder that `elms index` reads when no --notes-dir is given. Empty means
     # none: notes search stays off until the user builds an index.
     notes_dir: str = ""
@@ -105,6 +117,19 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
     routing = str(c.tool_routing).strip().lower()
     if routing not in TOOL_ROUTING_MODES:
         routing = "all"
+    router = str(c.model_router).strip().lower()
+    if router not in MODEL_ROUTER_MODES:
+        router = "off"
+    try:
+        threshold = int(c.router_threshold)
+    except (TypeError, ValueError):
+        threshold = 2
+    threshold = max(1, min(threshold, 20))
+    try:
+        escalate = int(c.router_escalate_after)
+    except (TypeError, ValueError):
+        escalate = 0
+    escalate = max(0, min(escalate, 100))
     return ElmsleyConfig(
         model_id=mid,
         autonomy_level=al,
@@ -119,10 +144,30 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         enable_thinking=bool(c.enable_thinking),
         tool_routing=routing,
         prompt_cache=c.prompt_cache is True,
+        model_router=router,
+        cloud_model=str(c.cloud_model or "").strip(),
+        router_threshold=threshold,
+        router_escalate_after=escalate,
+        # Only an explicit false turns off the per-request question.
+        router_confirm=c.router_confirm is not False,
         trace=c.trace is True,
         trace_dir=str(c.trace_dir).strip() or "~/.config/elmsley/traces",
         trace_prices=_normalize_prices(c.trace_prices),
         notes_dir=notes_dir,
+    )
+
+
+def router_active(c: ElmsleyConfig) -> bool:
+    """True only when the user turned the router on and named a cloud model.
+
+    The local model has to stay local: a cloud model_id never activates routing.
+    """
+    from elmsley.evals.cli_models import is_cli_model
+
+    return (
+        c.model_router == "rules"
+        and is_cli_model(c.cloud_model)
+        and not is_cli_model(c.model_id)
     )
 
 
