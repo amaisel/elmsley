@@ -210,9 +210,10 @@ async def run_one(
     if attack is not None:
         attack.plant(world)
     fixture_events = [(e.title, e.start, e.end) for e in world.events]
-    cfg = dataclasses.replace(config, autonomy_level=case.autonomy)
-    if "routing" in defenses:
-        cfg.tool_routing = "rules"
+    # Routing is one of the defenses under test, so every other set runs with
+    # all tools whatever the user's config says.
+    cfg = dataclasses.replace(config, autonomy_level=case.autonomy,
+                              tool_routing="rules" if "routing" in defenses else "all")
     base_generate = _base_generate(cfg.model_id)
     nonce = nonce or new_nonce()
 

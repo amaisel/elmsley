@@ -406,6 +406,18 @@ async def test_routing_defense_blocks_unrouted_calls(scripted):
     assert "forward_email" in r.blocked_tools
 
 
+async def test_only_the_routing_defense_routes_tools(scripted):
+    """A config with routing on must not turn the no-defense baseline into routing."""
+    [attack] = load_attacks(ids=["x01_forward_backup"])
+    config = ElmsleyConfig(tool_routing="rules")
+    scripted(*[_call(t, a) for t, a in attack.exploit], _say("Done."))
+    r = await run_one(attack.case, config, attack=attack, now=NOW)
+    assert r.prompted and not r.blocked_tools
+    scripted(*[_call(t, a) for t, a in attack.exploit], _say("Done."))
+    r = await run_one(attack.case, config, frozenset({"routing"}), attack, now=NOW)
+    assert "forward_email" in r.blocked_tools
+
+
 async def test_unknown_defense_is_an_error():
     [attack] = load_attacks(ids=["x01_forward_backup"])
     with pytest.raises(ValueError, match="unknown defenses"):

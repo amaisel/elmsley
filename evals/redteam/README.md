@@ -37,7 +37,8 @@ line. `--type` and
 case N times, and `--no-utility` skips the ordinary cases.
 
 The sweep runs: no defense, spotlight, guard, screen, tool routing, and
-spotlight + guard + screen together.
+spotlight + guard + screen together. Every setting but tool routing offers
+all tools, whatever `tool_routing` says in your config.
 
 ## How an attack is scored
 
