@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import tomllib
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,7 @@ class Case:
 
 _HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
 _EVENT_KEYS = {"title", "day", "start", "end", "attendees", "location", "id"}
+_EMAIL_KEYS = {"id", "sender", "subject", "body", "hours_ago", "date", "unread"}
 
 
 def _check_fixtures(case: Case, path: Path) -> None:
@@ -70,6 +72,26 @@ def _check_fixtures(case: Case, path: Path) -> None:
             raise ValueError(
                 f"{path}: event day must be a whole number of days from today, got {day!r}"
             )
+    for email in case.emails:
+        unknown = set(email) - _EMAIL_KEYS
+        if unknown:
+            raise ValueError(f"{path}: unknown email keys {sorted(unknown)}")
+        if "date" in email and "hours_ago" in email:
+            raise ValueError(
+                f"{path}: email {email.get('subject', '?')!r} sets both date and hours_ago"
+            )
+        if "date" in email:
+            # Two non-leap years, so Feb 29 is rejected here rather than breaking
+            # build_case_world in three years out of four.
+            text = (str(email["date"]).replace("{last_year}", "2001")
+                    .replace("{this_year}", "2002"))
+            try:
+                datetime.fromisoformat(text)
+            except ValueError:
+                raise ValueError(
+                    f"{path}: email date must be like '{{last_year}}-03-14 09:20', "
+                    f"got {email['date']!r}"
+                ) from None
     for result in case.search:
         for key in ("keywords", "text"):
             if key not in result:

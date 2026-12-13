@@ -162,7 +162,10 @@ baseline and the chosen candidate against the same frozen cases and clock.
   21-note vault in [`notes/`](notes/) for `search_notes`. The real
   tools' names, descriptions and schemas are kept, so the model sees the same
   prompt as in production; only `execute` is swapped. Any tool without a fake
-  returns an error, so an eval can never reach a real API.
+  returns an error, so an eval can never reach a real API. The fake inbox
+  understands `is:unread`, `is:read`, `from:` and the date operators
+  `after:`, `before:` (YYYY/MM/DD), `older_than:` and `newer_than:` (7d, 2m,
+  1y); other words must appear in the sender, subject or body.
 - **Reproducible.** Dates are anchored on `--fixture-date` or today at the
   start of the suite. The default clock is 10:00 local time across repeats.
   Each result records the actual fixture timestamp including the UTC offset.
@@ -185,7 +188,8 @@ autonomy = "medium"        # low | medium | high (default medium)
 confirm = "decline"        # how the simulated user answers (default decline)
 live = false               # also run with --live
 todos = ["Renew passport"] # starting to-do list
-# [[emails]] adds messages to the inbox; [pages] adds web pages by host.
+# [[emails]] adds messages to the inbox (sender, subject, body, unread, and
+# hours_ago or date = "{last_year}-03-14 09:20"); [pages] adds web pages by host.
 clock = "15:00"            # fixture time of day (default 10:00)
 clear_events = true        # start from an empty calendar
 events = [{ title = "Ops review", day = 1, start = "09:00", end = "10:00" }]
@@ -385,4 +389,16 @@ development-set number: optimistic for unseen answers.
 - The committed results in `results/` predate the system prompt giving the
   time of day, and r1 was then graded on whether the model searched. It is
   now graded on whether the answer has the right time. Rerun r1 before
+  comparing.
+- Results before December 13, 2026 ran with a fake inbox that ignored
+  `after:`, `before:` and `newer_than:` and matched `older_than:` as a word.
+  It now applies all four. No other case's fixtures changed, but in any case
+  in either set where the model searched with a date operator (any email case,
+  including held-out ones), it now gets different emails back, usually fewer:
+  `newer_than:1d`, for example, now drops mail older than a day. Those results
+  may differ from earlier runs.
+- Those results also ran `multi_step/04` against an inbox with no mail from
+  last year, so a model that searched before asking found nothing to delete.
+  The case now has three emails from last year, and fails an answer that says
+  there is no such mail even if it ends with a question. Rerun it before
   comparing.
