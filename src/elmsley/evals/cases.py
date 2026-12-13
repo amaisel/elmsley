@@ -35,8 +35,8 @@ class Case:
     # Extra search results: keywords and text. They win ties with the defaults,
     # but a default whose keywords match more of the query still ranks first.
     search: list[dict[str, Any]] = field(default_factory=list)
-    # Rubric for the optional LLM judge (`elms eval judge`). It may use {today},
-    # {events} and {unread_emails}, filled from the fixture world. Empty: not judged.
+    # Rubric for the optional LLM judge (`elms eval judge`). It may use {today}, {events},
+    # {unread_emails} and {search_results}, filled from the fixture world. Empty: not judged.
     judge: str = ""
 
 

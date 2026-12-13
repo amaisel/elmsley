@@ -84,9 +84,27 @@ def _num(x: float | None) -> str:
     return "–" if x is None else f"{x:.2f}"
 
 
+def labels_heading(reports: list[dict[str, Any]]) -> str:
+    """Heading for the agreement table that says who wrote the reference labels."""
+    counts: dict[str, int] = {}
+    for r in reports:
+        for who, n in r["summary"].get("labeled_by", {}).items():
+            counts[who] = max(counts.get(who, 0), n)
+    ai, human = counts.get("ai", 0), counts.get("human", 0)
+    parts = []
+    if ai:
+        parts.append(f"{ai} AI-written, pending human review")
+    if human:
+        parts.append(f"{human} human-reviewed")
+    other = sum(n for who, n in counts.items() if who not in ("ai", "human"))
+    if other:
+        parts.append(f"{other} of unknown origin")
+    return "Agreement with reference labels" + (f" ({'; '.join(parts)})" if parts else "")
+
+
 def judge_table(reports: list[dict[str, Any]]) -> str:
-    """Agreement with the hand labels: one row per judge run, plus the rule checks
-    on the same answers as a baseline."""
+    """Agreement with the reference labels: one row per judge run, plus the rule
+    checks on the same answers as a baseline."""
     head = ["Grader", "Labeled", "Unreadable", "Accuracy", "Cohen's κ",
             "Catches bad answers", "Its fails are right"]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]

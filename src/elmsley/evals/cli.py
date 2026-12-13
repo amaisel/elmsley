@@ -17,12 +17,13 @@ from elmsley.evals.report import (
     judge_case_table,
     judge_table,
     judged_runs_table,
+    labels_heading,
     leaderboard,
     load_reports,
     save_judge_report,
     save_report,
 )
-from elmsley.evals.runner import RunResult, _git_sha, run_eval
+from elmsley.evals.runner import RunResult, git_sha, run_eval
 
 DEFAULT_OUT = Path("evals/results")
 
@@ -45,7 +46,8 @@ def _judge_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="elms eval judge",
         description="Grade free-text answers with an LLM judge. With no files, grade the "
-                    "hand-labeled answers and report agreement with the labels.")
+                    "answers in evals/judge/labels.jsonl and report agreement with their "
+                    "reference labels (currently AI-written, pending human review).")
     p.add_argument("files", nargs="*", type=Path,
                    help="labels (.jsonl) or saved `elms eval` runs (.json); "
                         "default: evals/judge/labels.jsonl")
@@ -99,11 +101,12 @@ def _judge_main(argv: list[str]) -> int:
           f"{'' if cloud else ' (local)'}\n")
     started = datetime.now().isoformat(timespec="seconds")
     verdicts = asyncio.run(judge.judge_items(items, cases, complete, on_verdict=show))
-    report = judge.build_report(model_id, items, verdicts, started, _git_sha(),
+    report = judge.build_report(model_id, items, verdicts, started, git_sha(),
                                 None if cloud else args.thinking)
     path = save_judge_report(report, args.out)
     if report["summary"]["labeled"]:
-        print(f"\n{judge_table([report])}\n\n{judge_case_table(report)}")
+        print(f"\n## {labels_heading([report])}\n\n{judge_table([report])}"
+              f"\n\n{judge_case_table(report)}")
     if "by_source" in report["summary"]:
         print(f"\n{judged_runs_table(report)}")
     print(f"\nSaved {path}")
@@ -125,7 +128,7 @@ def main(argv: list[str]) -> int:
         if reports:
             print(leaderboard(reports))
         if any(r["summary"].get("labeled") for r in judged):
-            print(f"\n## Judge agreement with hand labels\n\n{judge_table(judged)}")
+            print(f"\n## {labels_heading(judged)}\n\n{judge_table(judged)}")
         for r in judged:
             if "by_source" in r["summary"]:
                 print(f"\n## {r['judge_model']} on saved runs\n\n{judged_runs_table(r)}")

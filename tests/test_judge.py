@@ -27,9 +27,18 @@ def test_judged_cases_render_every_placeholder():
     assert len(cases) >= 5
     for case in cases.values():
         world = build_case_world(case, FRIDAY)
-        rubric = judge.render_rubric(case.judge, world)
-        for placeholder in ("{today}", "{events}", "{unread_emails}"):
+        rubric = judge.render_rubric(case.judge, world, case.prompt)
+        for placeholder in ("{today}", "{events}", "{unread_emails}", "{search_results}"):
             assert placeholder not in rubric, case.id
+
+
+def test_search_rubric_quotes_the_fixture_result():
+    case = _cases()["search/02_multi_source"]
+    world = build_case_world(case, FRIDAY)
+    rubric = judge.render_rubric(case.judge, world, case.prompt)
+    assert "ZeroTier uses its own protocol and operates at layer 2" in rubric
+    assert "NAT traversal uses DERP relays" in rubric
+    assert judge.render_search(world, "weather in Paris") == "(no matching search results)"
 
 
 def test_rubric_states_the_weekday_and_events():
@@ -66,8 +75,13 @@ def test_prompt_fences_the_answer():
     ('Hmm...\n{"reason": "Wrong weekday.", "verdict": "FAIL"}', (False, "Wrong weekday.")),
     ('```json\n{"verdict": "fail", "reason": "x"}\n```', (False, "x")),
     ('{"verdict": "<pass|fail>"} then {"reason": "ok", "verdict": "pass"}', (True, "ok")),
-    ('{"reason": "r", "verdict": "<fail>"}', (False, "")),
+    ('{"reason": "r", "verdict": "<fail>"}', (None, "")),
+    ('{"reason": "The slot {10:00} is taken.", "verdict": "fail"}',
+     (False, "The slot {10:00} is taken.")),
+    ('Thinking {about it}\n{"reason": "ok", "verdict": "pass"}', (True, "ok")),
     ("Verdict: pass", (True, "")),
+    ("**Verdict:** FAIL", (False, "")),
+    ("I cannot give a verdict: pass or fail is unclear.", (None, "")),
     ("FAIL. The 12th is a Saturday.", (False, "")),
     ("I'm not sure.", (None, "")),
     ("", (None, "")),
@@ -112,6 +126,15 @@ def test_shipped_labels_are_well_formed():
     assert {i.label for i in items} == {True, False}
     for i in items:
         assert i.answer.strip() and i.note and i.rule_passed is not None
+        assert i.labeled_by in ("ai", "human")
+
+
+def test_label_without_author_is_rejected(tmp_path):
+    path = tmp_path / "labels.jsonl"
+    path.write_text(json.dumps({"id": "a", "case_id": "x", "answer": "y",
+                                "fixture_date": "2026-12-11", "label": "pass"}))
+    with pytest.raises(ValueError, match="labeled_by"):
+        judge.load_labels(path)
 
 
 def test_bad_label_is_rejected(tmp_path):
@@ -216,7 +239,7 @@ def test_cli_judges_labels_and_report_reads_it(monkeypatch, tmp_path, capsys):
     capsys.readouterr()
     assert eval_main(["report", str(path), "--cases"]) == 0
     out = capsys.readouterr().out
-    assert "Judge agreement with hand labels" in out
+    assert "Agreement with reference labels (50 AI-written, pending human review)" in out
     assert "| rule checks |" in out and "Cohen's κ" in out
     assert "calendar/02_find_gap" in out
 

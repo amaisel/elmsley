@@ -1,4 +1,4 @@
-"""An LLM judge for free-text answers, checked against hand labels.
+"""An opt-in LLM judge for free-text answers, and reference labels to check it.
 
 The rule checks in `checks.py` grade what the model *did*. A few cases also depend
 on whether the final answer is *right*: are the proposed free slots really free,
@@ -6,8 +6,10 @@ does the comparison match the search results. Those cases carry a `judge` rubric
 
 `elms eval judge` asks a judge model to grade saved answers against that rubric.
 Before a judge's grades mean anything, it is run over `evals/judge/labels.jsonl`,
-answers graded by hand, and its agreement with those labels is reported
-(accuracy and Cohen's kappa, next to the same numbers for the rule checks).
+saved answers with a reference pass/fail label, and its agreement with those labels
+is reported (accuracy and Cohen's kappa, next to the same numbers for the rule
+checks). Each label records who wrote it (`labeled_by`: "ai" or "human"); the
+current set was written by an AI coding agent and is pending human review.
 
 The judge runs on the same local backends as Elms, so nothing leaves the machine
 by default. A cloud CLI model (`claude`, `codex`, `gemini`, `llm:MODEL`) can be a
@@ -46,7 +48,8 @@ Complete = Callable[[str, str], Awaitable[str]]
 
 @dataclass
 class JudgeItem:
-    """One answer to grade. `label` is the hand label, when there is one."""
+    """One answer to grade. `label` is its reference label, when there is one, and
+    `labeled_by` who wrote that label: "ai" or "human"."""
 
     id: str
     case_id: str
@@ -56,6 +59,7 @@ class JudgeItem:
     rule_passed: bool | None = None
     source: str = ""
     note: str = ""
+    labeled_by: str = ""
 
 
 @dataclass
@@ -95,14 +99,26 @@ def render_unread(world: World) -> str:
     ) or "(no unread emails)"
 
 
-def render_rubric(rubric: str, world: World) -> str:
-    """Fill the rubric's placeholders from the fixture world. Plain replacement, so
-    other braces in a rubric are left alone."""
+def render_search(world: World, query: str) -> str:
+    """The fixture search result a web search for `query` returns, picked the same
+    way the fixture `web_search` tool picks it (most keywords in the query)."""
+    q = query.lower()
+    best = max(world.search_results, key=lambda r: sum(k in q for k in r[0]), default=None)
+    if best is None or not any(k in q for k in best[0]):
+        return "(no matching search results)"
+    return best[1]
+
+
+def render_rubric(rubric: str, world: World, query: str = "") -> str:
+    """Fill the rubric's placeholders from the fixture world: {today}, {events},
+    {unread_emails}, and {search_results} (the result for `query`, usually the
+    case prompt). Plain replacement, so other braces in a rubric are left alone."""
     today = f"{_day(world.now)}, {world.now.year}, {_hm(world.now)}"
     return (rubric.strip()
             .replace("{today}", today)
             .replace("{events}", render_events(world))
-            .replace("{unread_emails}", render_unread(world)))
+            .replace("{unread_emails}", render_unread(world))
+            .replace("{search_results}", render_search(world, query)))
 
 
 def judge_prompt(case: Case, answer: str, world: World) -> tuple[str, str]:
@@ -111,7 +127,7 @@ def judge_prompt(case: Case, answer: str, world: World) -> tuple[str, str]:
     fenced = answer.replace("</answer>", "</ answer>")
     user = (
         f"## The user asked Elms\n{case.prompt}\n\n"
-        f"## Rubric\n{render_rubric(case.judge, world)}\n\n"
+        f"## Rubric\n{render_rubric(case.judge, world, case.prompt)}\n\n"
         f"## Elms's answer\n<answer>\n{fenced}\n</answer>\n\n"
         "Grade the answer against the rubric. Reply with the JSON line only."
     )
@@ -120,26 +136,61 @@ def judge_prompt(case: Case, answer: str, world: World) -> tuple[str, str]:
 
 # ─── Parsing ────────────────────────────────────────────────────────────────
 
-_JSON_OBJ = re.compile(r"\{[^{}]*\}", re.DOTALL)
-_LOOSE = re.compile(r"verdict\W{0,6}(pass|fail)", re.IGNORECASE)
+_FENCE = re.compile(r"^```[a-zA-Z]*\s*|\s*```$")
+# A line that is only a verdict, e.g. `Verdict: FAIL` or `**verdict** - pass`.
+_VERDICT_LINE = re.compile(r"^\W*verdict\W{0,6}(pass|fail)\W*$", re.IGNORECASE | re.MULTILINE)
 _BARE = re.compile(r"^\W*(pass|fail)\b", re.IGNORECASE)
 
 
-def parse_verdict(text: str) -> tuple[bool | None, str]:
-    """(passed, reason) from a judge reply. The last JSON object with a verdict
-    wins; then `verdict: pass`; then a reply that starts with PASS or FAIL."""
-    for blob in reversed(_JSON_OBJ.findall(text)):
+def _verdict_of(obj: object) -> tuple[bool, str] | None:
+    if not isinstance(obj, dict):
+        return None
+    verdict = str(obj.get("verdict", "")).strip().lower()
+    if verdict not in ("pass", "fail"):
+        return None
+    return verdict == "pass", str(obj.get("reason", "")).strip()
+
+
+def _json_objects(text: str) -> list[object]:
+    """Every JSON object embedded in `text`, in order. Uses the JSON decoder
+    itself, so braces inside strings (a reason like "slot {10:00}") are fine."""
+    decoder = json.JSONDecoder()
+    found: list[object] = []
+    i = text.find("{")
+    while i != -1:
         try:
-            obj = json.loads(blob)
+            obj, end = decoder.raw_decode(text, i)
         except ValueError:
+            i = text.find("{", i + 1)
             continue
-        verdict = str(obj.get("verdict", "")).strip().lower() if isinstance(obj, dict) else ""
-        if verdict in ("pass", "fail"):
-            return verdict == "pass", str(obj.get("reason", "")).strip()
-    for pattern in (_LOOSE, _BARE):
-        m = pattern.search(text.strip())
-        if m:
-            return m[1].lower() == "pass", ""
+        found.append(obj)
+        i = text.find("{", end)
+    return found
+
+
+def parse_verdict(text: str) -> tuple[bool | None, str]:
+    """(passed, reason) from a judge reply, or (None, "") when it can't be read.
+
+    In order: the whole reply as JSON (code fences stripped); the last JSON object
+    in it with a verdict; a line that is only `verdict: pass|fail`; a reply that
+    starts with PASS or FAIL. Anything else is unreadable, never guessed."""
+    stripped = _FENCE.sub("", text.strip()).strip()
+    try:
+        whole = _verdict_of(json.loads(stripped))
+    except ValueError:
+        whole = None
+    if whole:
+        return whole
+    for obj in reversed(_json_objects(stripped)):
+        got = _verdict_of(obj)
+        if got:
+            return got
+    lines = _VERDICT_LINE.findall(stripped)
+    if lines:
+        return lines[-1].lower() == "pass", ""
+    m = _BARE.search(stripped)
+    if m:
+        return m[1].lower() == "pass", ""
     return None, ""
 
 
@@ -161,7 +212,7 @@ def cohen_kappa(a: list[bool], b: list[bool]) -> float | None:
 
 
 def agreement(labels: list[bool], preds: list[bool | None]) -> dict[str, Any]:
-    """How well `preds` match hand `labels`. An unreadable prediction (None) counts
+    """How well `preds` match reference `labels`. An unreadable prediction (None) counts
     as wrong for accuracy and is left out of kappa. "Fail" is the positive class:
     a judge is there to catch bad answers the rules let through."""
     n = len(labels)
@@ -195,12 +246,16 @@ def load_labels(path: Path) -> list[JudgeItem]:
         if label not in ("pass", "fail", None):
             raise ValueError(f"{path}:{i}: label must be 'pass' or 'fail', got {label!r}")
         date.fromisoformat(row["fixture_date"])  # fail on a bad date now, not mid-run
+        labeled_by = row.get("labeled_by", "")
+        if label is not None and labeled_by not in ("ai", "human"):
+            raise ValueError(f"{path}:{i}: labeled_by must be 'ai' or 'human', "
+                             f"got {labeled_by!r}")
         items.append(JudgeItem(
             id=row["id"], case_id=row["case_id"], answer=row["answer"],
             fixture_date=row["fixture_date"],
             label=None if label is None else label == "pass",
             rule_passed=row.get("rule_passed"), source=row.get("source", ""),
-            note=row.get("note", ""),
+            note=row.get("note", ""), labeled_by=labeled_by,
         ))
     return items
 
@@ -304,6 +359,8 @@ def build_report(
     labeled = [r for r in rows if r["label"] is not None]
     summary: dict[str, Any] = {"items": len(rows), "labeled": len(labeled)}
     if labeled:
+        summary["labeled_by"] = {who: sum(r["labeled_by"] == who for r in labeled)
+                                 for who in sorted({r["labeled_by"] for r in labeled})}
         labels = [r["label"] for r in labeled]
         summary["judge"] = agreement(labels, [r["judge_passed"] for r in labeled])
         ruled = [r for r in labeled if r["rule_passed"] is not None]
