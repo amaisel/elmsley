@@ -204,6 +204,7 @@ class RoutedGenerate:
     _cloud_approved: bool = False
     _turn_start: int | None = None
     _escalation_cause: str = ""
+    _served: str | None = None  # backend of the latest call, for tracing
 
     @property
     def route(self) -> str:
@@ -242,13 +243,29 @@ class RoutedGenerate:
                 self.escalated = False
         return reply
 
+    # Tracing (elmsley.tracing.provider_of and model_of) reads these after each
+    # call, so a span names the backend that served it, escalated calls included.
+    # Before the first call they give the backend the next call is expected to use.
+
     @property
     def elms_provider(self) -> str:
-        """For tracing (elmsley.tracing.provider_of): where the next call goes,
-        as far as is known before it. A call that escalates partway reads "mlx"."""
-        if self.cloud_declined or not self.cloud_model:
-            return "mlx"
-        return "cli" if self.decision.target == "cloud" or self.escalated else "mlx"
+        generate = self.cloud_generate if self._backend() == "cloud" else self.local_generate
+        provider = getattr(generate, "elms_provider", None)
+        return provider if isinstance(provider, str) and provider else "unknown"
+
+    @property
+    def elms_model(self) -> str:
+        if self._backend() == "cloud" and self.cloud_model:
+            return self.cloud_model
+        return self.local_model
+
+    def _backend(self) -> str:
+        if self._served is not None:
+            return self._served
+        if (self.cloud_declined or not self.cloud_model or self.cloud_generate is None
+                or self.allow_cloud is None):
+            return "local"
+        return "cloud" if self.decision.target == "cloud" or self.escalated else "local"
 
     def _should_escalate(self, messages: list[Message]) -> bool:
         if self.escalate_after <= 0 or not self.cloud_model:
@@ -289,6 +306,7 @@ class RoutedGenerate:
                       if k in ("max_tokens", "on_token", "on_generation")}
         else:
             gen, model = self.local_generate, self.local_model
+        self._served = target
         chars_in = prompt_chars(messages, tools)
         t0 = time.perf_counter()
         reply = await gen(messages=messages, tools=tools, model_id=model, **kwargs)

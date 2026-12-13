@@ -304,6 +304,9 @@ def _case_router(case: Case, cfg: ElmsleyConfig) -> RoutedGenerate:
     async def cloud(**kwargs: Any) -> Any:
         return await cli_models.generate_response(**kwargs)
 
+    local.elms_provider = "mlx"  # type: ignore[attr-defined]
+    cloud.elms_provider = "cli"  # type: ignore[attr-defined]
+
     async def fixture_case(_: CloudRequest) -> bool:
         # The router asks nobody, so it would keep every call local. An eval
         # allows the cloud itself: only a --model or --router flag (never

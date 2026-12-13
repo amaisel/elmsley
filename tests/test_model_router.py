@@ -363,13 +363,22 @@ def test_tradeoff_cli_needs_both_prices(tmp_path):
     assert eval_main(["tradeoff", "--price-in", "1"]) == 1
 
 
-def test_routed_generate_reports_its_provider_for_tracing():
-    from elmsley.tracing import provider_of
+async def test_routed_generate_reports_the_backend_that_served_it():
+    from elmsley.tracing import model_of, provider_of
 
-    local, _ = _scripted()
-    cloud, _ = _scripted()
+    local, _ = _scripted(_say("[Error: boom]"))
+    cloud, _ = _scripted(_say("fine"))
+    local.elms_provider, cloud.elms_provider = "mlx", "cli"
     assert provider_of(_routed("local", local, cloud)) == "mlx"
+    # With no one to ask, a cloud decision stays local.
+    assert provider_of(_routed("cloud", local, cloud)) == "mlx"
     assert provider_of(_routed("cloud", local, cloud, allow_cloud=_yes)) == "cli"
+    routed = _routed("local", local, cloud, escalate_after=1, allow_cloud=_yes)
+    assert (provider_of(routed), model_of(routed, "x")) == ("mlx", "local-model")
+    await routed(MSGS, [])  # the local call fails and the same call escalates
+    assert (provider_of(routed), model_of(routed, "x")) == ("cli", CLOUD)
+    unlabelled, _ = _scripted()
+    assert provider_of(_routed("local", unlabelled, cloud)) == "unknown"
 
 
 def test_notes_count_as_their_own_domain():
@@ -519,6 +528,42 @@ async def test_eof_or_ctrl_c_at_the_question_runs_locally(tmp_config, monkeypatc
     lseen, cseen = _one_shot(monkeypatch)
     code = await cli._single_command("Send an email to Sam saying hi", _cfg())
     assert code == 0 and lseen and not cseen
+
+
+# ─── Review fixes: traces name the backend that served each call ────────────
+
+
+async def test_traced_spans_name_the_backend_and_model_that_served_them(tmp_path, monkeypatch):
+    from elmsley.agent import run_agent_loop
+    from elmsley.model import GenerationStats
+    from elmsley.tools import get_tool
+    from elmsley.tracing import read_spans, trace_files
+
+    async def fake_search(query: str, max_results: int = 5) -> str:
+        return "result"
+
+    monkeypatch.setattr(get_tool("web_search"), "execute", fake_search)
+
+    def backend(reply: Message, provider: str, estimated: bool):
+        async def gen(messages, tools, on_generation=None, **_):
+            if on_generation:
+                on_generation(GenerationStats(False, 0.5, None, 1.0, 1000, 0, 100, estimated))
+            return reply
+        gen.elms_provider = provider
+        return gen
+
+    cfg = ElmsleyConfig(trace=True, trace_dir=str(tmp_path), trace_prices={CLOUD: [1.0, 4.0]})
+    routed = _routed("local", backend(_call("web_search", query="x"), "mlx", False),
+                     backend(_say("done"), "cli", True), escalate_after=1, allow_cloud=_yes)
+    await run_agent_loop("look it up", config=cfg, generate=routed)
+    chats = [s for s in read_spans(trace_files(tmp_path))
+             if s["attributes"]["gen_ai.operation.name"] == "chat"]
+    assert [c["name"] for c in chats] == ["chat local-model", f"chat {CLOUD}"]
+    first, second = (c["attributes"] for c in chats)
+    assert first["elms.provider"] == "mlx" and first["elms.local"] is True
+    assert second["elms.provider"] == "cli" and second["elms.local"] is False
+    assert second["gen_ai.request.model"] == CLOUD
+    assert second["elms.cost_usd"] == pytest.approx((1000 * 1.0 + 100 * 4.0) / 1e6)
 
 
 # ─── The reviewer's privacy checks, kept ────────────────────────────────────
