@@ -216,6 +216,11 @@ def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> 
 
 
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "redteam":
+        from elmsley.redteam.cli import main as redteam_main
+
+        raise SystemExit(redteam_main(sys.argv[2:]))
+
     if len(sys.argv) > 1 and sys.argv[1] == "eval":
         from elmsley.evals.cli import main as eval_main
 
