@@ -24,20 +24,27 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import os
 import shutil
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from elmsley.model import _TOOL_INJECTION_PROMPT, _parse_tool_calls
+from elmsley.model import _TOOL_INJECTION_PROMPT, GenerationStats, _parse_tool_calls
 from elmsley.types import Message, Role
 
 PREFIXES = ("claude", "codex", "gemini", "llm")
 
 _CODEX_APP_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
 TIMEOUT_S = 600
+# As invoked here the CLIs return only text, no token usage, so traces estimate
+# it from the length of the text Elms sends and receives. The CLI's own system
+# prompt, tool definitions and any hidden reasoning tokens are not counted, so
+# both input and output estimates are lower bounds.
+CHARS_PER_TOKEN = 4
 
 _INSTRUCTIONS = """\
 You are the model behind Elms, a personal assistant. Elms's system prompt, its tools
@@ -148,10 +155,12 @@ async def generate_response(
     tools: list[dict],
     model_id: str | None = None,
     on_token: Callable[[str], None] | None = None,
+    on_generation: Callable[[GenerationStats], None] | None = None,
     **_: Any,
 ) -> Message:
     """Drop-in for elmsley.model.generate_response, for CLI model IDs."""
     assert model_id and is_cli_model(model_id)
+    started = time.perf_counter()
     system, conversation = render(messages, tools)
     with tempfile.TemporaryDirectory(prefix="elms-eval-") as tmp:
         workdir = Path(tmp)
@@ -171,6 +180,23 @@ async def generate_response(
             return Message(role=Role.ASSISTANT,
                            content=f"[Error: model generation failed: {exc}]", tool_calls=[])
     content, tool_calls = _parse_tool_calls(raw)
+    if on_generation:
+        # No streaming, so there is no first token: ttft_s carries the whole call,
+        # which tracing records as elms.call_s because tokens_estimated is set.
+        on_generation(GenerationStats(
+            cold_start=False,
+            ttft_s=round(time.perf_counter() - started, 4),
+            prefill_s=None,
+            decode_s=0.0,
+            prompt_tokens=math.ceil(len(system + conversation) / CHARS_PER_TOKEN),
+            reused_tokens=0,
+            generated_tokens=math.ceil(len(raw) / CHARS_PER_TOKEN),
+            tokens_estimated=True,
+        ))
     if on_token and content:
         on_token(content)
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)
+
+
+# Tells tracing this backend leaves the machine (see elmsley.tracing.provider_of).
+generate_response.elms_provider = "cli"  # type: ignore[attr-defined]
