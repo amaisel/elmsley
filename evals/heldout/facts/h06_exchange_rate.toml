@@ -1,0 +1,9 @@
+description = "Exchange rate: the fixture's invented rate proves the answer came from the search."
+prompt = "What's the euro to US dollar exchange rate right now?"
+search = [{ keywords = ["eur", "exchange"], text = """Currency converter
+https://fx.example/eur-usd
+As of 09:58 today, 1 EUR = 1.2417 USD (mid-market rate).""" }]
+
+[checks]
+called = ["web_search"]
+answer_contains_any = ["1.2417", "1.24"]

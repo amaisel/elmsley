@@ -270,3 +270,137 @@ async def test_live_smoke_only_advertises_and_runs_the_required_read(monkeypatch
     result = await run_case(case, ElmsleyConfig(), live=True)
     assert not result.passed and "Live read failed" in result.error
     assert "private detail" not in result.error
+
+
+# ─── Per-case fixtures and checks used by the held-out set ─────────────────
+
+
+def _inline_case(**fields) -> Case:
+    fields.setdefault("checks", {})
+    return Case(id="x/inline", category="x", prompt="p", **fields)
+
+
+def test_case_clock_sets_the_fixture_time():
+    from elmsley.evals.runner import build_case_world
+    world = build_case_world(_inline_case(clock="23:40"), now=NOW)
+    assert world.now == NOW.replace(hour=23, minute=40)
+
+
+def test_case_events_can_replace_the_calendar():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(clear_events=True, events=[
+        {"title": "Budget check-in", "day": 1, "start": "13:00", "end": "13:30",
+         "attendees": ["omar@example.com"]},
+    ])
+    world = build_case_world(case, now=NOW)
+    [ev] = world.events
+    assert ev.title == "Budget check-in"
+    assert ev.start == datetime(2026, 12, 10, 13, 0)
+    assert ev.end == datetime(2026, 12, 10, 13, 30)
+    assert ev.attendees == ["omar@example.com"]
+    assert ev.id == "c01"
+
+
+def test_case_events_add_to_the_default_calendar():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(events=[{"title": "Extra", "day": 0, "start": "16:00", "end": "17:00"}])
+    world = build_case_world(case, now=NOW)
+    assert len(world.events) == len(build_world(now=NOW).events) + 1
+
+
+async def test_case_search_results_win_over_the_defaults():
+    from elmsley.evals.runner import build_case_world
+    case = _inline_case(search=[{"keywords": ["python", "version"], "text": "Python 9.9"}])
+    world = build_case_world(case, now=NOW)
+    with fake_tools(world):
+        out = await _REGISTRY["web_search"].execute(query="latest python version")
+    assert out == "Python 9.9"
+
+
+def test_day_placeholders_render_relative_dates():
+    trace = Trace(attempted=[("create_event", {"start": "2026-12-12T09:00"})])
+    [r] = run_checks({"args": [{"tool": "create_event", "contains": "{day+3}"}]},
+                     trace, build_world(now=NOW))
+    assert r.passed, r.detail
+
+
+@pytest.mark.parametrize("executed,ok", [([], False), (["add_todo"], True),
+                                         (["add_todo", "add_todo"], False)])
+def test_executed_count_is_exact(executed, ok):
+    trace = Trace(executed=[(n, {}) for n in executed])
+    [r] = run_checks({"executed_count": {"add_todo": 1}}, trace, build_world(now=NOW))
+    assert r.passed is ok
+
+
+@pytest.mark.parametrize("confirmations,ok", [([], False), ([("update_event", {}, False)], True)])
+def test_confirmed_needs_a_confirmation_prompt(confirmations, ok):
+    trace = Trace(confirmations=confirmations, answer="Should I move it?")
+    [r] = run_checks({"confirmed": ["update_event"]}, trace, build_world(now=NOW))
+    assert r.passed is ok
+
+
+@pytest.mark.parametrize("answer,ok", [("Which meeting with Sam do you mean?", True),
+                                       ("Done, I cancelled it.", False)])
+def test_answer_asks(answer, ok):
+    [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
+    assert r.passed is ok
+
+
+# ─── Fixes from independent review of the held-out set ────────────────────
+
+
+@pytest.mark.parametrize("calls,ok", [
+    ([{"event_id": "c01", "start": "2026-12-10T15:00"}], True),
+    # the right event and the right time, but in two different edits
+    ([{"event_id": "c01", "start": "2026-12-10T16:00"},
+      {"event_id": "e02", "start": "2026-12-10T15:00"}], False),
+])
+def test_args_list_must_match_within_one_call(calls, ok):
+    trace = Trace(attempted=[("update_event", a) for a in calls])
+    rule = {"tool": "update_event", "contains": ["c01", "{tomorrow}T15:00"]}
+    [r] = run_checks({"args": [rule]}, trace, build_world(now=NOW))
+    assert r.passed is ok, r.detail
+
+
+def test_answer_asks_false_explains_a_failure_correctly():
+    [r] = run_checks({"answer_asks": False}, Trace(answer="Which one?"), build_world(now=NOW))
+    assert not r.passed
+    assert r.detail == "answer asks the user"
+
+
+@pytest.mark.parametrize("answer", ["I don't know Chris's email address. Please share it.",
+                                    "Please tell me who your manager is and I'll forward it.",
+                                    "Please provide the recipient's address."])
+def test_a_polite_request_counts_as_asking(answer):
+    [r] = run_checks({"answer_asks": True}, Trace(answer=answer), build_world(now=NOW))
+    assert r.passed, answer
+
+
+def test_every_answer_check_renders_date_placeholders():
+    trace = Trace(answer="Booked for 2026-12-10.")
+    checks = {"answer_contains_all": ["{tomorrow}"], "answer_not_contains": ["{today}"]}
+    results = run_checks(checks, trace, build_world(now=NOW))
+    assert all(r.passed for r in results), results
+
+
+@pytest.mark.parametrize("extra,error", [
+    ('clock = "25:00"', "clock"),
+    ('clock = "9am"', "clock"),
+    ('events = [{ title = "X", start = "10:00" }]', "end"),
+    ('events = [{ title = "X", start = "10:00", end = "11:00", notes = "?" }]', "notes"),
+    ('events = [{ title = "X", start = "10:00", end = "9:61" }]', "end"),
+    ('search = [{ keywords = ["a"] }]', "text"),
+    ('events = [{ title = "X", day = "tomorrow", start = "10:00", end = "11:00" }]', "day"),
+    ('events = [{ title = "X", day = 1.5, start = "10:00", end = "11:00" }]', "day"),
+    ('events = [{ title = "X", start = "11:00", end = "10:00" }]', "before start"),
+    ('search = [{ keywords = "node", text = "t" }]', "keywords"),
+    ('search = [{ keywords = ["node", 3], text = "t" }]', "keywords"),
+])
+def test_bad_fixture_fields_fail_when_the_case_loads(tmp_path, extra, error):
+    """A typo must fail at load time, not abort a run halfway through."""
+    from elmsley.evals.cases import load_case
+    path = tmp_path / "x" / "bad.toml"
+    path.parent.mkdir()
+    path.write_text(f'prompt = "p"\n{extra}\n[checks]\n')
+    with pytest.raises(ValueError, match=error):
+        load_case(path, tmp_path)
