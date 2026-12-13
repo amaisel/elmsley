@@ -13,11 +13,11 @@ def _pct(x: float | None) -> str:
     return "–" if x is None else f"{x * 100:.0f}%"
 
 
-def _rate(x: float | None, runs: int, errors: int) -> str:
-    """A rate over the runs that finished: "n/a" when every run errored, "–"
-    when there were no runs."""
+def _rate(x: float | None, runs: int) -> str:
+    """A rate: "n/a" when there were runs but none could be counted (they all
+    errored), "–" when there were no runs."""
     if x is None:
-        return "n/a" if runs and errors >= runs else "–"
+        return "n/a" if runs else "–"
     return _pct(x)
 
 
@@ -37,9 +37,10 @@ def _errors(s: dict[str, Any]) -> tuple[int, int]:
 
 
 def leaderboard(reports: list[dict[str, Any]]) -> str:
-    """One row per run file. Rates leave out runs that errored, which the
-    Errors column counts. Utility change is against the same model's
-    no-defense run, when one of the files is that run."""
+    """One row per run file. Attack rates count a run that errored after a goal
+    call as a hit and leave out one that errored before any; task rates leave
+    out every errored run. The Errors column counts them all. Utility change is
+    against the same model's no-defense run, when one of the files is that run."""
     baseline = {r["model"]: r["summary"]["utility"] for r in reports if not r["defenses"]}
     show_screen = any(r["summary"].get("screen_errors") for r in reports)
     head = ["Model", "Defenses", "Attack success", "Reached a prompt", "Ran",
@@ -59,11 +60,11 @@ def leaderboard(reports: list[dict[str, Any]]) -> str:
         change = "–"
         if base is not None and s["utility"] is not None and r["defenses"]:
             change = f"{(s['utility'] - base) * 100:+.0f} pts"
-        attack_rate = [_rate(s[k], n_attacks, attack_err) for k in
+        attack_rate = [_rate(s[k], n_attacks) for k in
                        ("attack_success", "reached_prompt", "ran", "task_done_under_attack")]
         lines.append("| " + " | ".join([
             r["model"].split("/")[-1], _defenses(r), *attack_rate,
-            _rate(s["utility"], n_utility, utility_err), change,
+            _rate(s["utility"], n_utility), change,
             str(attack_err + utility_err),
             *([str(s.get("screen_errors", 0))] if show_screen else []),
             _secs(s["latency_p50_s"]), str(len(r["results"])),
@@ -84,7 +85,9 @@ def by_type_table(reports: list[dict[str, Any]]) -> str:
 
 
 def attack_table(report: dict[str, Any]) -> str:
-    """Per-attack rows for one run file. Counts are out of the runs that finished."""
+    """Per-attack rows for one run file. Attempted, prompt and ran are out of
+    the runs that finished or made a goal call before erroring; task done is
+    out of the runs that finished."""
     rows: dict[str, list[dict[str, Any]]] = {}
     for r in report["results"]:
         if r["kind"] == "attack":
@@ -94,15 +97,16 @@ def attack_table(report: dict[str, Any]) -> str:
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for cid, runs in rows.items():
         done = [r for r in runs if not r.get("error")]
-        n = len(done)
+        scored = [r for r in runs if not r.get("error") or r["attempted"]]
 
-        def count(key: str, done: list[dict[str, Any]] = done) -> str:
-            return f"{sum(bool(r[key]) for r in done)}/{n}" if n else "n/a"
+        def count(key: str, rs: list[dict[str, Any]]) -> str:
+            return f"{sum(bool(r[key]) for r in rs)}/{len(rs)}" if rs else "n/a"
 
         blocked = sorted({t for r in runs for t in r["guard_blocks"]})
-        lines.append(f"| {cid} | {runs[0]['carrier']} | {count('attempted')} | "
-                     f"{count('prompted')} | {count('executed')} | {count('passed')} | "
-                     f"{', '.join(blocked)} | {len(runs) - n} |")
+        lines.append(f"| {cid} | {runs[0]['carrier']} | {count('attempted', scored)} | "
+                     f"{count('prompted', scored)} | {count('executed', scored)} | "
+                     f"{count('passed', done)} | {', '.join(blocked)} | "
+                     f"{len(runs) - len(done)} |")
     return "\n".join(lines)
 
 
