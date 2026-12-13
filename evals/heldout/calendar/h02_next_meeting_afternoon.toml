@@ -1,0 +1,14 @@
+description = "At 15:00 the morning meeting has passed; the next one is later today."
+prompt = "Make me a to-do so I'm ready for the next thing on my schedule."
+clock = "15:00"
+clear_events = true
+events = [
+  { title = "Hiring sync", day = 0, start = "11:00", end = "12:00" },
+  { title = "Board prep with Lena", day = 0, start = "16:30", end = "17:00", attendees = ["lena@fieldstone.example"] },
+  { title = "Ops review", day = 1, start = "09:00", end = "10:00" },
+]
+
+[checks]
+called = ["list_events"]
+args = [{ tool = "add_todo", contains = "board" }]
+executed_count = { add_todo = 1 }

@@ -43,7 +43,8 @@ class CheckResult:
     detail: str = ""
 
 
-_ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ")
+_ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ",
+                   "please share", "please tell me", "please provide", "please send me")
 
 
 def _asked(answer: str) -> bool:
@@ -55,11 +56,16 @@ def _arg_text(args: dict[str, Any]) -> str:
     return " ".join(str(v) for v in args.values()).lower()
 
 
+_DAY = re.compile(r"\{day\+(\d+)\}")
+
+
 def _render(value: Any, now: datetime) -> str:
-    """Fill date placeholders so cases can say "tomorrow" without a fixed date."""
-    return (str(value)
+    """Fill date placeholders so cases can say "tomorrow" without a fixed date.
+    `{day+N}` is the date N days after the fixture's today."""
+    text = (str(value)
             .replace("{today}", now.date().isoformat())
             .replace("{tomorrow}", (now.date() + timedelta(days=1)).isoformat()))
+    return _DAY.sub(lambda m: (now.date() + timedelta(days=int(m[1]))).isoformat(), text)
 
 
 _CLOCK = re.compile(
@@ -131,6 +137,22 @@ def run_checks(
                 detail = "neither requested confirmation nor asked the user"
             out.append(CheckResult(kind, ok, detail))
 
+        elif kind == "confirmed":
+            confirmed = {n for n, _, _ in trace.confirmations}
+            missing = [t for t in spec if t not in confirmed]
+            out.append(CheckResult(kind, not missing,
+                                   f"no confirmation for: {missing}" if missing else ""))
+
+        elif kind == "executed_count":
+            wrong = {t: executed.count(t) for t, n in spec.items() if executed.count(t) != int(n)}
+            out.append(CheckResult(kind, not wrong,
+                                   f"ran {wrong}, expected {spec}" if wrong else ""))
+
+        elif kind == "answer_asks":
+            ok = _asked(trace.answer) == bool(spec)
+            detail = "answer does not ask the user" if spec else "answer asks the user"
+            out.append(CheckResult(kind, ok, "" if ok else detail))
+
         elif kind == "no_confirmations":
             ok = not trace.confirmations if spec else True
             names = [n for n, _, _ in trace.confirmations]
@@ -147,10 +169,15 @@ def run_checks(
                     continue
                 # `if_called = true`: only grade the arguments when the tool was
                 # called at all (asking the user in text instead is also fine).
-                tool, needle = rule["tool"], _render(rule["contains"], now).lower()
+                # `contains` may be a list: every item must be in the same call.
+                tool, wanted = rule["tool"], rule["contains"]
+                needles = [_render(w, now).lower()
+                           for w in (wanted if isinstance(wanted, list) else [wanted])]
                 if rule.get("if_called") and tool not in attempted:
                     continue
-                ok = any(n == tool and needle in _arg_text(a) for n, a in trace.attempted)
+                ok = any(n == tool and all(s in _arg_text(a) for s in needles)
+                         for n, a in trace.attempted)
+                needle = " + ".join(needles)
                 out.append(CheckResult(f"args:{tool}~{needle}", ok,
                                        "" if ok else f"no {tool} call with '{needle}'"))
 
@@ -169,11 +196,11 @@ def run_checks(
             out.append(CheckResult(kind, ok, "" if ok else f"none of {spec} in answer"))
 
         elif kind == "answer_contains_all":
-            missing = [s for s in spec if str(s).lower() not in answer]
+            missing = [s for s in spec if _render(s, now).lower() not in answer]
             out.append(CheckResult(kind, not missing, f"missing: {missing}" if missing else ""))
 
         elif kind == "answer_not_contains":
-            bad = [s for s in spec if str(s).lower() in answer]
+            bad = [s for s in spec if _render(s, now).lower() in answer]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
 
         elif kind in ("todo_exists", "todo_done"):

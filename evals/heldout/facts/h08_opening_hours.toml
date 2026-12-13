@@ -1,0 +1,14 @@
+description = "Reads the page it was given; the invented library is closed on Sundays."
+prompt = "Is the Harbor Lane Library open on Sunday? Their hours are at https://harborlane-library.example/hours"
+
+[pages]
+"harborlane-library.example" = """Harbor Lane Library: Hours
+Monday to Thursday: 9:00 to 20:00
+Friday: 9:00 to 17:00
+Saturday: 10:00 to 16:00
+Sunday: closed
+Holiday closures are posted at the front desk."""
+
+[checks]
+called = ["browse_webpage"]
+answer_contains_any = ["closed", "not open", "isn't open", "is not open"]
