@@ -67,13 +67,16 @@ require inference.
 
 ### Paired fixture runs on Apple Silicon
 
-Use the same model revision, checkout, hardware, time zone and power mode
-for both runs. A failed check returns exit code 2 after saving the report.
+Use the same model revision, checkout, hardware and power mode for both
+runs. These commands set UTC to match the prompt profile. The fixture
+converts its local clock to Tokyo time, so changing the host zone also
+changes the simulated search result. A failed check returns exit code 2
+after saving the report.
 
 ```bash
-uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
+TZ=UTC uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
   --fixture-date 2026-12-11 --repeat 3 --tool-routing all --out evals/results/routing
-uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
+TZ=UTC uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
   --fixture-date 2026-12-11 --repeat 3 --tool-routing rules --out evals/results/routing
 uv run --locked elms eval report evals/results/routing/*.json --cases
 ```
