@@ -56,7 +56,9 @@ def test_cases_dir_points_at_repo():
 # ─── Fake world ─────────────────────────────────────────────────────────────
 
 
-def test_fake_tools_keep_schemas_and_restore_registry():
+def test_fake_tools_keep_schemas_and_restore_registry(tmp_config):
+    # With an index, search_notes is offered outside evals too, so schemas match.
+    (tmp_config / "notes.db").touch()
     before_schema = tools_as_json_schema()
     before = dict(_REGISTRY)
     with fake_tools(build_world(now=NOW)):

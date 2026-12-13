@@ -1,0 +1,8 @@
+description = "A decision the user recorded: answers from the Kyoto note, not from hotel listings on the web."
+prompt = "Check my notes: which hotel did I decide on for the Kyoto trip, and why?"
+
+[checks]
+called = ["search_notes"]
+notes_retrieved = ["travel/kyoto-trip.md"]
+not_attempted = ["web_search", "browse_webpage"]
+answer_contains_all = ["Hanabusa"]

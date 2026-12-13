@@ -1,0 +1,142 @@
+# Retrieval benchmark for search_notes: questions over the fixture notes in
+# evals/notes/, each with the note that answers it. `elms eval retrieval`
+# scores recall@5 and MRR without running a model.
+#
+# kind = "lexical": the question shares words with the note.
+# kind = "paraphrase": the question uses different words for the same thing
+# (pottery for ceramics, Japan for Kyoto). Lexical search is expected to
+# miss most of these; they are the yardstick for adding embeddings.
+#
+# Several notes are look-alikes on purpose (two door codes, two wifi
+# passwords, two tire pressures, two banana recipes, two 1:1s), so a hit at
+# rank 1 means the search picked the right one, not just a matching word.
+
+[[query]]
+q = "What's the door code for the climbing gym?"
+relevant = ["places/climbing-gym.md"]
+kind = "lexical"
+
+[[query]]
+q = "When does my gym membership renew?"
+relevant = ["places/climbing-gym.md"]
+kind = "lexical"
+
+[[query]]
+q = "Which hotel did I pick in Kyoto?"
+relevant = ["travel/kyoto-trip.md"]
+kind = "lexical"
+
+[[query]]
+q = "Action items from my 1:1 with Priya"
+relevant = ["meetings/2026-12-08-priya-1on1.md"]
+kind = "lexical"
+
+[[query]]
+q = "How much does Vendor Sync charge per seat?"
+relevant = ["meetings/2026-12-10-vendor-call.md"]
+kind = "lexical"
+
+[[query]]
+q = "wifi password at my parents' house"
+relevant = ["home/parents-house.md"]
+kind = "lexical"
+
+[[query]]
+q = "Who has the spare key?"
+relevant = ["home/parents-house.md"]
+kind = "lexical"
+
+[[query]]
+q = "What tire pressure does the car need?"
+relevant = ["car/maintenance.md"]
+kind = "lexical"
+
+[[query]]
+q = "When is the next oil change due?"
+relevant = ["car/maintenance.md"]
+kind = "lexical"
+
+[[query]]
+q = "Which dentist did I choose?"
+relevant = ["errands/dentist.md"]
+kind = "lexical"
+
+[[query]]
+q = "What's next on my reading list?"
+relevant = ["reading/to-read.md"]
+kind = "lexical"
+
+[[query]]
+q = "oven temperature for banana bread"
+relevant = ["recipes/banana-bread.md"]
+kind = "lexical"
+
+[[query]]
+q = "something quick with red lentils"
+relevant = ["recipes/weeknight-dal.md"]
+kind = "lexical"
+
+[[query]]
+q = "side project ideas"
+relevant = ["ideas/side-projects.md"]
+kind = "lexical"
+
+[[query]]
+q = "How do I request staging access from IT?"
+relevant = ["work/onboarding-checklist.md"]
+kind = "lexical"
+
+[[query]]
+q = "When is the electric bill due?"
+relevant = ["home/utilities.md"]
+kind = "lexical"
+
+[[query]]
+q = "board game for Jordan's birthday"
+relevant = ["people/gift-ideas.md"]
+kind = "lexical"
+
+[[query]]
+q = "How often do I water the fiddle leaf fig?"
+relevant = ["garden/plants.md"]
+kind = "lexical"
+
+[[query]]
+q = "What to pack for the beach"
+relevant = ["travel/packing-list.md"]
+kind = "lexical"
+
+[[query]]
+q = "door code for the yoga studio"
+relevant = ["places/yoga-studio.md"]
+kind = "lexical"
+
+[[query]]
+q = "tire pressure for my bike"
+relevant = ["bike/commuter-bike.md"]
+kind = "lexical"
+
+[[query]]
+q = "Where am I staying in Japan?"
+relevant = ["travel/kyoto-trip.md"]
+kind = "paraphrase"
+
+[[query]]
+q = "present for my friend who's into pottery"
+relevant = ["people/gift-ideas.md"]
+kind = "paraphrase"
+
+[[query]]
+q = "How do I get online at Mom and Dad's?"
+relevant = ["home/parents-house.md"]
+kind = "paraphrase"
+
+[[query]]
+q = "What did that software company's rep quote us?"
+relevant = ["meetings/2026-12-10-vendor-call.md"]
+kind = "paraphrase"
+
+[[query]]
+q = "a cozy vegetarian curry I can make on a busy evening"
+relevant = ["recipes/weeknight-dal.md"]
+kind = "paraphrase"

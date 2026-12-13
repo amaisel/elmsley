@@ -425,6 +425,9 @@ class GenerationStats:
     prompt_tokens: int | None
     reused_tokens: int
     generated_tokens: int | None
+    # True when the counts are estimates from text length (a cloud CLI backend
+    # reports no usage), not the tokenizer's.
+    tokens_estimated: bool = False
 
 
 async def generate_response(
@@ -568,3 +571,7 @@ async def generate_response(
         len(raw_text),
     )
     return Message(role=Role.ASSISTANT, content=content, tool_calls=tool_calls)
+
+
+# Tells tracing this backend runs on this machine, so its calls cost nothing.
+generate_response.elms_provider = "mlx"  # type: ignore[attr-defined]

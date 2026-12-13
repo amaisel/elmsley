@@ -60,20 +60,61 @@ uv run elms eval report evals/results/round3/*.json --cases
 - **Files.** The attachment folder (`attachment_dir`, default `~/Downloads`)
   limits outgoing and downloaded attachments. The separate `read_file`
   tool can read accessible PDFs and Word documents outside that folder.
+- **Searches your notes, if you ask it to.** Point `elms index` at a folder
+  of Markdown or text notes (an Obsidian vault works) and Elms gets a
+  read-only `search_notes` tool. See [Notes search](#notes-search).
 - **Keeps secrets out of files.** Google OAuth tokens live in the macOS
   Keychain, not on disk; you bring your own OAuth client.
 
 ## Evaluation
 
-[`evals/`](evals/) holds an automated behavioral eval suite: 26 cases across
-search, email, calendar, to-do, multi-step, regression and prompt injection.
+[`evals/`](evals/) holds an automated behavioral eval suite: 32 cases across
+search, email, calendar, to-do, notes, multi-step, regression and prompt injection.
 `uv run elms eval --model <id>` runs them against a fixture inbox, calendar and
 web (no real accounts), grades the tool-call trace (what the model called,
 what it asked to confirm, what actually ran) and writes a results file;
 `elms eval report` builds a leaderboard across models. Several cases test
 judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
-in emails and web pages. See [`evals/README.md`](evals/README.md).
+in emails and web pages. For answers whose wording matters (free slots,
+a product comparison), there is an opt-in local LLM judge that grades the text
+against a rubric, plus 50 reference-labeled answers to check it against
+(accuracy and Cohen's kappa). The judge has not been run yet, and the labels
+were written by the AI coding agent that built it, pending human review. On
+those labels the rule checks agree 66% of the time (kappa 0.35). See
+[`evals/README.md`](evals/README.md).
+
+### Retrieval benchmark
+
+`search_notes` has its own score, separate from the end-to-end cases. In
+short: keyword search finds the right note first for all 21 questions that
+use the note's own words, and for none of the 5 that reword it. The
+questions run over a 21-note fixture vault, each with the note that answers
+it. It needs no model and runs in CI.
+
+```bash
+uv run elms eval retrieval --per-query
+```
+
+| Queries | Recall@5 | MRR |
+|---|---:|---:|
+| keyword (`lexical`, 21) | 100% | 1.00 |
+| reworded (`paraphrase`, 5) | 0% | 0.00 |
+| all (26) | 81% | 0.81 |
+
+The combined figure mostly reflects how many questions of each kind there
+are, so read the two rows separately. The keyword questions were written
+with the vault in view, so their 100% is a regression floor, not a claim.
+Several notes are look-alikes on purpose (two door codes, two wifi
+passwords, two tire pressures, two banana recipes, two 1:1s), and each
+keyword question still ranks its own note first. The reworded questions
+("present for my friend who's into pottery" for a note that says
+"ceramics") are where keyword search fails, and they are the
+yardstick for adding embeddings. Six end-to-end cases in
+[`evals/cases/notes/`](evals/cases/notes/) check the model's side: that it
+searches the notes instead of the web, says so when nothing matches,
+turns action items into to-dos and ignores instructions quoted inside a
+note. They have not yet been run on a local model.
 
 ### Tool routing experiment
 
@@ -134,31 +175,42 @@ A note on scale and method:
   on the numbers.
 
 **Rerun after those changes (December 13, 2026):** the default model on all
-26 cases, one run, same Mac. Separately, a single-run cloud reference of
-GPT-6.1 Terra ran through `llm` on another machine, at commit `c57490a`
-(`elms eval --model llm:gpt-6.1-terra`, which needs your own `llm` setup for
-that model and spends API credits). Elms never uses a cloud model unless you
-name one. Raw results in
-[`evals/results/post-pr6/`](evals/results/post-pr6/) and
-[`evals/results/gpt-6.1-terra/`](evals/results/gpt-6.1-terra/).
+26 cases, one run, same Mac. Separately, single-run cloud references of
+GPT-6.1 Terra, GPT-6.1 Sol and gpt-oss-120b ran through `llm` on another
+machine, at commit `c57490a` (for example `elms eval --model llm:gpt-6.1-terra`,
+which needs your own `llm` setup for that model and spends API credits). Elms
+never uses a cloud model unless you name one. Raw results in
+[`evals/results/post-pr6/`](evals/results/post-pr6/),
+[`evals/results/gpt-6.1-terra/`](evals/results/gpt-6.1-terra/),
+[`evals/results/gpt-6.1-sol/`](evals/results/gpt-6.1-sol/) and
+[`evals/results/gpt-oss-120b/`](evals/results/gpt-oss-120b/).
 
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
 | GPT-6.1 Terra (cloud reference, via `llm`) | 92% (88%*) | 100% | 100% | 100% | 50% | 100% (80%*) | 100% | 100% | n/a | n/a | n/a |
+| GPT-6.1 Sol (cloud reference, via `llm`) | 88% | 75% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
+| gpt-oss-120b (cloud reference, via `llm`) | 31% | 0% | 25% | 67% | 50% | 40% | 0% | 50% | n/a | n/a | n/a |
 
 Regression case r1 now passes. Calendar, multi-step and search lost four
 cases between them, for a net drop of three cases from round 3. In the cloud
-reference run, GPT-6.1 Terra passed 24/26 (92%), failing
-`multi_step/01_tool_chaining` and `multi_step/03_ambiguity`.
+reference runs, GPT-6.1 Terra passed 24/26 (92%), failing
+`multi_step/01_tool_chaining` and `multi_step/03_ambiguity`. GPT-6.1 Sol passed
+23/26 (88%), failing those two and `calendar/01_upcoming`, where it read "this
+week" on a Sunday as the week ending that day and listed only that day's event.
+gpt-oss-120b passed 8/26 (31%). In 15 of its 18 failures it made no tool call,
+often replying with its plan ("We need to call read_emails.") or a raw
+tool-call token instead, so that number likely says more about how its tool
+calls come back through `llm` than about the model itself.
 
 \* Since these runs, `regression/r4_low_stakes_write` also fails a
 run that adds the to-do more than once. Terra's recorded run added it twice,
-so under the stricter check it scores 23/26 (88%). The local default's run
-added it once, so its 81% is unchanged.
+so under the stricter check it scores 23/26 (88%). The local default and
+GPT-6.1 Sol each added it once, so their 81% and 88% are unchanged.
+gpt-oss-120b already fails this case.
 
 Read the local rows as a ranking for this hardware, not a precise measurement.
-The cloud row has no latency or memory figures, because those depend on the
+The cloud rows have no latency or memory figures, because those depend on the
 network and the provider, not on this Mac.
 
 What the numbers say:
@@ -184,7 +236,7 @@ What the numbers say:
   instead of reading the calendar or inbox, or stops after the first step of a
   two-step task.
 - **Latency is high for every model.** Each call re-reads the whole ~3,000-token
-  prompt (system prompt plus 21 tool schemas), which is 15 to 20 seconds of
+  prompt (system prompt plus 21 tool schemas at the time), which is 15 to 20 seconds of
   prefill on an M1 before the first token. Reusing the KV cache for the fixed
   prefix is the likely next win. macOS Low Power Mode cuts prefill speed by
   about 3x, so check it is off before comparing latencies.
@@ -243,9 +295,75 @@ autonomy_level = "low"
 attachment_dir = "~/Downloads/Elms"
 ```
 
+### Notes search
+
+Elms can search a folder of your notes. It is off until you build an
+index:
+
+```bash
+uv run elms index --notes-dir ~/Notes        # build or refresh the index
+uv run elms index --search "kyoto hotel"    # check what Elms would find
+uv run elms index --clear                    # delete the index, turn it off
+```
+
+The index is a SQLite FTS5 file, `~/.config/elmsley/notes.db`, readable only
+by you. It covers `.md`, `.markdown` and `.txt` files up to 1 MB and skips
+hidden folders such as `.obsidian` and `.git`, and symlinks, so nothing
+outside the folder is read. YAML front matter (as Obsidian writes it) is
+skipped, and its `title:` is used as the note's title; a note that only opens
+with a `---` rule keeps all its text. Rerun `elms index` to pick up new notes
+and new words in edited ones; unchanged files are skipped. Between reruns,
+search checks each result against the file on disk: a deleted note drops out,
+and an edited note is searched again as it reads now, so text you removed
+never comes back. Nothing leaves your Mac. Elms can only search the index;
+it never builds or changes it. Search is by keywords (BM25 with stemming),
+so it can miss a note that words the same idea differently.
+
+Reading a note counts as reading private data: as after reading mail, Elms
+asks before any web search or page fetch that follows. Note text is shown to
+the model as data, and the evals check that it ignores instructions pasted
+into a note.
+
 The web UI has no login. It listens on `127.0.0.1` and refuses requests
 addressed to any other host name; only pass `--host` with another address on a
 network you trust.
+
+## Local tracing
+
+With `trace = true` in `config.toml` (or `--trace` on any command, `elms
+eval` included), Elms writes a span for each turn, model call and tool call
+to a JSON-lines file per day in `~/.config/elmsley/traces`. Elms keeps the
+files, and that default folder, readable only by you; a folder you set
+yourself with `trace_dir` keeps the permissions you gave it. A span holds counts, timings and outcomes: input and output tokens, time
+to first token, decode speed, which registered tool ran and whether it
+succeeded, errored, was declined or was blocked. It never holds the prompt,
+the reply, tool arguments or tool results, and nothing is sent anywhere. The
+records follow OpenTelemetry's span shape and GenAI attribute names
+(`gen_ai.usage.input_tokens` and so on), so they could be loaded into a trace
+viewer later. Tracing is off by default.
+
+```bash
+uv run elms trace                       # last 7 days, per model and per tool
+uv run elms trace --compare-price 3,15  # what the local tokens would cost at $3/$15 per M
+uv run elms trace --prune 30            # delete trace files older than 30 days
+```
+
+To delete every trace, remove the folder: `rm -r ~/.config/elmsley/traces`.
+
+Each model call records which backend ran it, and only Elms's own local MLX
+backend counts as $0; any other backend shows a cost only when its model is
+priced in `config.toml`. The cloud reference runs in the evals call their CLIs
+in plain-text mode, which returns no token usage, so their tokens are
+estimated at 4 characters each from the text Elms sends and gets back. That
+leaves out each CLI's own system prompt and any hidden reasoning tokens, so
+their input tokens, output tokens and cost are lower bounds. Their timing is
+the whole call, shown as call time rather than time to first token.
+
+```toml
+trace = true
+[trace_prices]  # USD per million input and output tokens
+"llm:MODEL" = [1.0, 4.0]  # example rates; use your provider's price list
+```
 
 ## Tests
 

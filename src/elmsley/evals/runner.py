@@ -19,6 +19,7 @@ from elmsley.evals import cli_models
 from elmsley.evals.cases import Case
 from elmsley.evals.checks import CheckResult, Trace, run_checks
 from elmsley.evals.world import Email, Event, World, build_world, fake_tools
+from elmsley.tracing import Tracer
 from elmsley.types import Role, ToolCall, ToolResult
 
 # Only the reads exercised by the two live smoke tests. Case files can narrow
@@ -60,7 +61,10 @@ class EvalReport:
         for r in self.results:
             by_cat.setdefault(r.category, []).append(r.passed)
         lat = sorted(r.latency_s for r in self.results)
-        followups = [g for r in self.results for g in r.generations[1:]]
+        # A CLI backend's timing is the whole call, not a time to first token.
+        followups = [
+            g for r in self.results for g in r.generations[1:] if not g.tokens_estimated
+        ]
         return {
             "pass_rate": _rate([r.passed for r in self.results]),
             "by_category": {c: _rate(v) for c, v in sorted(by_cat.items())},
@@ -93,7 +97,7 @@ def _percentile(xs: list[float], p: float) -> float | None:
     return xs[idx]
 
 
-def _git_sha() -> str:
+def git_sha() -> str:
     try:
         return subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -154,6 +158,7 @@ def build_case_world(case: Case, now: datetime | None = None) -> World:
             unread=bool(spec.get("unread", True)),
         ))
     world.pages.update(case.pages)
+    world.notes.update(case.notes)
     return world
 
 
@@ -169,6 +174,9 @@ async def run_case(
     world = None if live else build_case_world(case, now)
     cfg = dataclasses.replace(config, autonomy_level=case.autonomy)
     generate = cli_models.generate_response if cli_models.is_cli_model(cfg.model_id) else None
+    # With tracing on, tag each span with its case so traces can be read per case.
+    tracer = Tracer.from_config(cfg, {"elms.eval.case": case.id, "elms.eval.run": run,
+                                      "elms.eval.live": live})
     fixture_events = [(e.title, e.start, e.end) for e in world.events] if world else []
 
     def on_tool_start(tc: ToolCall) -> None:
@@ -200,6 +208,7 @@ async def run_case(
                     now=world.now,
                     on_generation=generations.append,
                     generate=generate,
+                    tracer=tracer,
                 )
             trace.executed = [(r.name, r.arguments) for r in world.executed]
         else:
@@ -212,6 +221,7 @@ async def run_case(
                 on_tool_start=on_tool_start, on_tool_result=on_tool_result,
                 allowed_tools=_LIVE_READS.intersection(case.checks.get("called", [])),
                 on_generation=generations.append,
+                tracer=tracer,
             )
     except Exception as exc:  # a crash is a failed run, not a crashed eval
         error = f"{type(exc).__name__}: {exc}"
@@ -253,7 +263,7 @@ async def run_eval(
         model=config.model_id if cli_models.is_cli_model(config.model_id)
         else config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)"),
         started_at=datetime.now().isoformat(timespec="seconds"),
-        git_sha=_git_sha(),
+        git_sha=git_sha(),
         repeat=repeat,
         live=live,
         tool_routing=config.tool_routing,
