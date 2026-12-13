@@ -8,6 +8,9 @@ on Apple Silicon. How reliably can a small model use tools on a 16 GB
 Mac? The project includes the agent loop, the approval rules and the
 [behavioral tests](evals/) behind the choice of default model.
 
+**Results:** [RESULTS.md](RESULTS.md) is a one-page summary of what was
+measured, what the default model scored and where it still fails.
+
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
 called.*
 
