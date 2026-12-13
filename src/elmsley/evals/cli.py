@@ -43,6 +43,10 @@ def _print_result(r: RunResult) -> None:
     for c in r.checks:
         if not c.passed:
             print(f"     ✗ {c.name}: {c.detail}")
+    if not r.passed:
+        for call in r.calls:
+            args = ", ".join(f"{k}={v!r}" for k, v in call["args"].items())
+            print(f"     · {call['tool']}({args}) -> {call['outcome']}")
 
 
 def _tradeoff(argv: list[str]) -> int:

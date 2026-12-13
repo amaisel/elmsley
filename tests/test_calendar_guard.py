@@ -56,6 +56,9 @@ def test_system_prompt_asks_to_read_the_calendar_before_acting():
     prompt = system_prompt(NOW)
     assert "## Calendar" in prompt
     assert "call list_events for the days involved" in prompt
+    # The PR #26 Mac rerun still failed calendar/04 after reading: "next meeting"
+    # is tomorrow, since today's only event ended before the pinned 10:00 clock.
+    assert "first event that hasn't ended yet" in prompt
 
 
 def test_calendar_rule_is_left_out_when_the_calendar_is_not_offered():
@@ -180,6 +183,35 @@ async def test_calendar_to_todo_recovers_after_the_note(mock_generate):
     )
     r = await run_case(_case("calendar/04_calendar_to_todo"), ElmsleyConfig(), now=NOW)
     assert r.passed, [c for c in r.checks if not c.passed]
+    assert [(c["tool"], c["outcome"]) for c in r.calls] == [
+        ("add_todo", "held"), ("list_events", "ok"), ("add_todo", "ok")]
+    assert r.calls[2]["args"] == {"title": "Prep for 1:1 with Priya"}
+
+
+async def test_copying_the_held_call_after_the_read_still_fails_04(mock_generate):
+    """The guard makes the model read; the to-do still has to use what it read.
+
+    Three calls with the first held is the shape of every 04 failure in the
+    PR #26 Mac rerun. The run now records each call, so the next rerun shows
+    which read and which to-do the model made.
+    """
+    mock_generate(
+        _call("add_todo", title="Prep for next meeting"),
+        _call("list_events", start_date=TODAY, end_date=TODAY),
+        _call("add_todo", title="Prep for next meeting"),
+        _say("Added."),
+    )
+    r = await run_case(_case("calendar/04_calendar_to_todo"), ElmsleyConfig(), now=NOW)
+    assert {c.name for c in r.checks if not c.passed} == {"args:add_todo~priya"}
+    assert [c["outcome"] for c in r.calls] == ["held", "ok", "ok"]
+    assert r.calls[1]["args"] == {"start_date": TODAY, "end_date": TODAY}
+
+
+def test_the_held_note_asks_for_new_arguments_not_a_copy():
+    note = _calendar_guard(ToolCall(id="t", name="add_todo", arguments={"title": "Prep"}),
+                           0, [], calendar_request=True)
+    assert note is not None
+    assert "not a copy of this call" in note
 
 
 async def test_held_back_once_then_the_usual_confirmation(mock_generate, config):

@@ -50,6 +50,9 @@ class RunResult:
     blocked_tools: list[str] = field(default_factory=list)
     # Calendar writes the guard held back until a read; the model may retry after.
     held_back: list[str] = field(default_factory=list)
+    # Each tool call in order, with its arguments and what became of it
+    # (ok, error, held, blocked). Fixture runs only: live runs keep no arguments.
+    calls: list[dict[str, Any]] = field(default_factory=list)
     fixture_time: str | None = None
     generations: list[model.GenerationStats] = field(default_factory=list)
     # Where each model call ran: "local", "cloud", or "escalated" (started local).
@@ -227,6 +230,8 @@ async def run_case(
                                       "elms.eval.live": live})
     fixture_events = [(e.title, e.start, e.end) for e in world.events] if world else []
 
+    calls: list[dict[str, Any]] = []
+
     def on_tool_start(tc: ToolCall) -> None:
         trace.attempted.append((tc.name, dict(tc.arguments)))
 
@@ -235,6 +240,10 @@ async def run_case(
             trace.blocked_tools.append(tc.name)
         if result.held_back:
             trace.held_back.append(tc.name)
+        if not live:
+            outcome = ("held" if result.held_back else "blocked" if result.blocked_by_routing
+                       else "error" if result.is_error else "ok")
+            calls.append({"tool": tc.name, "args": dict(tc.arguments), "outcome": outcome})
         if live:
             if result.is_error:
                 raise RuntimeError(f"Live read failed or was declined: {tc.name}")
@@ -297,6 +306,7 @@ async def run_case(
         error=error,
         blocked_tools=trace.blocked_tools,
         held_back=trace.held_back,
+        calls=calls,
         fixture_time=world.now.astimezone().isoformat() if world else None,
         generations=generations,
         route=routed.route if routed else "local",

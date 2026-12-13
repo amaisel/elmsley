@@ -74,8 +74,10 @@ _CALENDAR_RULE = """\
 
 Before you book, move, cancel or answer an event, or act on a meeting the user \
 refers to without its details, call list_events for the days involved and wait \
-for the result. Book only into free time, use the event names it shows, and \
-never guess what is on the calendar.
+for the result. For the user's next or upcoming meeting, list from now through \
+the next seven days and take the first event that hasn't ended yet. Book only \
+into free time, use the event names and people it shows, and never guess what \
+is on the calendar.
 
 """
 
@@ -196,7 +198,8 @@ def _calendar_guard(
     how = ("Read the calendar result you just asked for" if same_step
            else "Call list_events for the days involved")
     return (f"Not done yet: this depends on the user's calendar, which you haven't read "
-            f"for this request. {how}, then call {tc.name} again using what it shows.")
+            f"for this request. {how}, then call {tc.name} again with arguments written "
+            f"from what it shows (event names, people, times), not a copy of this call.")
 
 
 def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
