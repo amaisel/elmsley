@@ -55,10 +55,25 @@ def _check_fixtures(case: Case, path: Path) -> None:
         for key in ("start", "end"):
             if not _HHMM.fullmatch(str(ev[key])):
                 raise ValueError(f"{path}: event {key} must be HH:MM, got {ev[key]!r}")
+        # HH:MM is zero-padded, so string order is time order.
+        if ev["end"] < ev["start"]:
+            raise ValueError(
+                f"{path}: event {ev['title']!r} end {ev['end']} is before start {ev['start']}"
+            )
+        day = ev.get("day", 0)
+        if not isinstance(day, int) or isinstance(day, bool):
+            raise ValueError(
+                f"{path}: event day must be a whole number of days from today, got {day!r}"
+            )
     for result in case.search:
         for key in ("keywords", "text"):
             if key not in result:
                 raise ValueError(f"{path}: search result missing '{key}'")
+        keywords = result["keywords"]
+        if not isinstance(keywords, list) or not all(isinstance(k, str) for k in keywords):
+            raise ValueError(
+                f"{path}: search keywords must be a list of strings, got {keywords!r}"
+            )
 
 
 _KNOWN = {"prompt", "checks", "description", "autonomy", "confirm", "live",
