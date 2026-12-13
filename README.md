@@ -73,7 +73,11 @@ what it asked to confirm, what actually ran) and writes a results file;
 `elms eval report` builds a leaderboard across models. Several cases test
 judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
-in emails and web pages. See [`evals/README.md`](evals/README.md).
+in emails and web pages. For answers whose wording matters (free slots,
+a product comparison), an opt-in local LLM judge grades the text against a
+rubric, and `elms eval judge` reports how often it agrees with 50 labeled
+answers (accuracy and Cohen's kappa), next to the rule checks. See
+[`evals/README.md`](evals/README.md).
 
 ### Tool routing experiment
 
