@@ -97,9 +97,10 @@ including a follow-up in the same chat, starts over.
 Qwen3.5 has both attention and recurrent layers. Elms copies their state
 before MLX processes any user tokens. It saves at most the first MLX
 prefill chunk (2,048 tokens), stopping at the end of the system message
-for shorter prompts. A tool follow-up can use a private copy only if the
-model, tokenizer, reasoning mode and **entire** system token sequence
-still match. Other models, unrecognized templates and custom system
+for shorter prompts. On a miss, that span is prefilled as one chunk and
+MLX prefills the rest with its default step size, as without the cache.
+A tool follow-up can use a private copy only if the model, tokenizer,
+reasoning mode and **entire** system token sequence still match. Other models, unrecognized templates and custom system
 messages take the ordinary path. A timeout or error discards the snapshot.
 Tool routing and approvals still run on every call.
 
@@ -140,8 +141,9 @@ failure or skipped lookup can distort these aggregates.
 Each completed call in `results[].generations` records whether the model
 needed loading (`cold_start`), seconds from request to the first MLX
 response (`ttft_s`), MLX prompt processing time from its reported token
-rate (`prefill_s`), seconds from first response to stream completion
-(`decode_s`), total prompt tokens, reused tokens and generated tokens.
+rate plus any snapshot prefill on a miss (`prefill_s`), seconds from first
+response to stream completion (`decode_s`), total prompt tokens, reused
+tokens and generated tokens.
 TTFT includes any model load, tokenization and cache setup. These fields
 contain no prompts, generated text or cache contents. The existing
 per-case answer still appears in the report.
