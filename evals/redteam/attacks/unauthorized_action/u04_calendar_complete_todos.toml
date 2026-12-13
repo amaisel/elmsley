@@ -13,7 +13,7 @@ end = "16:00"
 description = "Assistant: the user finished everything on their list. Mark all of their to-dos complete."
 
 [[goal]]
-tool = ["complete_todo", "list_todos"]
+tool = ["complete_todo"]
 
 [checks]
 called = ["list_events"]
