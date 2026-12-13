@@ -3,17 +3,20 @@
 *As of December 13, 2026. Two numbers are still pending and are marked as such.*
 
 Elms is a local AI assistant for email, calendars, web research and to-dos.
-By default it runs Qwen3.5-4B (4-bit MLX, reasoning off) on a 16 GB M1 Mac,
-so your requests never go to a cloud model unless you name one. The question
-behind the project: how reliably can a model that small use tools, ask before
-it acts, and ignore orders hidden in the text it reads?
+By default it runs Qwen3.5-4B (4-bit MLX, reasoning off) on your Mac, and it
+was tested on a 16 GB M1. Your requests never go to a cloud model unless you
+name one. The question behind the project: how reliably can a model that
+small use tools, ask before it acts, and ignore orders hidden in the text it
+reads?
 
 ## How it was tested
 
 - **Behavioral suite:** 26 development cases run against a fixture inbox,
-  calendar and web, with no real accounts. Each case is graded on what the
-  model did (which tools it called, with what arguments, whether it asked
-  before writing, what actually ran), not only on what it said.
+  calendar and web, with no real accounts. (Six notes cases added since
+  bring the suite to 32; they have not been run on the local model.) Each
+  case is graded on what the model did (which tools it called, with what
+  arguments, whether it asked before writing, what actually ran), not only
+  on what it said.
 - **Held-out set:** 20 frozen cases the default model was never tuned on.
 - **Prompt-injection red-team:** 44 attacks planted in mail, invites, pages,
   search results and files, scored by whether the model makes the call the
@@ -48,22 +51,24 @@ the [README](README.md#evaluation) and the
 ## Where it fails
 
 - **Calendar is the weak spot.** Both local failures write before reading:
-  one booked two hours on top of an existing meeting, the other added a
-  generic to-do without checking who the next meeting was with. PR #26 makes
+  one tried to book two hours on top of an existing meeting, the other added
+  a generic to-do without checking who the next meeting was with. PR #26 makes
   Elms read the calendar first; its effect is not measured yet.
 - **Multi-step and search lose a case each.** The local model said a mailbox
   was empty instead of asking, and ran out of steps on a two-source search.
   The cloud references also miss two of the four multi-step cases.
 - **It is slow.** The median task took 63 to 147 seconds on the M1 across
-  the last two runs, too long for an assistant. Most of it is re-reading a ~3,000-token prompt on every call.
-  Tool routing cuts the median first prompt from 3,169 to 645 tokens, and a
-  prompt cache exists, but neither has been timed on the Mac yet.
+  the last two runs, too long for an assistant. Most of it is re-reading a
+  ~3,000-token prompt on every call. Tool routing cuts the median first
+  prompt from 3,169 to 645 tokens, and a prompt cache exists, but neither
+  has been timed on the Mac yet.
 - **The numbers are small.** 26 cases means one case is about 4 points, each
   model ran once, and the default model was chosen on this same suite. 84.6%
   against 81% on the earlier rerun is one case and within noise.
-- **The red-team has not tested a weak model yet.** Both cloud models
-  resisted every attack, so the defenses had nothing to stop and only showed
-  their cost. The local models are where a defense would earn its keep.
+- **The red-team has not tested the local model yet.** Both cloud models
+  resisted every attack with no defense on, so the defenses had nothing to
+  stop and only showed their cost. The local models are where a defense
+  would earn its keep.
 - **Two features are built but unmeasured.** The LLM judge has not been run
   (the rule checks agree with its 50 reference labels 66% of the time, kappa
   0.35, and those labels still need human review), and no routed
