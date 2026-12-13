@@ -22,11 +22,63 @@ def _print_result(r: RunResult) -> None:
     print(f"{mark} {r.case_id} (run {r.run + 1}, {r.latency_s:.1f}s, {r.tool_calls} tool calls)")
     if r.error:
         print(f"     error: {r.error}")
+    if r.route != "local":
+        print(f"     route: {r.route} (score {r.route_score})" if r.route_score is not None
+              else f"     route: {r.route}")
     if r.blocked_tools:
         print(f"     blocked by routing: {', '.join(r.blocked_tools)}")
     for c in r.checks:
         if not c.passed:
             print(f"     ✗ {c.name}: {c.detail}")
+
+
+def _tradeoff(argv: list[str]) -> int:
+    from elmsley.evals import tradeoff
+
+    p = argparse.ArgumentParser(
+        prog="elms eval tradeoff",
+        description="Compare local-only, cloud-only and routed results: accuracy, cloud "
+                    "use, estimated cost and latency",
+    )
+    p.add_argument("files", nargs="*", type=Path, help="Saved eval results")
+    p.add_argument("--simulate", nargs=2, type=Path, metavar=("LOCAL", "CLOUD"),
+                   help="Also add a routed row built from a local-only and a cloud-only "
+                        "file, with no model run")
+    p.add_argument("--router-threshold", type=int, default=2)
+    p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR,
+                   help="Where the simulated run's prompts come from")
+    p.add_argument("--price-in", type=float, metavar="USD",
+                   help="Cloud price per million input tokens, for the cost column")
+    p.add_argument("--price-out", type=float, metavar="USD",
+                   help="Cloud price per million output tokens, for the cost column")
+    p.add_argument("--chart", type=Path, metavar="SVG", help="Also write a chart here")
+    p.add_argument("--routes", action="store_true",
+                   help="Also list each routed case's backend and reasons")
+    args = p.parse_args(argv)
+    if (args.price_in is None) != (args.price_out is None):
+        print("Give both --price-in and --price-out, or neither.", file=sys.stderr)
+        return 1
+    reports = load_reports(list(args.files))
+    if args.simulate:
+        local, cloud = load_reports(list(args.simulate))
+        sim = tradeoff.simulate_routed(local, cloud, load_cases(args.cases_dir),
+                                       args.router_threshold)
+        for w in sim["warnings"]:
+            print(f"Warning: {w}", file=sys.stderr)
+        reports += [local, cloud, sim]
+    if not reports:
+        print("Give result files, --simulate LOCAL CLOUD, or both.", file=sys.stderr)
+        return 1
+    rows = [tradeoff.row(r, args.price_in, args.price_out) for r in reports]
+    print(tradeoff.table(rows))
+    if args.routes:
+        for r in reports:
+            if r.get("router", "off") != "off":
+                print(f"\n### {r['model'].split('/')[-1]}\n\n{tradeoff.routes_table(r)}")
+    if args.chart:
+        tradeoff.write_chart(rows, args.chart)
+        print(f"\nWrote {args.chart}")
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -46,6 +98,9 @@ def main(argv: list[str]) -> int:
                 print(case_table(r))
         return 0
 
+    if argv and argv[0] == "tradeoff":
+        return _tradeoff(argv[1:])
+
     p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
     p.add_argument("--model", help="Model ID (default: config model_id). For a cloud "
                    "reference run: claude[:MODEL], codex[:MODEL], gemini[:MODEL] or "
@@ -54,6 +109,17 @@ def main(argv: list[str]) -> int:
                    help="Reuse Qwen3.5 system tokens within one request (experimental)")
     p.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
                    help="Offer all tools or select them from the current request (rules)")
+    p.add_argument("--router", choices=("off", "rules"), default="off",
+                   help="rules: send hard cases to --cloud-model and the rest to --model "
+                        "(fixture cases only). Never read from config")
+    p.add_argument("--cloud-model", metavar="MODEL",
+                   help="Cloud model for --router rules: claude[:MODEL], codex[:MODEL], "
+                        "gemini[:MODEL] or llm:MODEL")
+    p.add_argument("--router-threshold", type=int, default=2,
+                   help="Route to the cloud at this score or above (default 2)")
+    p.add_argument("--escalate-after", type=int, default=0, metavar="N",
+                   help="Move a local case to the cloud after N tool calls or a local "
+                        "error (default 0: never)")
     p.add_argument("--repeat", type=int, default=1, help="Runs per case (default 1)")
     p.add_argument("--category", action="append", help="Only this category (repeatable)")
     p.add_argument("--case", action="append", help="Only this case id or file stem")
@@ -87,6 +153,23 @@ def main(argv: list[str]) -> int:
     config.generation_timeout_s = 0
     if args.thinking is not None:
         config.enable_thinking = args.thinking
+    # Like a cloud --model, routing is never picked up from config.toml.
+    config.model_router = args.router
+    config.cloud_model = args.cloud_model or ""
+    config.router_threshold = max(1, args.router_threshold)
+    config.router_escalate_after = max(0, args.escalate_after)
+    if args.router == "rules":
+        if not cli_models.is_cli_model(config.cloud_model):
+            print("--router rules needs --cloud-model claude[:MODEL], codex[:MODEL], "
+                  "gemini[:MODEL] or llm:MODEL.", file=sys.stderr)
+            return 1
+        if cli_models.is_cli_model(config.model_id):
+            print("--router rules routes between a local --model and --cloud-model; "
+                  f"{config.model_id!r} is a cloud model.", file=sys.stderr)
+            return 1
+        if args.live:
+            print("--live never runs on a cloud model.", file=sys.stderr)
+            return 1
     if cli_models.is_cli_model(config.model_id) and not args.model:
         # A cloud reference run is never picked up from config.toml: it has to be
         # asked for on the command line, so `elms eval` alone always stays local.
@@ -101,7 +184,10 @@ def main(argv: list[str]) -> int:
         print("No cases matched.", file=sys.stderr)
         return 1
 
-    print(f"Running {len(cases)} cases x {args.repeat} on {config.model_id} "
+    target = config.model_id
+    if args.router == "rules":
+        target += f" routed to {config.cloud_model} at score {config.router_threshold}+"
+    print(f"Running {len(cases)} cases x {args.repeat} on {target} "
           f"with tool routing {config.tool_routing}"
           f"{' (LIVE)' if args.live else ''}\n")
     # Anchor the fixture date once so repeats can span midnight.

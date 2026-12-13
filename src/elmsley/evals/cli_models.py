@@ -1,7 +1,8 @@
-"""Eval-only backends that run a cloud model through its command-line tool.
+"""Backends that run a cloud model through its command-line tool.
 
 These give the evals a reference point: when a frontier model also fails a case,
-the case, grader or prompt is the likelier problem. Elms itself never uses them.
+the case, grader or prompt is the likelier problem. Elms itself uses them only
+through the opt-in model router (model_router.py), never by default.
 
 Model IDs (`elms eval --model ...`):
 
@@ -13,7 +14,7 @@ Model IDs (`elms eval --model ...`):
 Each turn sends the whole conversation as text. The model calls Elms's tools the
 same way prompt-injected local models do, with `<tool_call>` blocks, and its own
 tools are turned off where the CLI allows it. These send the prompt off the
-machine, so they run only on synthetic fixture cases, never with `--live`.
+machine, so evals run them only on synthetic fixture cases, never with `--live`.
 
 Claude Code runs without ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL or any CLAUDE*
 variables, so it uses its own stored sign-in (the plan), not an API key or the

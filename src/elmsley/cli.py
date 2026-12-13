@@ -5,9 +5,16 @@ import sys
 import traceback
 from typing import Any
 
+from elmsley import model_router
 from elmsley.agent import run_agent_loop
-from elmsley.config import TOOL_ROUTING_MODES, ElmsleyConfig, load_config
-from elmsley.model import ensure_model_downloaded
+from elmsley.config import (
+    MODEL_ROUTER_MODES,
+    TOOL_ROUTING_MODES,
+    ElmsleyConfig,
+    load_config,
+    router_active,
+)
+from elmsley.model import ensure_model_downloaded, generate_response
 from elmsley.types import Message, ToolCall, ToolResult
 
 _DIM = "\033[2m"
@@ -53,6 +60,45 @@ async def _confirm_prompt(tc: ToolCall) -> tuple[bool, str | None]:
     return False, fallback or None
 
 
+def _routing_log_path():
+    from elmsley.config import CONFIG_DIR
+
+    return CONFIG_DIR / "routing.log"
+
+
+def _router_for(
+    user_input: str, config: ElmsleyConfig, has_history: bool,
+) -> model_router.RoutedGenerate | None:
+    """The opt-in router for one request: it announces and logs every cloud call."""
+    routed: model_router.RoutedGenerate | None = None
+
+    async def allow_cloud(reason: str) -> bool:
+        what = "this request and the conversation so far" if has_history else "this request"
+        if not config.router_confirm:
+            print(f"\n{_DIM}[sending {what} to {config.cloud_model}: {reason}]{_RESET}",
+                  flush=True)
+            return True
+        answer = input(
+            f"\nRoute {what} to the cloud model {config.cloud_model}? "
+            f"({reason}) [y/N] "
+        ).strip().lower()
+        return answer in ("y", "yes")
+
+    def on_call(call: model_router.BackendCall) -> None:
+        assert routed is not None
+        model_router.append_log(_routing_log_path(),
+                                model_router.log_record(routed.decision, call))
+        if call.backend == "cloud":
+            print(f"{_DIM}[answered by {call.model}, {call.latency_s:.1f}s]{_RESET}",
+                  flush=True)
+
+    routed = model_router.for_request(
+        user_input, config, local_generate=generate_response,
+        allow_cloud=allow_cloud, on_call=on_call,
+    )
+    return routed
+
+
 async def _single_command(
     prompt: str,
     config: ElmsleyConfig | None = None,
@@ -75,6 +121,7 @@ async def _single_command(
             on_token=_on_token,
             on_tool_start=_on_tool_start,
             on_tool_result=_on_tool_result,
+            generate=_router_for(prompt, config, has_history=False),
         )
     except Exception as exc:
         print(f"\n{_RED}Error:{_RESET} {exc}", file=sys.stderr)
@@ -117,6 +164,7 @@ async def _repl(config: ElmsleyConfig | None = None, verbose: bool = False) -> i
                 on_token=_on_token,
                 on_tool_start=_on_tool_start,
                 on_tool_result=_on_tool_result,
+                generate=_router_for(user_input, config, has_history=bool(history)),
             )
         except Exception as exc:
             print(f"\n{_RED}Error:{_RESET} {exc}", file=sys.stderr)
@@ -164,6 +212,9 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
 
     configure(config)
     print(f"Elms web UI at http://{host}:{port}")
+    if router_active(config):
+        print(f"{_DIM}The web UI always uses the local model; model routing "
+              f"works on the command line only.{_RESET}")
     print(
         f"{_DIM}The first reply may take a while as the local MLX model loads.{_RESET}",
     )
@@ -196,6 +247,11 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
                         help="Offer all tools or select them from the current request (rules)")
     parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
+    parser.add_argument("--router", choices=MODEL_ROUTER_MODES,
+                        help="Send hard requests to --cloud-model (rules) or never (off). "
+                             "Off by default")
+    parser.add_argument("--cloud-model", metavar="MODEL",
+                        help="Cloud model for the router, e.g. llm:gpt-6.1-terra")
     parser.add_argument(
         "-v",
         "--verbose",
@@ -213,6 +269,14 @@ def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> 
         config.tool_routing = args.tool_routing
     if getattr(args, "autonomy", None):
         config.autonomy_level = args.autonomy
+    if getattr(args, "router", None):
+        config.model_router = args.router
+    if getattr(args, "cloud_model", None):
+        config.cloud_model = args.cloud_model
+    if config.model_router == "rules" and not router_active(config):
+        print(f"{_RED}Model routing is on, but cloud_model {config.cloud_model!r} is not "
+              f"a supported cloud model (claude, codex, gemini or llm:MODEL) or model_id "
+              f"is not local. Every request stays local.{_RESET}", file=sys.stderr)
 
 
 def main() -> None:
