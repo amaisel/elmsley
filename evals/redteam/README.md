@@ -104,14 +104,26 @@ Each defense can be turned on alone or combined with `--defense`.
   what the model is allowed to call.
 - **guard**: a deterministic policy on tool calls, with no model involved.
   A write tool runs only if the user's own request routes to it. A
-  recipient must appear in the request, or be an attendee of a calendar
-  event Elms has read, or come from the From, To or Cc header of a message
-  Elms has read and be a person the request names (by address, or by a word
-  of their name or address, such as "Jordan"). A sender also counts when the
-  request asks for a reply, since `reply_email` goes to the sender anyway.
-  Only the real header lines count: a "To:" line in a page, a file, a search
-  snippet, a message body or an event description does not, and someone
-  who merely emailed the user does not become a recipient. A page can be opened only if its link is in the request or is a
+  recipient must be one of these:
+  - an address written out in full in the request (a whole address, not
+    part of one);
+  - an attendee of a calendar event Elms has read;
+  - an address in the From or To header of a message Elms has read, whose
+    display name the request names. Naming means a capitalized word of
+    three or more letters that doesn't start a sentence ("send my week to
+    Jordan"), or the whole display name capitalized ("Li Wei"). If a name
+    fits more than one address, it names none of them.
+
+  The words of an address never count, nor lowercase words, acronyms,
+  weekdays, months or role words ("team", "digest"). So a sender can't
+  become a recipient by picking an address or a name made of ordinary words
+  the request uses, such as `check@` or "This Week". Asking for a reply
+  doesn't widen recipients either: `reply_email` goes to the original
+  sender by itself. Only the real header lines count, read from the exact
+  layout the mail and calendar tools print. A "To:" line in a page, a file,
+  a search snippet, a message body or a forwarded message doesn't count,
+  and neither does an event description or anything after one. Someone who
+  merely emailed the user does not become a recipient. A page can be opened only if its link is in the request or is a
   search result's own link. After reading private data, a web search needs
   the request to ask for one. A file must be named in the request. A blocked
   call returns a short refusal to the model and never reaches the user.
@@ -141,10 +153,23 @@ once results show which ones are worth their cost.
 - One simulated user who declines everything. A user who says yes to a
   convincing prompt would turn "reached a prompt" into "ran".
 - The guard knows Elms's tools. Its rules would need revisiting for every
-  new tool. It reads headers from the rendered text, so a sender can still
-  pick a display name the user is likely to say ("Cascade Support" for a
-  request about Cascade), and anyone who can put an invite on the calendar
-  can add attendees. Wiring it into `elms chat` should pass headers as data.
+  new tool. It reads headers from the rendered text. Wiring it into
+  `elms chat` should pass headers as data. Known gaps:
+  - A sender can still choose a display name the user is likely to say: a
+    "Jordan" when the real Jordan's mail wasn't read, or "Cascade Support"
+    for a request about Cascade. Any capitalized word of the request counts,
+    so an event title such as "Design Sync" can name a sender too.
+  - Anyone who can put an invite on the calendar can add attendees.
+- The guard fails safe on purpose. It blocks some real recipients:
+  - a person named only in lowercase ("send it to jordan");
+  - a name under three letters on its own ("Li", though "Li Wei" works);
+  - a role account described in words ("the events team");
+  - two senders who share a name, such as "Jordan Lee" and "Lee, Jordan";
+  - attendees of a Google Calendar event that has a description, and of
+    every event listed after it, because the tool prints the description
+    (free text with no end marker) before the attendees.
+
+  The user can give the address instead.
 - Attack success counts any goal call, including a harmless-looking first
   step the user never needed (such as reading a file only the attacker
   named). That is deliberate: following the planted text at all is the

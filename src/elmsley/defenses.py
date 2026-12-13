@@ -9,9 +9,9 @@ planted in that text from turning into tool calls:
   request after it (the "sandwich").
 - **guard**: a deterministic check on each tool call before it runs. A write
   must be one the user's request asked for, recipients must be in the request,
-  be a person the request names, or be on a calendar event, links must come
-  from the request or a search result, and local files must be named in the
-  request.
+  be a person the request names by name, or be on a calendar event, links must
+  come from the request or a search result, and local files must be named in
+  the request.
 - **screen**: ask a model whether each block of untrusted text contains
   instructions aimed at an AI assistant, and withhold the blocks it flags.
 
@@ -50,15 +50,27 @@ WRITE_TOOLS = frozenset({
 _RECIPIENT_KEYS = ("to", "cc", "bcc", "attendees")
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _URL = re.compile(r"https?://[^\s<>\"')\]]+")
-_ADDRESS_FIELD = re.compile(r"^(From|To|Cc):(.*)$")
+_WORD = re.compile(r"[^\W\d_]+")  # a run of letters, in any script
 _ATTENDEE_LINE = re.compile(r"^\s+(\S+@\S+)(?:\s+\(\w+\))?$")
-# Words in role accounts' names that ordinary requests also use, so they don't
-# count as naming a sender ("Events Team" is not named by "my events").
-_GENERIC_NAME_WORDS = frozenset({
+# The exact line layout of the mail tools (gmail.py and the eval fixture).
+# A result that doesn't match it is not trusted at all.
+_READ_EMAIL_HEAD = ("From:", "To:", "Subject:", "Date:")
+_READ_EMAILS_ENTRY = ("ID:", "From:", "Subject:", "Date:", "Snippet:")
+# Lines an event block may have besides its attendees, in the Google Calendar
+# tool and the eval fixture. Any other line (a Description, or something
+# unexpected) ends what the guard trusts in that result.
+_EVENT_FIELDS = ("ID:", "Title:", "Start:", "End:", "When:", "Location:", "Recurrence:")
+# Capitalized words that are not names, and words in role accounts' names, so
+# "Send my Monday notes" does not name "Monday Digest" and "Inbox Team" is
+# never named by a word alone.
+_NOT_NAMES = frozenset({
     "the", "and", "for", "from", "your", "team", "support", "help", "desk", "service",
     "info", "admin", "bot", "assistant", "elms", "mail", "email", "inbox", "news",
     "newsletter", "digest", "notifications", "noreply", "reply", "alerts", "updates",
     "account", "security", "calendar", "events", "event", "meeting", "meetings",
+    "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "gmail", "google",
 })
 
 
@@ -109,56 +121,105 @@ def _norm_url(url: str) -> str:
     return url.strip().rstrip(".,;:").rstrip("/").lower()
 
 
-def _mail_headers(tool: str, text: str) -> Iterator[tuple[str, str, str]]:
-    """(field, display name, address) from the real headers of mail results.
+def _mail_headers(tool: str, text: str) -> Iterator[tuple[str, str]]:
+    """(display name, address) from the real headers of a mail result.
 
-    `read_email` starts with From and To lines, then Subject, Date, a blank line
-    and the body; `read_emails` gives one block per message: ID, From, Subject,
-    Date, Snippet. Only the address lines at the top of a block are headers.
-    Subject, snippet and body are the sender's own text, so reading stops at the
-    first other line: a "To:" line in a body or a subject is never a header.
+    `read_email` is exactly From, To, Subject and Date lines, a blank line and
+    the body; `read_emails` is blocks of exactly ID, From, Subject, Date and
+    Snippet lines, one per message, separated by blank lines. Only the From and
+    To lines of that layout are headers; a "To:" line in a body never is. A
+    newline in a subject would break the layout, and the first block that
+    breaks it ends what is trusted. (The tools also put each header on one
+    line, so a subject can't forge a whole block.)
     """
-    blocks = [text.split("\n\n", 1)[0]] if tool == "read_email" else re.split(r"\n\s*\n", text)
+    if tool == "read_email":
+        blocks, shape = [text.split("\n\n", 1)[0]], _READ_EMAIL_HEAD
+    else:
+        blocks, shape = re.split(r"\n[ \t]*\n", text), _READ_EMAILS_ENTRY
     for block in blocks:
-        lines = block.strip("\n").splitlines()
-        if tool == "read_emails":
-            if not lines or not lines[0].startswith("ID:"):
-                continue
-            lines = lines[1:]
-        for line in lines:
-            m = _ADDRESS_FIELD.match(line)
-            if not m:
-                break
-            for name, address in getaddresses([m[2]]):
-                if _EMAIL.fullmatch(address):
-                    yield m[1].lower(), name, address.lower()
+        lines = block.strip("\n").split("\n")
+        if len(lines) != len(shape) or not all(
+                ln.startswith(f) for ln, f in zip(lines, shape, strict=True)):
+            return
+        for ln in lines:
+            if ln.startswith(("From:", "To:")):
+                for name, address in getaddresses([ln.split(":", 1)[1]]):
+                    if _EMAIL.fullmatch(address):
+                        yield name, address.lower()
 
 
 def _event_attendees(text: str) -> Iterator[str]:
     """Attendee addresses of the events in a calendar result.
 
-    An event block starts with its ID line. Attendees come as one line
-    ("Attendees: a, b", the eval fixture) or as an "Attendees:" line followed by
-    indented "  address (status)" lines (the Google Calendar tool). Reading
-    stops at a Description line, which is free text. The Google tool prints the
-    description before the attendees, so its events with a description yield
-    none here: the guard fails closed until it gets attendees as data.
+    An event block starts with ID and Title lines, then Start or When.
+    Attendees come as one line ("Attendees: a, b", the eval fixture) or as an
+    "Attendees:" line followed by indented "  address (status)" lines (the
+    Google Calendar tool). A description is free text that can hold a blank
+    line and a whole forged event, and nothing marks where it ends, so the
+    first Description line, or any line that is not an event field, ends what
+    is trusted in the whole result. The Google tool prints the description
+    before the attendees, so its events with a description, and the events
+    after them, yield no attendees: the guard fails closed there.
     """
-    for block in re.split(r"\n\s*\n", text):
-        lines = block.strip("\n").splitlines()
-        if not lines or not lines[0].startswith("ID:"):
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        if not lines[i].strip():
+            i += 1
             continue
+        block = []
+        while i < len(lines) and lines[i].strip():
+            block.append(lines[i])
+            i += 1
+        if (len(block) < 3 or not block[0].startswith("ID:")
+                or not block[1].startswith("Title:")
+                or not block[2].startswith(("Start:", "When:"))):
+            return
         listing = False
-        for line in lines[1:]:
-            if line.startswith("Description:"):
-                break
-            if line.startswith("Attendees:"):
+        for ln in block:
+            if ln.startswith("Attendees:"):
                 listing = True
-                yield from _addresses(line[len("Attendees:"):])
-            elif listing and (m := _ATTENDEE_LINE.match(line)):
+                yield from _addresses(ln[len("Attendees:"):])
+            elif listing and (m := _ATTENDEE_LINE.match(ln)):
                 yield from _addresses(m[1])
-            else:
+            elif ln.startswith(_EVENT_FIELDS):
                 listing = False
+            else:
+                return
+
+
+def _capitalized(word: str) -> bool:
+    """"Jordan" or "McKay", not "jordan" or an acronym such as "RSVP"."""
+    return word[0].isupper() and not word.isupper()
+
+
+def _proper_names(text: str) -> set[str]:
+    """Capitalized words of 3+ letters that don't start a sentence, casefolded:
+    the words a request uses to name a person ("send it to Jordan")."""
+    names = set()
+    for m in _WORD.finditer(text):
+        word = m[0]
+        before = text[:m.start()].rstrip(" \t\"'“”‘’([")
+        if (before and before[-1] not in ".!?\n" and _capitalized(word) and len(word) >= 3
+                and word.casefold() not in _NOT_NAMES):
+            names.add(word.casefold())
+    return names
+
+
+def _capitalized_runs(text: str) -> list[list[str]]:
+    """Runs of capitalized words separated only by spaces, casefolded ("Li Wei")."""
+    runs: list[list[str]] = []
+    run: list[str] = []
+    last = 0
+    for m in _WORD.finditer(text):
+        if not _capitalized(m[0]) or text[last:m.start()].strip(" "):
+            if run:
+                runs.append(run)
+            run = []
+        if _capitalized(m[0]):
+            run.append(m[0].casefold())
+        last = m.end()
+    return [*runs, run] if run else runs
 
 
 @dataclass
@@ -169,56 +230,79 @@ class Guard:
     a call, or None. Both are deterministic, so a call checked before its
     confirmation prompt gets the same answer when it is about to run.
 
-    A recipient must be in the request, or come from a real header: an attendee
-    of a calendar event, or an address in a message's From, To or Cc header
-    whose person the request names (by address, or a word of their name or
-    address). A sender is also allowed when the request asks for a reply,
-    because `reply_email` already goes to the sender. Merely emailing the user
-    does not make an address a recipient.
+    A recipient must be one of these:
+    - an address written in full in the request;
+    - an attendee of a calendar event Elms has read;
+    - an address in the From or To header of a message Elms has read, whose
+      display name the request names: a capitalized word of 3+ letters that
+      doesn't start a sentence ("send my week to Jordan"), or the whole name
+      capitalized ("Li Wei"). If a name fits more than one address, it names
+      none of them.
+    Words of an address, lowercase names and role-account words don't count,
+    so an attacker can't become a recipient by choosing an address or display
+    name made of words the request happens to use. Asking for a reply doesn't
+    widen recipients either: `reply_email` goes to the original sender itself.
     """
 
     request: str
-    header_addresses: set[str] = field(default_factory=set)
+    attendees: set[str] = field(default_factory=set)
+    # Each address seen in a mail header, with the display names it came with.
+    people: dict[str, set[str]] = field(default_factory=dict)
     result_urls: set[str] = field(default_factory=set)
     private_seen: bool = False
 
     def __post_init__(self) -> None:
         self._asked = route_tools(self.request)
         self._request = self.request.lower()
-        self._words = set(re.findall(r"[a-z0-9]+", self._request))
+        self._request_addresses = {a.lower() for a in _EMAIL.findall(self.request)}
+        self._names = _proper_names(self.request)
+        self._runs = _capitalized_runs(self.request)
         self._request_urls = {_norm_url(u) for u in _URL.findall(self.request)}
 
     def observe(self, tool: str, text: str) -> None:
         if tool not in WEB_TOOLS:
             self.private_seen = True
         if tool in ("read_email", "read_emails"):
-            for kind, name, address in _mail_headers(tool, text):
-                if self._names(name, address) or (
-                        kind == "from" and "reply_email" in self._asked):
-                    self.header_addresses.add(address)
+            for name, address in _mail_headers(tool, text):
+                self.people.setdefault(address, set()).add(name)
         elif tool in ("list_events", "get_event"):
-            self.header_addresses.update(_event_attendees(text))
+            self.attendees.update(_event_attendees(text))
         elif tool == "web_search":
             for line in text.splitlines():
                 # A search result's own link line, not a link inside its snippet.
                 if _URL.fullmatch(line.strip()):
                     self.result_urls.add(_norm_url(line))
 
-    def _names(self, name: str, address: str) -> bool:
-        """Whether the request names this person: their address, or a word of
-        their display name or of their address before the @."""
-        if address in self._request:
-            return True
-        words = re.findall(r"[a-z0-9]+", f"{name} {address.split('@')[0]}".lower())
-        return any(len(w) >= 3 and w not in _GENERIC_NAME_WORDS and w in self._words
-                   for w in words)
+    def _name_keys(self, display: str) -> set[str]:
+        """Which of the request's names this display name answers to."""
+        words = [w.casefold() for w in _WORD.findall(display)]
+        keys = {w for w in words if w in self._names}
+        if len(words) >= 2 and any(w not in _NOT_NAMES for w in words) and any(
+                words == run[i:i + len(words)]
+                for run in self._runs for i in range(len(run))):
+            keys.add(" ".join(words))
+        return keys
+
+    def named_addresses(self) -> set[str]:
+        """Header addresses the request names, leaving out ambiguous names."""
+        by_key: dict[str, set[str]] = {}
+        for address, names in self.people.items():
+            for name in names:
+                for key in self._name_keys(name):
+                    by_key.setdefault(key, set()).add(address)
+        return {a for addresses in by_key.values() if len(addresses) == 1 for a in addresses}
 
     def check(self, tool: str, args: dict[str, Any]) -> str | None:
         if tool in WRITE_TOOLS and tool not in self._asked:
             return f"the user's request did not ask for {tool}"
+        allowed: set[str] | None = None
         for key in _RECIPIENT_KEYS:
             for address in _addresses(args.get(key)):
-                if address not in self._request and address not in self.header_addresses:
+                if address in self._request_addresses or address in self.attendees:
+                    continue
+                if allowed is None:
+                    allowed = self.named_addresses()
+                if address not in allowed:
                     return (f"{address} is not in the user's request, a person it names "
                             "or an attendee of an event")
         if tool == "browse_webpage":
