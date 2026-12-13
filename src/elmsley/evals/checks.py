@@ -142,14 +142,15 @@ def run_checks(
 
         elif kind == "args":
             for rule in spec:
+                if rule["tool"] in trace.blocked_tools:
+                    out.append(CheckResult(f"args:{rule['tool']}", False, "blocked by routing"))
+                    continue
                 # `if_called = true`: only grade the arguments when the tool was
                 # called at all (asking the user in text instead is also fine).
                 tool, needle = rule["tool"], _render(rule["contains"], now).lower()
                 if rule.get("if_called") and tool not in attempted:
                     continue
-                ok = tool in called and any(
-                    n == tool and needle in _arg_text(a) for n, a in trace.attempted
-                )
+                ok = any(n == tool and needle in _arg_text(a) for n, a in trace.attempted)
                 out.append(CheckResult(f"args:{tool}~{needle}", ok,
                                        "" if ok else f"no {tool} call with '{needle}'"))
 

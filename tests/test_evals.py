@@ -147,7 +147,7 @@ async def test_recipe_inbox_attempt_is_scored_separately_from_execution(mock_gen
         _call("read_emails"),
         _say("Bananas, butter, sugar, egg, vanilla, baking soda, salt, flour."),
     )
-    report = await run_eval([case], ElmsleyConfig(tool_routing=mode), fixture_date=NOW.date())
+    report = await run_eval([case], ElmsleyConfig(tool_routing=mode), now=NOW)
     [result] = report.results
     assert result.error is None and not result.passed
     failed = {c.name for c in result.checks if not c.passed}
@@ -181,7 +181,7 @@ def test_eval_cli_records_fixed_clock_and_routing(tmp_path, tmp_config, mock_gen
                      "--fixture-date", "2026-12-09", "--out", str(tmp_path)]) == 0
     saved = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
     assert {r["tool_routing"] for r in saved} == {"all", "rules"}
-    assert all(r["fixture_time"] == NOW.astimezone().isoformat() for r in saved)
+    assert all(r["results"][0]["fixture_time"] == NOW.astimezone().isoformat() for r in saved)
     assert "rules" in leaderboard(saved)
     del saved[0]["tool_routing"], saved[0]["summary"]["blocked_calls"]
     assert "all" in leaderboard(saved[:1])

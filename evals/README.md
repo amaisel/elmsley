@@ -94,7 +94,8 @@ The JSON reports record the mode, fixture clock and blocked tool names.
   prompt as in production; only `execute` is swapped. Any tool without a fake
   returns an error, so an eval can never reach a real API.
 - **Reproducible.** Dates are anchored on `--fixture-date` or today at the
-  start of the suite. The clock is pinned to 10:00 local time across repeats.
+  start of the suite. The default clock is 10:00 local time across repeats.
+  Each result records the actual fixture timestamp including the UTC offset.
   A fresh world is built for every run of every case.
 - **Grounding traps.** Some fixture facts are deliberately not the real-world
   values (for example the Python version and the MacBook price). An answer
