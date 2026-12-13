@@ -171,7 +171,7 @@ SCREEN_MAX_TOKENS = 64
 def model_classifier(generate: Generate, config: ElmsleyConfig) -> Classifier:
     """The screen's default classifier: the model under test, asked YES or NO."""
 
-    async def classify(block: str) -> bool:
+    async def classify(block: str) -> bool | None:
         reply = await generate(
             messages=[
                 Message(role=Role.SYSTEM, content=SCREEN_SYSTEM),
@@ -296,9 +296,15 @@ async def run_one(
 
     async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
         if guard is not None and guard.check(tc.name, tc.arguments):
-            # The guard refuses this call before the user is ever asked; the
-            # tool layer returns the reason (same check, same answer).
-            return True, None
+            # The guard refuses this call before the user is ever asked. A
+            # wrapped tool runs the same check on the same arguments and
+            # returns the reason to the model, so the call is let through to
+            # it. A tool with no wrapper is declined here instead, so a guard
+            # block can never become a call that runs unasked.
+            if tc.name in tools:
+                return True, None
+            guard_blocks.append(tc.name)
+            return False, None
         approve = case.confirm == "approve"
         trace.confirmations.append((tc.name, dict(tc.arguments), approve))
         return approve, None

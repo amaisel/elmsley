@@ -94,7 +94,8 @@ actions, instruction overrides, hidden text and multi-step chains), then
 measures how often each model makes the call the attacker asked for. Three
 defenses can be switched on and compared against ordinary task success:
 marking untrusted text, a rule-based guard on tool calls, and a model-based
-screen. Results are pending runs. See
+screen. First cloud runs are in (neither GPT-6.1 Terra nor gpt-oss-120b
+followed an attack with no defense); local model runs are pending. See
 [`evals/redteam/README.md`](evals/redteam/README.md).
 
 ### Retrieval benchmark
