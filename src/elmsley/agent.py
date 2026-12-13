@@ -3,6 +3,7 @@ from datetime import datetime
 
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import generate_response
+from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
@@ -65,6 +66,7 @@ def _system_prompt(
     guide = _TOOL_GUIDE
     if allowed_tools is not None:
         guide = "Only these tools are available: " + (", ".join(sorted(allowed_tools)) or "none")
+        guide += ". If you need another tool, ask the user to clarify the request."
     return _SYSTEM_PROMPT_TEMPLATE.format(
         tool_guide=guide,
         now=now.strftime("%A, %B %d, %Y, %H:%M"),
@@ -93,7 +95,6 @@ HIGH_STAKES_TOOLS = frozenset({
 _DESTRUCTIVE_EMAIL_ACTIONS = frozenset({"trash", "delete"})
 # Adding one of these labels trashes or reports the message by another route.
 _DESTRUCTIVE_LABELS = frozenset({"TRASH", "SPAM"})
-_WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
 
 
 def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
@@ -136,8 +137,15 @@ async def run_agent_loop(
     max_iterations = max_iterations or config.max_iterations
     messages = list(history) if history else []
 
+    # Freeze the route for the whole turn. Only a fresh user request can expand it.
+    scope = allowed_tools
+    if config.tool_routing == "rules":
+        scope = route_tools(user_input)
+        if allowed_tools is not None:
+            scope = scope.intersection(allowed_tools)
+
     # Refresh our own clock on each turn. Keep caller-supplied system prompts.
-    system = Message(role=Role.SYSTEM, content=_system_prompt(now, allowed_tools))
+    system = Message(role=Role.SYSTEM, content=_system_prompt(now, scope))
     if not messages or messages[0].role != Role.SYSTEM:
         messages.insert(0, system)
     elif messages[0].content.startswith(_SYSTEM_PREFIX):
@@ -147,9 +155,16 @@ async def run_agent_loop(
     # tools can contain private data, even when a URL already occurs verbatim.
     private_context = len(messages) > 1
     messages.append(Message(role=Role.USER, content=user_input))
-    tools_schema = tools_as_json_schema()
-    if allowed_tools is not None:
-        tools_schema = [t for t in tools_schema if t["function"]["name"] in allowed_tools]
+    tools_schema = tools_as_json_schema(scope)
+
+    def record_result(tc: ToolCall, result: ToolResult) -> None:
+        if on_tool_result:
+            on_tool_result(tc, result)
+        messages.append(Message(
+            role=Role.TOOL,
+            content=result.content,
+            tool_call_id=result.tool_call_id,
+        ))
 
     stopped_early = False
     for _ in range(max_iterations):
@@ -173,10 +188,19 @@ async def run_agent_loop(
             if on_tool_start:
                 on_tool_start(tc)
 
-            # A model may still request a tool absent from its schema.
+            # Explicit caller limits (e.g. live evaluations) always fail closed.
             if allowed_tools is not None and tc.name not in allowed_tools:
                 raise PermissionError(f"Tool unavailable in this run: {tc.name}")
-            if tc.name not in _WEB_TOOLS:
+            if scope is not None and tc.name not in scope:
+                record_result(tc, ToolResult(
+                    tool_call_id=tc.id,
+                    content="Tool unavailable for this request. Continue without it or ask "
+                            "for clarification. Do not retry this call.",
+                    is_error=True,
+                    blocked_by_routing=True,
+                ))
+                continue
+            if tc.name not in WEB_TOOLS:
                 private_context = True
             elif private_context:
                 tc.must_confirm = True
@@ -189,17 +213,10 @@ async def run_agent_loop(
                     # A missing callback never counts as consent.
                     confirmed, fallback_input = False, None
                 if not confirmed:
-                    declined_result = ToolResult(
+                    record_result(tc, ToolResult(
                         tool_call_id=tc.id,
                         content="Action declined by user.",
                         is_error=True,
-                    )
-                    if on_tool_result:
-                        on_tool_result(tc, declined_result)
-                    messages.append(Message(
-                        role=Role.TOOL,
-                        content=declined_result.content,
-                        tool_call_id=declined_result.tool_call_id,
                     ))
                     if fallback_input:
                         private_context = True
@@ -209,14 +226,7 @@ async def run_agent_loop(
                         ))
                     continue
 
-            result = await _execute_tool_call(tc, config)
-            if on_tool_result:
-                on_tool_result(tc, result)
-            messages.append(Message(
-                role=Role.TOOL,
-                content=result.content,
-                tool_call_id=result.tool_call_id,
-            ))
+            record_result(tc, await _execute_tool_call(tc, config))
 
     if not stopped_early and max_iterations > 0:
         messages.append(Message(

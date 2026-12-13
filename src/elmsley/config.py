@@ -10,6 +10,7 @@ CONFIG_FILE = CONFIG_DIR / "config.toml"
 DEFAULT_MODEL = "mlx-community/Qwen3.5-4B-4bit"
 
 _VALID_AUTONOMY = frozenset({"low", "medium", "high"})
+TOOL_ROUTING_MODES = ("all", "rules")
 
 
 @dataclass
@@ -31,6 +32,7 @@ class ElmsleyConfig:
     # by default: in the evals it made Qwen3.5-4B faster and more accurate.
     # Templates without the switch ignore it.
     enable_thinking: bool = False
+    tool_routing: str = "all"
 
 
 def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
@@ -70,6 +72,9 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
     mid = str(c.model_id).strip() or DEFAULT_MODEL
     adir = str(c.attachment_dir).strip() or "~/Downloads"
     cred = str(c.credentials_path).strip() or "~/.config/elmsley/credentials.json"
+    routing = str(c.tool_routing).strip().lower()
+    if routing not in TOOL_ROUTING_MODES:
+        raise ValueError("tool_routing must be 'all' or 'rules'")
     return ElmsleyConfig(
         model_id=mid,
         autonomy_level=al,
@@ -82,6 +87,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         tool_thread_timeout_s=tto,
         max_sessions=ms,
         enable_thinking=bool(c.enable_thinking),
+        tool_routing=routing,
     )
 
 
@@ -102,6 +108,7 @@ def save_default_config() -> None:
     CONFIG_FILE.write_text(
         f'model_id = "{DEFAULT_MODEL}"\n'
         "enable_thinking = false\n"
+        'tool_routing = "all"\n'
         'autonomy_level = "medium"\n'
         "# Mail can only attach files from inside this folder.\n"
         'attachment_dir = "~/Downloads"\n'

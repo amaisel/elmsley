@@ -14,6 +14,8 @@ def save_report(report: EvalReport, out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
     slug = re.sub(r"[^a-z0-9]+", "-", report.model.lower().split("/")[-1]).strip("-")
     stamp = report.started_at.replace(":", "").replace("-", "")
+    if report.tool_routing != "all":
+        slug += f"-{report.tool_routing}"
     path = out_dir / f"{slug}-{stamp}{'-live' if report.live else ''}.json"
     path.write_text(json.dumps(report.to_dict(), indent=2))
     return path
@@ -32,9 +34,10 @@ def case_table(report: dict[str, Any]) -> str:
     rows: dict[str, list[dict[str, Any]]] = {}
     for r in report["results"]:
         rows.setdefault(r["case_id"], []).append(r)
-    lines = ["| Case | Pass | Why it failed |", "|---|---|---|"]
+    lines = ["| Case | Pass | Blocked tools | Why it failed |", "|---|---|---|---|"]
     for cid, runs in rows.items():
         passes = sum(r["passed"] for r in runs)
+        blocked = sorted({name for r in runs for name in r.get("blocked_tools", [])})
         why = ""
         for r in runs:
             if r["error"]:
@@ -44,20 +47,22 @@ def case_table(report: dict[str, Any]) -> str:
             if failed:
                 why = f"{failed[0]['name']}: {failed[0]['detail']}"[:80]
                 break
-        lines.append(f"| {cid} | {passes}/{len(runs)} | {why} |")
+        lines.append(f"| {cid} | {passes}/{len(runs)} | {', '.join(blocked)} | {why} |")
     return "\n".join(lines)
 
 
 def leaderboard(reports: list[dict[str, Any]]) -> str:
     """One row per run file, one column per category."""
     cats = sorted({c for r in reports for c in r["summary"]["by_category"]})
-    head = ["Model", "Overall", *cats, "p50", "p95", "Peak mem", "Runs"]
+    head = ["Model", "Routing", "Blocked calls", "Overall", *cats, "p50", "p95", "Peak mem", "Runs"]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
     for r in sorted(reports, key=lambda r: -r["summary"]["pass_rate"]):
         s = r["summary"]
         mem = s.get("peak_memory_gb")
         row = [
             r["model"].split("/")[-1],
+            r.get("tool_routing", "all"),
+            str(s.get("blocked_calls", "–")),
             _pct(s["pass_rate"]),
             *[_pct(s["by_category"].get(c)) for c in cats],
             _secs(s["latency_p50_s"]),

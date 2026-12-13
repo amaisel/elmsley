@@ -6,7 +6,7 @@ import traceback
 from typing import Any
 
 from elmsley.agent import run_agent_loop
-from elmsley.config import ElmsleyConfig, load_config
+from elmsley.config import TOOL_ROUTING_MODES, ElmsleyConfig, load_config
 from elmsley.model import ensure_model_downloaded
 from elmsley.types import Message, ToolCall, ToolResult
 
@@ -191,6 +191,8 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
 
 def _add_common_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--model", type=str, help="Override model ID")
+    parser.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
+                        help="Offer all tools or select them from the current request (rules)")
     parser.add_argument("--autonomy", choices=["low", "medium", "high"], help="Autonomy level")
     parser.add_argument(
         "-v",
@@ -203,6 +205,8 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
 def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> None:
     if getattr(args, "model", None):
         config.model_id = args.model
+    if getattr(args, "tool_routing", None):
+        config.tool_routing = args.tool_routing
     if getattr(args, "autonomy", None):
         config.autonomy_level = args.autonomy
 

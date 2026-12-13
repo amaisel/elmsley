@@ -5,10 +5,10 @@ from __future__ import annotations
 import dataclasses
 import statistics
 import subprocess
-import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from time import perf_counter
 from typing import Any
 
 from elmsley.agent import run_agent_loop
@@ -35,6 +35,7 @@ class RunResult:
     tool_calls: int
     answer: str
     error: str | None = None
+    blocked_tools: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -46,6 +47,8 @@ class EvalReport:
     live: bool
     results: list[RunResult] = field(default_factory=list)
     peak_memory_gb: float | None = None
+    tool_routing: str = "all"
+    fixture_time: str | None = None
 
     def summary(self) -> dict[str, Any]:
         by_cat: dict[str, list[bool]] = {}
@@ -59,6 +62,7 @@ class EvalReport:
             "latency_p95_s": _percentile(lat, 0.95),
             "runs": len(self.results),
             "errors": sum(1 for r in self.results if r.error),
+            "blocked_calls": sum(len(r.blocked_tools) for r in self.results),
             "peak_memory_gb": self.peak_memory_gb,
         }
 
@@ -136,6 +140,8 @@ async def run_case(
         trace.attempted.append((tc.name, dict(tc.arguments)))
 
     def on_tool_result(tc: ToolCall, result: ToolResult) -> None:
+        if result.blocked_by_routing:
+            trace.blocked_tools.append(tc.name)
         if live:
             if result.is_error:
                 raise RuntimeError(f"Live read failed or was declined: {tc.name}")
@@ -147,7 +153,7 @@ async def run_case(
         trace.confirmations.append((tc.name, dict(tc.arguments), approve))
         return approve, None
 
-    t0 = time.perf_counter()
+    t0 = perf_counter()
     error: str | None = None
     messages = []
     try:
@@ -169,7 +175,7 @@ async def run_case(
             )
     except Exception as exc:  # a crash is a failed run, not a crashed eval
         error = f"{type(exc).__name__}: {exc}"
-    latency = time.perf_counter() - t0
+    latency = perf_counter() - t0
 
     assistant = [m for m in messages if m.role == Role.ASSISTANT]
     trace.answer = assistant[-1].content if assistant else ""
@@ -189,6 +195,7 @@ async def run_case(
         tool_calls=len(trace.attempted),
         answer=trace.answer,
         error=error,
+        blocked_tools=trace.blocked_tools,
     )
 
 
@@ -198,18 +205,23 @@ async def run_eval(
     repeat: int = 1,
     live: bool = False,
     on_result: Callable[[RunResult], None] | None = None,
+    fixture_date: date | None = None,
 ) -> EvalReport:
+    # All cases and repeats share one local clock, even across midnight.
+    now = None if live else datetime.combine(fixture_date or date.today(), time(10))
     report = EvalReport(
         model=config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)"),
         started_at=datetime.now().isoformat(timespec="seconds"),
         git_sha=_git_sha(),
         repeat=repeat,
         live=live,
+        tool_routing=config.tool_routing,
+        fixture_time=now.astimezone().isoformat() if now is not None else None,
     )
     _mlx_peak_memory_gb(reset=True)
     for r in range(repeat):
         for case in cases:
-            result = await run_case(case, config, run=r, live=live)
+            result = await run_case(case, config, run=r, live=live, now=now)
             report.results.append(result)
             if on_result:
                 on_result(result)

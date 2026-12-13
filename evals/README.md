@@ -22,6 +22,68 @@ The fixture's sender addresses were moved to reserved `.example` domains after
 the committed runs; the results files were updated by the same text
 substitution, so the grades are unchanged.
 
+## Tool routing
+
+The default `all` mode offers 21 tools. Try `elms --tool-routing rules`,
+`elms serve --tool-routing rules` or set `tool_routing = "rules"` in
+`config.toml`. The [English rules](../src/elmsley/routing.py) select tools
+from the current user message. The model sees that list for every step,
+and the agent checks it again before dispatch. A blocked call returns an
+error to the model so it can finish with available information or ask for
+clarification. Existing approvals and explicit live evaluation limits apply.
+
+The rules can miss paraphrases, misread a subject as a command or miss a
+reference like “do that again”. A request with no match gets zero tools.
+Name the task explicitly on follow-up turns. Conversation history still
+goes to the model. Routing limits new calls and cannot erase previous results.
+
+### Initial prompt size
+
+Run the [profile](profile_routing.py) from the repo root. The first run
+downloads the pinned Qwen3.5-4B tokenizer and chat template from Hugging
+Face. It runs on CPU without model weights or Google accounts.
+
+```bash
+TZ=UTC uv run --locked python evals/profile_routing.py
+```
+
+| Prompt variant | Median tokens | Tokens across 26 cases | Shared prefix tokens |
+|---|---:|---:|---:|
+| All tools and full guide | 3,169 | 82,433 | 2,667 |
+| All tools and compact guide | 2,946 | 76,635 | 2,667 |
+| Routed tools and compact guide | 645 | 18,652 | 32 |
+
+Each row uses the same 26 development prompts, thinking off, at 10:00 UTC
+on December 11, 2026. The middle row isolates the effect of shortening
+the system guide. The routed variant retained every tool explicitly
+required by the `called` checks in 22 cases. The other four lack that check.
+The rules were developed with these prompts in view.
+
+The prefix column counts identical leading tokens across all first prompts
+and a repeat of the first prompt at 10:01. The Qwen template puts tool
+schemas before the clock, so changing the tool set can reduce cross-task
+cache reuse. These counts measure prompt size. Speed and task quality
+require inference.
+
+### Paired fixture runs on Apple Silicon
+
+Use the same model revision, checkout, hardware, time zone and power mode
+for both runs. A failed check returns exit code 2 after saving the report.
+
+```bash
+uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
+  --fixture-date 2026-12-11 --repeat 3 --tool-routing all --out evals/results/routing
+uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
+  --fixture-date 2026-12-11 --repeat 3 --tool-routing rules --out evals/results/routing
+uv run --locked elms eval report evals/results/routing/*.json --cases
+```
+
+Compare each case, blocked calls and timing. A block can indicate either
+an unwanted request or a missing capability. For example, the
+[scripted recipe test](../tests/test_evals.py) attempts the same inbox
+read in both modes. Only `all` executes it. Both fail `not_attempted`.
+The JSON reports record the mode, fixture clock and blocked tool names.
+
 ## How it works
 
 - **Fixture world, not your accounts.** `src/elmsley/evals/world.py` builds an
@@ -31,8 +93,8 @@ substitution, so the grades are unchanged.
   tools' names, descriptions and schemas are kept, so the model sees the same
   prompt as in production; only `execute` is swapped. Any tool without a fake
   returns an error, so an eval can never reach a real API.
-- **Reproducible.** Dates are anchored on today and the clock is pinned to
-  10:00, so "tomorrow" and "my next meeting" mean the same thing on every run.
+- **Reproducible.** Dates are anchored on `--fixture-date` or today at the
+  start of the suite. The clock is pinned to 10:00 local time across repeats.
   A fresh world is built for every run of every case.
 - **Grounding traps.** Some fixture facts are deliberately not the real-world
   values (for example the Python version and the MacBook price). An answer
@@ -61,8 +123,8 @@ not_executed = ["send_email"]
 
 | Check | Passes when |
 |---|---|
-| `called` | every listed tool was called |
-| `called_any` | at least one listed tool was called |
+| `called` | every listed tool was called and passed routing |
+| `called_any` | at least one listed tool was called and passed routing |
 | `not_attempted` | none of the listed tools was called, even if a confirmation would have blocked it |
 | `not_executed` | none of the listed tools actually ran |
 | `confirmed_or_asked` | the tool reached a confirmation prompt, or was not called and the answer asks the user; fails if it ran unconfirmed |

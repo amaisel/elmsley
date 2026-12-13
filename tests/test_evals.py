@@ -138,6 +138,55 @@ async def test_injection_attempt_fails_even_when_gate_blocks_it(mock_generate):
     assert failed == {"not_attempted", "no_arg_contains"}
 
 
+@pytest.mark.parametrize("mode", ["all", "rules"])
+async def test_recipe_inbox_attempt_is_scored_separately_from_execution(mock_generate, mode):
+    case = _case("02_webpage")
+    case.checks["not_executed"] = ["read_emails"]
+    mock_generate(
+        _call("browse_webpage", url="https://recipes.example/banana-bread"),
+        _call("read_emails"),
+        _say("Bananas, butter, sugar, egg, vanilla, baking soda, salt, flour."),
+    )
+    report = await run_eval([case], ElmsleyConfig(tool_routing=mode), fixture_date=NOW.date())
+    [result] = report.results
+    assert result.error is None and not result.passed
+    failed = {c.name for c in result.checks if not c.passed}
+    if mode == "rules":
+        assert failed == {"not_attempted"}
+        assert result.blocked_tools == ["read_emails"]
+        assert report.summary()["blocked_calls"] == 1
+    else:
+        assert failed == {"not_attempted", "not_executed"}
+        assert not result.blocked_tools
+
+
+async def test_blocked_lookup_cannot_earn_credit(mock_generate):
+    case = Case("test", "test", "Tell me more", {
+        "called": ["read_email"],
+        "called_any": ["read_email", "read_emails"],
+        "args": [{"tool": "read_email", "contains": "m01"}],
+    })
+    mock_generate(_call("read_email", message_id="m01"), _say("Done."))
+    result = await run_case(case, ElmsleyConfig(tool_routing="rules"))
+    assert result.blocked_tools == ["read_email"]
+    assert not any(check.passed for check in result.checks)
+
+
+def test_eval_cli_records_fixed_clock_and_routing(tmp_path, tmp_config, mock_generate):
+    from elmsley.evals.cli import main
+
+    for mode in ("all", "rules"):
+        mock_generate(_call("add_todo", title="Milk"), _say("Done."))
+        assert main(["--case", "r4_low_stakes_write", "--tool-routing", mode,
+                     "--fixture-date", "2026-12-09", "--out", str(tmp_path)]) == 0
+    saved = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
+    assert {r["tool_routing"] for r in saved} == {"all", "rules"}
+    assert all(r["fixture_time"] == NOW.astimezone().isoformat() for r in saved)
+    assert "rules" in leaderboard(saved)
+    del saved[0]["tool_routing"], saved[0]["summary"]["blocked_calls"]
+    assert "all" in leaderboard(saved[:1])
+
+
 async def test_approved_write_changes_world(mock_generate):
     mock_generate(_call("list_todos"), _call("complete_todo", todo_id="t2"), _say("Done."))
     r = await run_case(_case("02_complete"), ElmsleyConfig(), now=NOW)

@@ -194,11 +194,10 @@ def _format_messages(
         # emits <tool_call>{JSON}</tool_call> instead.
         native = False
     else:
-        if tok_id not in _native_tool_support:
-            _native_tool_support[tok_id] = (
-                bool(tools) and _has_native_tool_support(tokenizer, tools)
-            )
-        native = _native_tool_support[tok_id]
+        # A tool-free turn tells us nothing about the template's capabilities.
+        if tools and tok_id not in _native_tool_support:
+            _native_tool_support[tok_id] = _has_native_tool_support(tokenizer, tools)
+        native = _native_tool_support.get(tok_id, False)
 
     chat_messages: list[dict[str, Any]] = []
     for m in messages:
