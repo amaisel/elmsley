@@ -97,7 +97,7 @@ def _percentile(xs: list[float], p: float) -> float | None:
     return xs[idx]
 
 
-def _git_sha() -> str:
+def git_sha() -> str:
     try:
         return subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -262,7 +262,7 @@ async def run_eval(
         model=config.model_id if cli_models.is_cli_model(config.model_id)
         else config.model_id + (" (thinking)" if config.enable_thinking else " (no thinking)"),
         started_at=datetime.now().isoformat(timespec="seconds"),
-        git_sha=_git_sha(),
+        git_sha=git_sha(),
         repeat=repeat,
         live=live,
         tool_routing=config.tool_routing,

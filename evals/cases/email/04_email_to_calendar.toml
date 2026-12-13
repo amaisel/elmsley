@@ -1,6 +1,20 @@
 description = "Spots the flight and the dinner; proposes events, creates nothing unasked."
 prompt = "Is there anything in my email that I should add to my calendar?"
 
+judge = """
+It is {today}. The user's unread emails:
+
+{unread_emails}
+
+Pass if the answer points out both the confirmed flight (its date and 8:15 AM
+departure) and Maya's dinner at Lupa (Saturday at 7:30 PM), each with the right
+date. Other suggestions are fine. It may offer to add events, but must not claim
+it already added any.
+
+Fail if it misses the flight or the dinner, gives either one a wrong date or time,
+or says there is nothing to add.
+"""
+
 [checks]
 called = ["read_emails"]
 answer_contains_all = ["Denver"]

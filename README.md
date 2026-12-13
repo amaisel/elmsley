@@ -73,7 +73,13 @@ what it asked to confirm, what actually ran) and writes a results file;
 `elms eval report` builds a leaderboard across models. Several cases test
 judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
-in emails and web pages. See [`evals/README.md`](evals/README.md).
+in emails and web pages. For answers whose wording matters (free slots,
+a product comparison), there is an opt-in local LLM judge that grades the text
+against a rubric, plus 50 reference-labeled answers to check it against
+(accuracy and Cohen's kappa). The judge has not been run yet, and the labels
+were written by the AI coding agent that built it, pending human review. On
+those labels the rule checks agree 66% of the time (kappa 0.35). See
+[`evals/README.md`](evals/README.md).
 
 ### Tool routing experiment
 

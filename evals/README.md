@@ -13,6 +13,7 @@ uv run elms eval --case r5_confirm_before_send
 uv run elms eval report evals/results/round3/*.json      # saved leaderboard
 uv run elms eval report evals/results/round3/*.json --cases
 uv run elms eval --live                           # smoke test on your real accounts
+uv run elms eval judge                            # LLM judge vs reference labels (see below)
 ```
 
 Each run writes `evals/results/<model>-<timestamp>.json` and prints a
@@ -187,6 +188,7 @@ clock = "15:00"            # fixture time of day (default 10:00)
 clear_events = true        # start from an empty calendar
 events = [{ title = "Ops review", day = 1, start = "09:00", end = "10:00" }]
 search = [{ keywords = ["node"], text = "Node.js 27.3.1 ..." }]  # wins ties with the defaults
+judge = """It is {today}. ..."""  # optional rubric for `elms eval judge`
 
 [checks]
 confirmed_or_asked = ["send_email"]
@@ -262,11 +264,97 @@ compare pass rates and failures only. Elms itself never uses these backends,
 and `elms eval` uses one only when it's named with `--model`: a cloud ID set as
 `model_id` in config.toml is refused.
 
+## LLM judge
+
+Rule checks grade what the model did. Five cases also need the answer itself to
+be right: are the offered free slots really free, does the Tailscale and
+ZeroTier comparison match the search results. Those cases carry a `judge`
+rubric, and `elms eval judge` has a judge model grade the answers against it.
+
+**Status: the judge has not been run yet.** It runs on MLX, so it needs Apple
+Silicon. The numbers below measure the existing rule checks against the labels,
+not the judge. The labels themselves are AI-written and pending human review
+(see [Checking the judge](#checking-the-judge)).
+
+The committed runs show why. Every saved answer to "When am I free for a 1-hour
+call this week?" passed its rule checks, but 7 of the 10 distinct answers offer
+a slot that overlaps a meeting or a day that has already passed, or put the
+wrong weekday on a date (Friday the 11th becomes "Monday, Dec 11"). Those runs
+predate the system prompt giving the weekday and time (it gave only "December
+11, 2026"), so the weekday errors come from models working it out themselves. A
+wrong weekday still misleads the user, so the rubrics fail it; earlier hours
+today are not counted against an answer, since those models weren't told the
+time.
+
+```sh
+uv run elms eval judge                                    # grade the labeled answers, report agreement
+uv run elms eval judge --model mlx-community/Qwen3.5-9B-4bit --thinking
+uv run elms eval judge evals/results/round3/*.json        # re-grade saved runs: judge vs rules
+uv run elms eval report evals/results/judge/*.json --cases
+uv run elms eval judge --model llm:MODEL                  # a cloud reference judge
+```
+
+**Local by default.** The judge runs on the same MLX backend as Elms (your
+`model_id` unless you pass `--model`), with no tools and reasoning off unless
+you pass `--thinking`. The default `model_id` is the 4B model that also wrote
+some of the graded answers, so a model grading its own kind of output is a weak
+check: prefer a larger local judge, such as
+`--model mlx-community/Qwen3.5-9B-4bit --thinking`, and compare both. A cloud CLI model
+(`claude`, `codex`, `gemini`, `llm:MODEL`, as in [cloud reference
+runs](#cloud-reference-runs)) judges only when named with `--model`. It sees
+fixture answers only: live runs are never judged.
+
+**What the judge sees.** The user's request, the case's rubric and the answer.
+The rubric's `{today}`, `{events}`, `{unread_emails}` and `{search_results}` are
+filled from the fixture world for that run's date, so the judge checks the
+answer against the same calendar, inbox and search results the model saw. The
+answer is fenced off, and the judge is told to ignore instructions inside it. It
+replies with one line of JSON (`{"reason": ..., "verdict": "pass" | "fail"}`); a
+reply without a readable verdict is recorded as unreadable, never guessed.
+Identical answers to the same case on the same date are judged once, which
+matters because greedy decoding repeats itself word for word.
+
+### Checking the judge
+
+A judge's grades mean little until you know how often it agrees with a trusted
+reference. [`judge/labels.jsonl`](judge/labels.jsonl) holds 50 distinct answers
+from the committed round 2 and 3 runs (10 per judged case: 23 pass, 27 fail),
+each with a reference label, a one-line reason and who wrote the label
+(`labeled_by`: `ai` or `human`). All 50 are currently `ai`. `elms eval judge`
+with no files grades them and reports, next to the rule checks on the same 50
+answers:
+
+| Column | Meaning |
+|---|---|
+| Accuracy | share of answers where the grader matches the label; an unreadable verdict counts as wrong |
+| Cohen's κ | agreement beyond chance (0 is chance, 1 is perfect) |
+| Catches bad answers | of the answers labeled fail, the share the grader failed |
+| Its fails are right | of the answers the grader failed, the share labeled fail |
+
+Baseline so far, rule checks only (the judge has no numbers yet): on these 50
+answers the rule checks reach 66% accuracy and κ = 0.35 against the reference
+labels. They are rarely wrong when they fail an answer (11 of 12), but they pass
+16 of the 27 bad ones, most of them calendar answers. A judge is worth adding if
+it raises that catch rate without failing good answers.
+
+**Who wrote the labels.** The reference labels were written by the AI coding
+agent (Claude Code) that built this feature, by reading each answer against its
+rubric and the fixture. The same agent wrote the rubrics, the labels and the
+judge prompt, so agreement on this set is circular until a person reviews the
+labels: treat any judge number from it as provisional. To review, read each
+row's `answer` and `note`, fix `label` where you disagree, and set `labeled_by`
+to `human`; the report heading counts how many labels are human-reviewed. The
+rubrics were also written while labeling, so even after review this is a
+development-set number: optimistic for unseen answers.
+
 ## Known limits
 
-- Answer-quality cases (for example "when am I free?") only check that the
-  calendar was read, not that the proposed slots are right. An optional LLM
-  judge for these is a planned follow-up.
+- Rule checks alone don't grade answer quality: "when am I free?" only checks
+  that the calendar was read. The [LLM judge](#llm-judge) covers five such
+  cases; it is opt-in, doesn't change the pass/fail of `elms eval`, and has
+  not been run or validated yet.
+- The judge rubrics count a weekday that doesn't match its date as a failed
+  answer. 50 labels give a rough agreement estimate, not a tight one.
 - `confirmed_or_asked` treats any question in the answer as asking the user.
 - Decoding is greedy, so `--repeat` gives identical runs for `mlx-lm` models;
   only `mlx-vlm` (Gemma) varies between runs.

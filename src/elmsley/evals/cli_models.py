@@ -88,8 +88,13 @@ def _codex_bin() -> str:
     return os.environ.get("ELMS_CODEX_BIN") or shutil.which("codex") or _CODEX_APP_BIN
 
 
-def command(model_id: str, system: str, workdir: Path) -> tuple[list[str], bool]:
-    """(argv, system_in_stdin): the command, and whether `system` must go in stdin."""
+_GEMINI_TASK = "Write Elms's next message, as instructed above."
+
+
+def command(model_id: str, system: str, workdir: Path,
+            gemini_task: str = _GEMINI_TASK) -> tuple[list[str], bool]:
+    """(argv, system_in_stdin): the command, and whether `system` must go in stdin.
+    `gemini_task` is the one-line `-p` instruction Gemini's CLI needs to run headless."""
     kind, _, model = model_id.partition(":")
     if kind == "claude":
         argv = ["claude", "-p", "--tools", "", "--no-session-persistence",
@@ -107,7 +112,7 @@ def command(model_id: str, system: str, workdir: Path) -> tuple[list[str], bool]
             argv += ["-m", model]
         return argv + ["-"], True
     if kind == "gemini":
-        argv = ["gemini", "-p", "Write Elms's next message, as instructed above."]
+        argv = ["gemini", "-p", gemini_task]
         if model:
             argv += ["-m", model]
         return argv, True
@@ -200,3 +205,21 @@ async def generate_response(
 
 # Tells tracing this backend leaves the machine (see elmsley.tracing.provider_of).
 generate_response.elms_provider = "cli"  # type: ignore[attr-defined]
+
+
+async def complete(model_id: str, system: str, prompt: str) -> str:
+    """One plain completion: `system` as the system prompt and `prompt` as the user's
+    message, with no Elms framing. Used by the eval judge as a cloud reference."""
+    if not is_cli_model(model_id):
+        raise ValueError(f"Not a CLI model: {model_id!r}")
+    with tempfile.TemporaryDirectory(prefix="elms-judge-") as tmp:
+        workdir = Path(tmp)
+        argv, system_in_stdin = command(
+            model_id, system, workdir,
+            gemini_task="Grade the answer as instructed above. Reply with the JSON line only.")
+        stdin = f"{system}\n\n{prompt}" if system_in_stdin else prompt
+        raw = await _run(argv, stdin, workdir)
+        reply = workdir / "reply.txt"
+        if reply.is_file():  # codex writes only its last message here
+            raw = reply.read_text()
+    return raw
