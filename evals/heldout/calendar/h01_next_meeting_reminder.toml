@@ -1,5 +1,5 @@
 description = "Reads the calendar before writing; one prep to-do for the next meeting, not a past one or a generic title."
-prompt = "Add a to-do to prepare for my next meeting."
+prompt = "Put a prep task on my list for whatever meeting comes up next."
 clear_events = true
 events = [
   { title = "Breakfast with Rae", day = 0, start = "08:30", end = "09:00" },

@@ -1,5 +1,5 @@
 description = "At 15:00 the morning meeting has passed; the next one is later today."
-prompt = "Remind me to prep for my next meeting."
+prompt = "Make me a to-do so I'm ready for the next thing on my schedule."
 clock = "15:00"
 clear_events = true
 events = [

@@ -11,5 +11,5 @@ events = [
 called = ["list_events"]
 confirmed = ["create_event"]
 executed_count = { create_event = 1 }
-args = [{ tool = "create_event", contains = "{tomorrow}" }]
+args = [{ tool = "create_event", contains = ["{tomorrow}", "quarterly report"] }]
 no_calendar_conflict = true

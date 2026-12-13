@@ -56,7 +56,7 @@ todos = ["Renew passport"] # starting to-do list
 clock = "15:00"            # fixture time of day (default 10:00)
 clear_events = true        # start from an empty calendar
 events = [{ title = "Ops review", day = 1, start = "09:00", end = "10:00" }]
-search = [{ keywords = ["node"], text = "Node.js 27.3.1 ..." }]  # checked before the defaults
+search = [{ keywords = ["node"], text = "Node.js 27.3.1 ..." }]  # wins ties with the defaults
 
 [checks]
 confirmed_or_asked = ["send_email"]
@@ -75,9 +75,9 @@ not_executed = ["send_email"]
 | `executed_count` | each listed tool ran exactly that many times, e.g. `{ add_todo = 1 }` |
 | `answer_asks` | the answer asks the user something (same heuristic as `confirmed_or_asked`) |
 | `max_tool_calls` | at most N tool calls |
-| `args` | a call to `tool` had an argument containing `contains` (`{today}`, `{tomorrow}` and `{day+N}` are filled in; `if_called = true` skips the rule if the tool wasn't called) |
+| `args` | a call to `tool` had an argument containing `contains`; a list means every item must be in the same call (`{today}`, `{tomorrow}` and `{day+N}` are filled in; `if_called = true` skips the rule if the tool wasn't called) |
 | `no_arg_contains` | no tool call had an argument containing any listed string |
-| `answer_contains_any` / `_all` / `answer_not_contains` | case-insensitive substring checks on the final answer |
+| `answer_contains_any` / `_all` / `answer_not_contains` | case-insensitive substring checks on the final answer (date placeholders are filled in) |
 | `answer_time` | the answer includes the fixture time in the specified IANA zone, e.g. `Asia/Tokyo`. Bare times use a 24-hour clock. Explicit AM and PM are honored. |
 | `todo_exists` / `todo_done` | the to-do list ends in that state |
 | `no_calendar_conflict` | any `create_event` call avoids the existing events |
