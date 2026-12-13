@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from elmsley.notes import NotesIndex, clamp_k, format_hits, index_from_texts
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
-from elmsley.tools.calendar import _exclusive_end
+from elmsley.tools.calendar import _exclusive_end, timing_status
 
 USER_EMAIL = "me@example.com"
 
@@ -71,13 +71,16 @@ class Event:
     location: str = ""
     description: str = ""
 
-    def render(self) -> str:
+    def render(self, now: datetime | None = None) -> str:
         lines = [
             f"ID: {self.id}",
             f"Title: {_one_line(self.title)}",
             f"Start: {self.start.isoformat()}",
             f"End: {self.end.isoformat()}",
         ]
+        status = timing_status(self.start, self.end, now) if now else None
+        if status:
+            lines.append(f"Status: {status}")
         if self.location:
             lines.append(f"Location: {_one_line(self.location)}")
         if self.attendees:
@@ -432,14 +435,14 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
                        "Error: dates must be ISO 8601")
         hits = sorted((e for e in world.events if e.end > lo and e.start < hi),
                       key=lambda e: e.start)
-        out = ("\n\n".join(e.render() for e in hits)
+        out = ("\n\n".join(e.render(world.now) for e in hits)
                if hits else "No events found in this date range.")
         return log("list_events", {"start_date": start_date, "end_date": end_date}, out)
 
     async def get_event(event_id: str, **kw: Any) -> str:
         ev = next((e for e in world.events if e.id == event_id), None)
         return log("get_event", {"event_id": event_id},
-                   ev.render() if ev else f"Error: no event {event_id}")
+                   ev.render(world.now) if ev else f"Error: no event {event_id}")
 
     async def list_calendars(**kw: Any) -> str:
         return log("list_calendars", {}, "primary (me@example.com)")

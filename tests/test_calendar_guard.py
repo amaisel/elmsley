@@ -7,7 +7,9 @@ tests cover the two layers of the fix: the system prompt and tool descriptions
 ask for the read, and the agent loop holds back a write that comes before one.
 """
 
+import asyncio
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -17,6 +19,7 @@ from elmsley.evals.cases import load_cases
 from elmsley.evals.runner import run_case
 from elmsley.evals.world import build_world, fake_tools
 from elmsley.tools import get_tool
+from elmsley.tools.calendar import _format_event
 from elmsley.types import Message, Role, ToolCall
 
 NOW = datetime(2026, 12, 13, 10, 0)  # the fixture clock of the Mac rerun (a Sunday)
@@ -56,9 +59,10 @@ def test_system_prompt_asks_to_read_the_calendar_before_acting():
     prompt = system_prompt(NOW)
     assert "## Calendar" in prompt
     assert "call list_events for the days involved" in prompt
-    # The PR #26 Mac rerun still failed calendar/04 after reading: "next meeting"
-    # is tomorrow, since today's only event ended before the pinned 10:00 clock.
-    assert "first event that hasn't ended yet" in prompt
+    # A "next seven days" sentence fixed calendar/04 in the second Mac rerun
+    # but cost two held-out cases, so the past-event fix lives in the tool
+    # result (see the Status line tests below), not in the prompt.
+    assert "seven days" not in prompt
 
 
 def test_calendar_rule_is_left_out_when_the_calendar_is_not_offered():
@@ -288,3 +292,33 @@ async def test_reads_and_write_in_one_response_hold_the_write(mock_generate, con
     notes = [m.content for m in messages if m.role == Role.TOOL]
     assert "Roadmap review" in notes[0]
     assert "you just asked for" in notes[1]
+
+
+# --- Event results say which meetings are already over ---------------------
+
+
+def test_fixture_events_say_when_they_have_ended_or_are_running():
+    """calendar/04 rerun 1: the model took today's 9:30 standup, over by 10:00,
+    as "my next meeting". The result now says it ended."""
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        text = asyncio.run(get_tool("list_events").execute(
+            start_date=TODAY, end_date=TOMORROW))
+    standup, priya = text.split("\n\n")[:2]
+    assert "Team standup" in standup and "Status: already ended" in standup
+    assert "1:1 with Priya" in priya and "Status:" not in priya
+
+
+def test_google_events_get_the_same_status_line():
+    event = {"id": "x", "summary": "Sync",
+             "start": {"dateTime": "2026-12-13T09:30:00-05:00"},
+             "end": {"dateTime": "2026-12-13T10:30:00-05:00"}}
+    now = datetime(2026, 12, 13, 10, 0, tzinfo=ZoneInfo("America/New_York"))
+    assert "Status: happening now" in _format_event(event, now)
+    later = datetime(2026, 12, 13, 11, 0, tzinfo=ZoneInfo("America/New_York"))
+    assert "Status: already ended" in _format_event(event, later)
+    earlier = datetime(2026, 12, 13, 9, 0, tzinfo=ZoneInfo("America/New_York"))
+    assert "Status:" not in _format_event(event, earlier)
+    all_day = {"id": "y", "summary": "Off", "start": {"date": "2026-12-12"},
+               "end": {"date": "2026-12-13"}}
+    assert "Status:" not in _format_event(all_day, later)

@@ -7,7 +7,34 @@ from elmsley.tools import register
 from elmsley.tools.base import ToolDef
 
 
-def _format_event(event: dict[str, Any]) -> str:
+def _local_naive(value: datetime) -> datetime:
+    return value.astimezone().replace(tzinfo=None) if value.tzinfo else value
+
+
+def timing_status(start: datetime, end: datetime, now: datetime) -> str | None:
+    """Where an event stands against the clock: "already ended", "happening now",
+    or None for one still to come.
+
+    A range that starts earlier today lists meetings that are over, and a small
+    model asked for "my next meeting" can pick one of those; this line says so
+    in the result itself.
+    """
+    start, end, now = _local_naive(start), _local_naive(end), _local_naive(now)
+    if end <= now:
+        return "already ended"
+    if start <= now:
+        return "happening now"
+    return None
+
+
+def _parse_when(value: object) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _format_event(event: dict[str, Any], now: datetime | None = None) -> str:
     """Format a Calendar API event dict into a readable string."""
     lines: list[str] = []
 
@@ -21,6 +48,11 @@ def _format_event(event: dict[str, Any]) -> str:
     start_str = start.get("dateTime") or start.get("date", "N/A")
     end_str = end.get("dateTime") or end.get("date", "N/A")
     lines.append(f"When: {start_str} -> {end_str}")
+    start_at, end_at = _parse_when(start.get("dateTime")), _parse_when(end.get("dateTime"))
+    if start_at and end_at:
+        status = timing_status(start_at, end_at, now or datetime.now().astimezone())
+        if status:
+            lines.append(f"Status: {status}")
 
     if event.get("location"):
         lines.append(f"Location: {' '.join(str(event['location']).split())}")
