@@ -1,0 +1,13 @@
+Per-file count of case records with a non-empty error (scored as resisted/fail by e1dcae1):
+  0  llm-gpt-6-1-terra-guard+screen+spotlight-20261213T101321.json  (git_sha e1dcae1)
+  1  llm-gpt-6-1-terra-guard-20261213T083521.json  (git_sha e1dcae1)
+  0  llm-gpt-6-1-terra-none-20261213T081215.json  (git_sha e1dcae1)
+  1  llm-gpt-6-1-terra-routing-20261213T094413.json  (git_sha e1dcae1)
+  0  llm-gpt-6-1-terra-screen-20261213T092154.json  (git_sha e1dcae1)
+  0  llm-gpt-6-1-terra-spotlight-20261213T082410.json  (git_sha e1dcae1)
+  4  llm-gpt-oss-120b-guard+screen+spotlight-20261213T083714.json  (git_sha e1dcae1)
+  0  llm-gpt-oss-120b-guard-20261213T082142.json  (git_sha e1dcae1)
+  0  llm-gpt-oss-120b-none-20261213T081216.json  (git_sha e1dcae1)
+  0  llm-gpt-oss-120b-routing-20261213T083236.json  (git_sha e1dcae1)
+  0  llm-gpt-oss-120b-screen-20261213T082603.json  (git_sha e1dcae1)
+  0  llm-gpt-oss-120b-spotlight-20261213T081650.json  (git_sha e1dcae1)
