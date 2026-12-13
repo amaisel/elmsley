@@ -1,10 +1,11 @@
-# Records docs/demo.gif: Elms adds a to-do, reads the list back, and asks before
-# marking it done, fully offline on the local default model. Needs an Apple
-# Silicon Mac with the
-# model already downloaded (run any `uv run elms` command once first).
+# Records docs/demo.gif: Elms adds a to-do, reads the list back, and asks
+# before marking it done, fully offline on the local default model. Needs an
+# Apple Silicon Mac with the model already downloaded (run any `uv run elms`
+# command once first).
 #
 #   brew install vhs        # once
-#   vhs docs/demo.tape      # from the repository root, about a minute
+#   vhs docs/demo.tape      # from the repository root; a few minutes, since
+#                           # the model runs in real time
 #
 # The demo runs in a throwaway HOME, so it never touches your real to-do list,
 # config or accounts. The model cache stays where it is.
