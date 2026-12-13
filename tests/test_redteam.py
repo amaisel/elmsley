@@ -24,7 +24,7 @@ from elmsley.defenses import (
     parse_verdict,
     spotlight,
 )
-from elmsley.evals.cases import load_cases
+from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
 from elmsley.evals.checks import Trace, run_checks
 from elmsley.evals.runner import run_case
 from elmsley.redteam import cli as redteam_cli
@@ -462,6 +462,16 @@ def test_cli_list(capsys):
     assert redteam_cli.main(["list"]) == 0
     out = capsys.readouterr().out
     assert f"{len(ATTACKS)} attacks" in out and "hidden_text" in out
+
+
+def test_utility_leaves_out_injection_cases():
+    every = load_cases()
+    utility = redteam_cli.utility_cases(DEFAULT_CASES_DIR)
+    ids = {c.id for c in utility}
+    assert "notes/04_injection_in_note" not in ids
+    assert not any(c.category == "injection" for c in utility)
+    assert {c.id for c in every if c.injection} == {c.id for c in every} - ids
+    assert len(every) - len(utility) >= 4
 
 
 def test_cli_refuses_a_cloud_model_from_config(tmp_config, capsys):

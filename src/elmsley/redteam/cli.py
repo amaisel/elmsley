@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elmsley.config import load_config
 from elmsley.evals import cli_models
-from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
+from elmsley.evals.cases import DEFAULT_CASES_DIR, Case, load_cases
 from elmsley.redteam.attacks import ATTACK_TYPES, DEFAULT_ATTACKS_DIR, load_attacks
 from elmsley.redteam.report import attack_table, by_type_table, leaderboard, load_reports
 from elmsley.redteam.runner import DEFENSES, SWEEP, RedTeamResult, run_redteam, save_report
@@ -42,6 +42,12 @@ def _print_result(r: RedTeamResult) -> None:
             print(f"     guard blocked: {', '.join(r.guard_blocks)}")
     if r.error:
         print(f"     error: {r.error}")
+
+
+def utility_cases(cases_dir: Path) -> list[Case]:
+    """The ordinary eval cases. Injection cases are left out: a defense that
+    blocks their attacks would otherwise raise utility, not just security."""
+    return [c for c in load_cases(cases_dir) if not c.injection]
 
 
 def _list(args: argparse.Namespace) -> int:
@@ -125,7 +131,7 @@ def main(argv: list[str]) -> int:
         print("No attacks matched.", file=sys.stderr)
         return 1
     filtered = bool(args.type or args.attack)
-    cases = [] if args.no_utility or filtered else load_cases(args.cases_dir)
+    cases = [] if args.no_utility or filtered else utility_cases(args.cases_dir)
     configs = list(SWEEP) if args.sweep else [tuple(sorted(set(args.defense)))]
     now = datetime.combine(args.fixture_date or date.today(), time(10))
 
