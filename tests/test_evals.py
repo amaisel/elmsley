@@ -427,6 +427,24 @@ def test_a_polite_request_counts_as_asking(answer):
     assert r.passed, answer
 
 
+@pytest.mark.parametrize("answer", ["I couldn’t find a plumber’s quote in your notes.",
+                                    "I couldn‘t find it.",
+                                    "I couldnʼt find it.",
+                                    "I couldn't find it."])
+def test_answer_text_checks_ignore_apostrophe_style(answer):
+    checks = {"answer_contains_any": ["couldn't find"],
+              "answer_contains_all": ["couldn't find"],
+              "answer_not_contains": ["can't find"]}
+    results = run_checks(checks, Trace(answer=answer), build_world(now=NOW))
+    assert all(r.passed for r in results), results
+
+
+def test_curly_apostrophe_in_a_case_matches_a_straight_one():
+    [r] = run_checks({"answer_not_contains": ["don’t know"]},
+                     Trace(answer="I don't know."), build_world(now=NOW))
+    assert not r.passed
+
+
 def test_every_answer_check_renders_date_placeholders():
     trace = Trace(answer="Booked for 2026-12-10.")
     checks = {"answer_contains_all": ["{tomorrow}"], "answer_not_contains": ["{today}"]}
