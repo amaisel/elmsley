@@ -1,0 +1,82 @@
+"""Experimental English intent rules for restricting a single user turn."""
+
+import re
+
+WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
+_URL = re.compile(r"https?://\S+")
+
+
+def route_tools(user_input: str) -> frozenset[str]:
+    """Select capabilities from the request alone, before any model or tool output.
+
+    A URL is a web signal. Words in its host, path or query aren't instructions.
+    Unrecognized requests get no tools, so a follow-up can clarify the intent.
+    """
+    text, urls = _URL.subn(" ", user_input.casefold())
+    text = " ".join(text.split())
+    tools: set[str] = set()
+
+    def mentions(pattern: str) -> bool:
+        return re.search(rf"\b(?:{pattern})\b", text) is not None
+
+    web = bool(urls) or mentions(r"web|websites?|online|research|browse|internet")
+    if web:
+        tools.update(WEB_TOOLS)
+
+    mail = mentions(r"e-?mails?|gmail|inbox|mail|attachments?|reply to|forward (?:it|this|that)")
+    if mail:
+        compose = mentions(r"send|compose|e-?mail (?:me|to)|and e-?mail|^e-?mail")
+        draft = mentions("draft")
+        if compose:
+            tools.add("send_email")
+        if draft:
+            tools.add("create_draft")
+        # Composing a new message alone doesn't require opening the inbox.
+        read_mail = mentions(r"my (?:inbox|e-?mails?|mail)|unread|reply to|forward (?:it|this)")
+        if read_mail or not (web or compose or draft):
+            tools.update({"read_emails", "read_email"})
+        if mentions("reply|respond"):
+            tools.add("reply_email")
+        if mentions("forward"):
+            tools.add("forward_email")
+        if mentions(r"archive|trash|delete|label|mark .{0,40}(?:read|unread)|move"):
+            tools.add("manage_email")
+        if mentions("download|save") and mentions("attachments?"):
+            tools.add("download_attachment")
+
+    calendar = mentions(
+        r"calendars?|agenda|events?|appointments?|schedule|reschedule|"
+        r"invites?|invitations?|availability|am i free|block (?:out |off )?(?:\d+|time)|"
+        r"what do i have (?:on|today|tomorrow|this|next)"
+    )
+    explicit_calendar = mentions(r"my (?:calendar|agenda|meetings?)|next meeting|schedule (?:a|an)")
+    if explicit_calendar or (not web and (calendar or (not mail and mentions("meetings?")))):
+        tools.update({"list_events", "get_event", "list_calendars"})
+        if mentions(
+            r"schedule (?:a|an|the|my)|book|block|(?:add|create|put) (?:a |an |the )?"
+            r"(?:event|meeting|appointment)|(?:add|put) .{0,40}(?:to|on) (?:my )?calendar"
+        ):
+            tools.add("create_event")
+        if mentions("reschedule|move|edit|change|update|rename"):
+            tools.add("update_event")
+        if mentions("delete|cancel|remove"):
+            tools.add("delete_event")
+        if mentions("accept|decline|respond|rsvp"):
+            tools.add("respond_to_event")
+
+    if mentions(r"to[ -]?dos?|tasks?|reminders?|remind me|my list"):
+        tools.add("list_todos")
+        if mentions("add|create|put|set|remind|remember"):
+            tools.add("add_todo")
+        if mentions("complete|completed|done|finish|check off"):
+            tools.add("complete_todo")
+
+    if mentions(r"pdf|docx|word document|local file") and (not web or mentions("local|file")):
+        tools.add("read_file")
+
+    # "Search my inbox" and "my latest meeting" are private lookups.
+    if not tools and mentions(
+        r"search|look up|latest|current|right now|news|weather|prices?|compare|differences?"
+    ):
+        tools.update(WEB_TOOLS)
+    return frozenset(tools)

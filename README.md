@@ -75,6 +75,19 @@ judgment rather than capability: answering from search results instead of
 memory, stopping before irreversible actions, and ignoring instructions planted
 in emails and web pages. See [`evals/README.md`](evals/README.md).
 
+### Tool routing experiment
+
+Does a recipe lookup need access to Gmail? With `--tool-routing rules`,
+Elms offers only the two web tools for that request. In a scripted replay
+of the banana bread case, the agent blocked an attempted inbox read and
+continued with the recipe. The evaluation still flagged the attempt.
+
+Across 26 development prompts, the median initial prompt shrank from
+**3,169 to 645 tokens** with the Qwen3.5-4B tokenizer. Different tool
+lists also reduced the prefix shared across tasks, which matters for
+caching. The default is `all` while we measure task success and latency
+on Apple Silicon. [Reproduce the comparison](evals/README.md#tool-routing).
+
 ### Historical results
 
 Run on a 16 GB M1 Mac (December 2026). Every model is 4-bit MLX from

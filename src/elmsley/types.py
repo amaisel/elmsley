@@ -26,6 +26,7 @@ class ToolResult:
     tool_call_id: str
     content: str
     is_error: bool = False
+    blocked_by_routing: bool = False
 
 
 @dataclass

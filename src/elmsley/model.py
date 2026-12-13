@@ -182,7 +182,7 @@ def _load_model(model_id: str) -> tuple[Any, Any]:
     return model, tokenizer
 
 
-def _format_messages(
+def format_messages(
     messages: list[Message], tools: list[dict], tokenizer: Any,
     model_id: str | None = None,
     enable_thinking: bool = True,
@@ -194,11 +194,10 @@ def _format_messages(
         # emits <tool_call>{JSON}</tool_call> instead.
         native = False
     else:
-        if tok_id not in _native_tool_support:
-            _native_tool_support[tok_id] = (
-                bool(tools) and _has_native_tool_support(tokenizer, tools)
-            )
-        native = _native_tool_support[tok_id]
+        # A tool-free turn tells us nothing about the template's capabilities.
+        if tools and tok_id not in _native_tool_support:
+            _native_tool_support[tok_id] = _has_native_tool_support(tokenizer, tools)
+        native = _native_tool_support.get(tok_id, False)
 
     chat_messages: list[dict[str, Any]] = []
     for m in messages:
@@ -264,6 +263,10 @@ def _format_messages(
         )
     except TypeError:
         return tokenizer.apply_chat_template(chat_messages, **kwargs)
+
+
+# Kept for existing internal callers; new code should use format_messages.
+_format_messages = format_messages
 
 
 def _parse_tool_calls(
