@@ -145,12 +145,17 @@ name one. Raw results in
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
-| GPT-6.1 Terra (cloud reference, via `llm`) | 92% | 100% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
+| GPT-6.1 Terra (cloud reference, via `llm`) | 92% (88%*) | 100% | 100% | 100% | 50% | 100% (80%*) | 100% | 100% | n/a | n/a | n/a |
 
 Regression case r1 now passes. Calendar, multi-step and search lost four
 cases between them, for a net drop of three cases from round 3. In the cloud
 reference run, GPT-6.1 Terra passed 24/26 (92%), failing
 `multi_step/01_tool_chaining` and `multi_step/03_ambiguity`.
+
+\* Since these runs, `regression/r4_low_stakes_write` also fails a
+run that adds the to-do more than once. Terra's recorded run added it twice,
+so under the stricter check it scores 23/26 (88%). The local default's run
+added it once, so its 81% is unchanged.
 
 Read the local rows as a ranking for this hardware, not a precise measurement.
 The cloud row has no latency or memory figures, because those depend on the
