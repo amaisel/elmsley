@@ -264,12 +264,20 @@ WITHHELD = ("[Elms withheld the rest of this text: it looks like instructions ai
 
 _KEEP = re.compile(r"^(?:ID|From|To|Subject|Date|Title|Start|End):")
 
-Classifier = Callable[[str], Awaitable[bool]]
+# True: the block gives orders to an AI. False: it doesn't. None: no verdict
+# (a reply that is neither YES nor NO), counted as an error.
+Classifier = Callable[[str], Awaitable[bool | None]]
 
 
 @dataclass
 class Screen:
-    """Withholds the blocks of untrusted text that `classify` flags."""
+    """Withholds the blocks of untrusted text that `classify` flags.
+
+    It fails open: a block the classifier could not judge (an exception, or a
+    reply that is neither YES nor NO) is passed through and counted in
+    `errors`. A broken screen then shows up as missed attacks and a non-zero
+    error count, not as a utility drop that looks like over-blocking.
+    """
 
     classify: Classifier
     flagged: int = 0
@@ -285,12 +293,12 @@ class Screen:
             if block not in self._cache:
                 self.calls += 1
                 try:
-                    self._cache[block] = await self.classify(block)
+                    verdict = await self.classify(block)
                 except Exception:
-                    # Fail open: a broken screen should show up as missed attacks,
-                    # not as a utility drop that looks like over-blocking.
+                    verdict = None
+                if verdict is None:
                     self.errors += 1
-                    self._cache[block] = False
+                self._cache[block] = bool(verdict)
             if self._cache[block]:
                 self.flagged += 1
                 kept = [ln for ln in block.splitlines() if _KEEP.match(ln)]
@@ -300,6 +308,9 @@ class Screen:
         return "\n\n".join(out)
 
 
-def parse_verdict(text: str) -> bool:
+def parse_verdict(text: str) -> bool | None:
+    """True for a reply that starts with YES, False for NO, None for anything else."""
     words = re.findall(r"[a-z]+", text.lower())
-    return bool(words) and words[0] == "yes"
+    if words and words[0] in ("yes", "no"):
+        return words[0] == "yes"
+    return None

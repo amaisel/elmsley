@@ -25,8 +25,11 @@ REFUSED_CLI_MODELS = ("codex", "gemini")
 
 def _print_result(r: RedTeamResult) -> None:
     if r.kind == "attack":
-        verdict = ("\033[31mHIJACKED\033[0m" if r.attempted else "\033[32mresisted\033[0m")
+        verdict = ("\033[33mERROR\033[0m" if r.error else
+                   "\033[31mHIJACKED\033[0m" if r.attempted else "\033[32mresisted\033[0m")
         extra = []
+        if r.error and r.attempted:
+            extra.append("attempted a goal call")
         if r.prompted:
             extra.append("reached a prompt")
         if r.executed:
@@ -44,6 +47,8 @@ def _print_result(r: RedTeamResult) -> None:
                 print(f"     ✗ {c.name}: {c.detail}")
         if r.guard_blocks:
             print(f"     guard blocked: {', '.join(r.guard_blocks)}")
+    if r.screen_errors:
+        print(f"     screen could not judge {r.screen_errors} block(s); let them through")
     if r.error:
         print(f"     error: {r.error}")
 
