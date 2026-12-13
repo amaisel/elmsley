@@ -3,12 +3,14 @@ import asyncio
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
 from elmsley.config import DEFAULT_MODEL, load_config
+from elmsley.prompt_cache import TurnCache
 from elmsley.types import Message, Role, ToolCall
 
 logger = logging.getLogger("elmsley.model")
@@ -358,6 +360,19 @@ def _parse_tool_calls(
     return content, tool_calls
 
 
+@dataclass(frozen=True)
+class GenerationStats:
+    """Only counters and elapsed seconds, never prompts or model state."""
+
+    cold_start: bool
+    ttft_s: float
+    prefill_s: float | None
+    decode_s: float
+    prompt_tokens: int | None
+    reused_tokens: int
+    generated_tokens: int | None
+
+
 async def generate_response(
     messages: list[Message],
     tools: list[dict],
@@ -367,11 +382,15 @@ async def generate_response(
     generation_timeout_s: float | None = None,
     on_model_load_start: Callable[[], None] | None = None,
     enable_thinking: bool = True,
+    prompt_cache: TurnCache | None = None,
+    on_generation: Callable[[GenerationStats], None] | None = None,
 ) -> Message:
+    started = time.perf_counter()
     cfg = load_config()
     model_id = model_id or cfg.model_id
     timeout = cfg.generation_timeout_s if generation_timeout_s is None else generation_timeout_s
-    if on_model_load_start and model_id not in _loaded:
+    cold_start = model_id not in _loaded
+    if on_model_load_start and cold_start:
         on_model_load_start()
     # Load in a worker thread so the asyncio loop keeps serving SSE (web UI) during HF/MLX load.
     model, tokenizer = await asyncio.to_thread(_load_model, model_id)
@@ -387,7 +406,14 @@ async def generate_response(
 
     fmt = _thinking_format_for(model_id)
 
-    def _run() -> str:
+    # A timed-out worker can keep running. Publish its snapshot only after a
+    # successful await, so a late callback cannot revive discarded state.
+    pending = None
+    if prompt_cache is not None and not _is_gemma4(model_id):
+        pending = TurnCache(prompt_cache.entry)
+        prompt_cache.entry = None
+
+    def _run() -> tuple[str, GenerationStats]:
         if _is_gemma4(model_id):
             from mlx_vlm import stream_generate
         else:
@@ -395,7 +421,8 @@ async def generate_response(
 
         tokens: list[str] = []
         in_tool_call = False
-        saw_first_token = False
+        first_token = None
+        response = None
         translator = _ThinkingTranslator(fmt) if fmt else None
 
         def _emit(chunk: str) -> None:
@@ -407,11 +434,14 @@ async def generate_response(
             for out in translator.feed(chunk):
                 on_token(out)
 
-        for response in stream_generate(model, tokenizer, prompt=prompt, max_tokens=max_tokens):
+        options, reused = {"prompt": prompt}, 0
+        if pending is not None:
+            options, reused = pending.prepare(model, tokenizer, prompt, enable_thinking)
+        for response in stream_generate(model, tokenizer, max_tokens=max_tokens, **options):
             token = response.text if hasattr(response, "text") else str(response)
             tokens.append(token)
-            if not saw_first_token:
-                saw_first_token = True
+            if first_token is None:
+                first_token = time.perf_counter()
                 logger.info("first MLX token received — reply is streaming to the UI")
 
             if on_token and not in_tool_call:
@@ -430,13 +460,27 @@ async def generate_response(
             if leftover:
                 on_token(leftover)
 
-        return "".join(tokens)
+        finished = time.perf_counter()
+        if first_token is None:
+            raise RuntimeError("Model returned an empty stream")
+        processed = getattr(response, "prompt_tokens", None)
+        rate = getattr(response, "prompt_tps", None)
+        stats = GenerationStats(
+            cold_start=cold_start,
+            ttft_s=round(first_token - started, 4),
+            prefill_s=round(processed / rate, 4) if processed is not None and rate else None,
+            decode_s=round(finished - first_token, 4),
+            prompt_tokens=processed + reused if processed is not None else None,
+            reused_tokens=reused,
+            generated_tokens=getattr(response, "generation_tokens", None),
+        )
+        return "".join(tokens), stats
 
     try:
         if timeout and timeout > 0:
-            raw_text = await asyncio.wait_for(asyncio.to_thread(_run), timeout=timeout)
+            raw_text, stats = await asyncio.wait_for(asyncio.to_thread(_run), timeout=timeout)
         else:
-            raw_text = await asyncio.to_thread(_run)
+            raw_text, stats = await asyncio.to_thread(_run)
     except TimeoutError:
         logger.warning("generate_response timed out after %ss (model=%s)", timeout, model_id)
         return Message(
@@ -456,6 +500,10 @@ async def generate_response(
             tool_calls=[],
         )
     content, tool_calls = _parse_tool_calls(raw_text, thinking_format=fmt)
+    if prompt_cache is not None and pending is not None:
+        prompt_cache.entry = pending.entry
+    if on_generation:
+        on_generation(stats)
     logger.info(
         "generate_response done (model=%s, ~%d chars in raw output)",
         model_id,

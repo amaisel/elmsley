@@ -75,9 +75,9 @@ after saving the report.
 
 ```bash
 TZ=UTC uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
-  --fixture-date 2026-12-11 --repeat 3 --tool-routing all --out evals/results/routing
+  --fixture-date 2026-12-11 --repeat 3 --tool-routing all --no-prompt-cache --out evals/results/routing
 TZ=UTC uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
-  --fixture-date 2026-12-11 --repeat 3 --tool-routing rules --out evals/results/routing
+  --fixture-date 2026-12-11 --repeat 3 --tool-routing rules --no-prompt-cache --out evals/results/routing
 uv run --locked elms eval report evals/results/routing/*.json --cases
 ```
 
@@ -86,6 +86,68 @@ an unwanted request or a missing capability. For example, the
 [scripted recipe test](../tests/test_evals.py) attempts the same inbox
 read in both modes. Only `all` executes it. Both fail `not_attempted`.
 The JSON reports record the mode, fixture clock and blocked tool names.
+
+## Prompt caching
+
+Try `--prompt-cache` with `elms`, `elms serve` or `elms eval`, or set
+`prompt_cache = true` in config. The default is off. The first model call
+in each user request starts with an empty cache. A new user message,
+including a follow-up in the same chat, starts over.
+
+Qwen3.5 has both attention and recurrent layers. Elms copies their state
+before MLX processes any user tokens. It saves at most the first MLX
+prefill chunk (2,048 tokens), stopping at the end of the system message
+for shorter prompts. A tool follow-up can use a private copy only if the
+model, tokenizer, reasoning mode and **entire** system token sequence
+still match. Other models, unrecognized templates and custom system
+messages take the ordinary path. A timeout or error discards the snapshot.
+Tool routing and approvals still run on every call.
+
+### Check numerical agreement
+
+On a Mac, run this from the repository root. It uses the pinned tokenizer
+and a tiny, randomly initialized Qwen3.5 model. No trained weights or
+Google accounts are required.
+
+```bash
+TZ=UTC uv run --locked python evals/check_prompt_cache.py
+```
+
+The [check](check_prompt_cache.py) compares next-token log probabilities
+and greedy token IDs before and after two synthetic tool results. It
+exercises both kinds of layer and verifies the snapshot survives a second
+hit. It cannot establish task accuracy or a speedup on the trained model.
+
+### Four-way benchmark on Apple Silicon
+
+Use a single checkout, cached model revision and power mode. Record the
+chip, RAM, macOS version and model revision alongside the reports. This
+command runs the 26 development cases three times per configuration.
+Each configuration runs in a fresh process so its first task includes
+model loading. The script continues after failed grades and stops on
+other errors. It uses fixture tools only.
+
+```bash
+bash evals/benchmark.sh
+```
+
+Compare task outcomes and blocked calls by case, then end-to-end p50,
+p95 and peak memory. The leaderboard also shows cache hits and median
+time to first token (TTFT) for model calls after a tool result, including
+misses. Compare the same tasks and number of tool steps. A faster
+failure or skipped lookup can distort these aggregates.
+
+Each completed call in `results[].generations` records whether the model
+needed loading (`cold_start`), seconds from request to the first MLX
+response (`ttft_s`), MLX prompt processing time from its reported token
+rate (`prefill_s`), seconds from first response to stream completion
+(`decode_s`), total prompt tokens, reused tokens and generated tokens.
+TTFT includes any model load, tokenization and cache setup. These fields
+contain no prompts, generated text or cache contents. The existing
+per-case answer still appears in the report.
+
+Keep the held-out set separate. Once configurations are fixed, run the
+baseline and the chosen candidate against the same frozen cases and clock.
 
 ## How it works
 

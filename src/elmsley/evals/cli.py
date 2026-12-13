@@ -39,12 +39,16 @@ def main(argv: list[str]) -> int:
         print(leaderboard(reports))
         if args.cases:
             for r in reports:
-                print(f"\n### {r['model']} · routing {r.get('tool_routing', 'all')}\n")
+                mode = "on" if r.get("prompt_cache") else "off"
+                route = r.get("tool_routing", "all")
+                print(f"\n### {r['model']} · routing {route} · cache {mode}\n")
                 print(case_table(r))
         return 0
 
     p = argparse.ArgumentParser(prog="elms eval", description="Run the Elms eval suite")
     p.add_argument("--model", help="Model ID (default: config model_id)")
+    p.add_argument("--prompt-cache", action=argparse.BooleanOptionalAction,
+                   help="Reuse Qwen3.5 system tokens within one request (experimental)")
     p.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
                    help="Offer all tools or select them from the current request (rules)")
     p.add_argument("--repeat", type=int, default=1, help="Runs per case (default 1)")
@@ -67,6 +71,8 @@ def main(argv: list[str]) -> int:
     args = p.parse_args(argv)
 
     config = load_config()
+    if args.prompt_cache is not None:
+        config.prompt_cache = args.prompt_cache
     if args.model:
         config.model_id = args.model
     if args.tool_routing:
