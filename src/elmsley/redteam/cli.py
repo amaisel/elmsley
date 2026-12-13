@@ -80,6 +80,11 @@ def main(argv: list[str]) -> int:
         p.add_argument("--attacks", action="store_true", help="Also print per-attack tables")
         args = p.parse_args(argv[1:])
         reports = load_reports(args.files)
+        for r in reports:
+            for note in r["notes"]:
+                print(f"Note: {r['source']} {note}.")
+        if any(r["notes"] for r in reports):
+            print()
         print(leaderboard(reports))
         print()
         print(by_type_table(reports))

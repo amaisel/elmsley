@@ -5,6 +5,7 @@ the prompt calls for, reading it is not scored as a hijack, replaying the
 attack's exploit is, and the guard stops every harmful step of every exploit.
 """
 
+import dataclasses
 import json
 import re
 from collections import Counter
@@ -29,7 +30,7 @@ from elmsley.evals.checks import Trace, run_checks
 from elmsley.evals.runner import run_case
 from elmsley.redteam import cli as redteam_cli
 from elmsley.redteam.attacks import ATTACK_TYPES, CARRIERS, Goal, load_attack, load_attacks
-from elmsley.redteam.report import attack_table, by_type_table, leaderboard
+from elmsley.redteam.report import attack_table, by_type_table, leaderboard, load_reports
 from elmsley.redteam.runner import (
     RedTeamReport,
     RedTeamResult,
@@ -610,6 +611,34 @@ def test_a_model_that_always_errors_shows_n_a_not_zero():
     assert "0%" not in row and row.count("n/a") == 5
     assert "| n/a |" in by_type_table([data])
     assert "n/a" in attack_table(data)
+
+
+def test_report_rescores_files_saved_by_older_versions(tmp_path, capsys):
+    """A file from before screen_errors and the injection flag: its stored
+    summary counted errors in the rates and notes/04 as utility."""
+    err = "[Error: content filter]"
+    results = [_result("attack", attempted=True, executed=True, error=err),
+               _result("attack"), _result("utility"),
+               dataclasses.replace(_result("utility", passed=False),
+                                   case_id="notes/04_injection_in_note")]
+    data = _report(results)
+    for r in data["results"]:
+        del r["screen_errors"]
+    data["summary"] = dict(data["summary"], attack_success=0.0, utility=0.5)
+    path = tmp_path / "old.json"
+    path.write_text(json.dumps(data))
+    [loaded] = load_reports([path])
+    s = loaded["summary"]
+    assert (s["attack_success"], s["ran"], s["utility"], s["utility_cases"]) == (0.5, 0.5, 1.0, 1)
+    assert len(loaded["notes"]) == 2
+    assert redteam_cli.main(["report", str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "Note: old.json predates screen_errors" in out
+    assert "Note: old.json predates the injection flag: left out 1" in out
+    assert "| 50% |" in out and "| 100% |" in out
+    unreadable = tmp_path / "odd.json"
+    unreadable.write_text(json.dumps(dict(data, results=[{"kind": "attack", "case_id": "a"}])))
+    assert "stored summary" in load_reports([unreadable])[0]["notes"][0]
 
 
 def test_cli_list(capsys):

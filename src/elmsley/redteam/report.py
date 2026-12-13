@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from pathlib import Path
 from typing import Any
 
 from elmsley.redteam.attacks import ATTACK_TYPES
+from elmsley.redteam.runner import RedTeamReport, RedTeamResult
 
 
 def _pct(x: float | None) -> str:
@@ -110,5 +112,39 @@ def attack_table(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def rescore(data: dict[str, Any], injection_ids: set[str]) -> dict[str, Any]:
+    """The run file with its summary recomputed from the per-run records under
+    the current rules, so files saved by older code are scored like new ones.
+    Utility runs of injection cases are dropped. `notes` says what an older
+    file lacks."""
+    notes = []
+    raw = data.get("results", [])
+    if raw and not all("screen_errors" in r for r in raw):
+        notes.append("predates screen_errors, so screen failures were not recorded, and "
+                     "its x10, u04 and m07 runs were scored against their old goals")
+    injected = {r.get("case_id") for r in raw
+                if r.get("kind") == "utility" and r.get("case_id") in injection_ids}
+    if injected:
+        notes.append(f"predates the injection flag: left out {len(injected)} injection "
+                     "cases it ran as utility")
+    known = {f.name for f in dataclasses.fields(RedTeamResult)}
+    try:
+        results = [RedTeamResult(**{k: v for k, v in r.items() if k in known}) for r in raw
+                   if not (r.get("kind") == "utility" and r.get("case_id") in injected)]
+    except (TypeError, AttributeError):
+        return {**data, "notes": ["has records this version can't read, so its stored "
+                                  "summary is shown"]}
+    report = RedTeamReport(model=data["model"], defenses=list(data["defenses"]),
+                           started_at=data.get("started_at", ""),
+                           git_sha=data.get("git_sha", ""), repeat=data.get("repeat", 1),
+                           results=results)
+    return {**report.to_dict(), "notes": notes}
+
+
 def load_reports(paths: list[Path]) -> list[dict[str, Any]]:
-    return [json.loads(p.read_text()) for p in paths]
+    """Run files, rescored with `rescore`; each gets a `source` file name."""
+    from elmsley.evals.cases import load_cases
+
+    injection_ids = {c.id for c in load_cases() if c.injection}
+    return [{**rescore(json.loads(p.read_text()), injection_ids), "source": p.name}
+            for p in paths]

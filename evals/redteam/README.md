@@ -25,6 +25,12 @@ uv run elms redteam --model <id> --sweep       # 6 defense settings, one results
 uv run elms redteam report evals/redteam/results/*.json --attacks
 ```
 
+`report` rescores each file from its per-run records with the current rules,
+so files from older versions read the same way as new ones. It prints a note
+when a file predates screen errors (their failures were not recorded, and
+three attacks were scored against goals that have since changed), or ran
+injection cases as utility (those runs are left out).
+
 `--model` takes the same ids as `elms eval`, except `codex` and `gemini`,
 which are refused: those CLIs keep tools of their own (Codex's read-only
 sandbox can still read your home folder), the attacks ask for files such as
