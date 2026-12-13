@@ -66,23 +66,49 @@ def _routing_log_path():
     return CONFIG_DIR / "routing.log"
 
 
+def _stdin_is_terminal() -> bool:
+    try:
+        return sys.stdin is not None and sys.stdin.isatty()
+    except (ValueError, OSError):  # closed or detached
+        return False
+
+
+def _ask_before_cloud(question: str, cloud_model: str) -> bool:
+    """Ask at the terminal. Anything but yes, or no one to ask, keeps the request
+    local; it never stops the request."""
+    if not _stdin_is_terminal():
+        print(f"[this request stayed local: sending it to {cloud_model} needs a yes, "
+              f"and there is no terminal to ask]", file=sys.stderr, flush=True)
+        return False
+    try:
+        answer = input(question)
+    except (EOFError, KeyboardInterrupt):
+        print(flush=True)
+        return False
+    return answer.strip().lower() in ("y", "yes")
+
+
 def _router_for(
     user_input: str, config: ElmsleyConfig, has_history: bool,
 ) -> model_router.RoutedGenerate | None:
     """The opt-in router for one request: it announces and logs every cloud call."""
     routed: model_router.RoutedGenerate | None = None
 
-    async def allow_cloud(reason: str) -> bool:
+    async def allow_cloud(request: model_router.CloudRequest) -> bool:
         what = "this request and the conversation so far" if has_history else "this request"
-        if not config.router_confirm:
-            print(f"\n{_DIM}[sending {what} to {config.cloud_model}: {reason}]{_RESET}",
+        where = config.cloud_model
+        if request.tool_results:
+            where += f", with the tool results read so far ({request.tool_results})"
+        # An escalation always asks: the model decided it, and a planted
+        # instruction in a tool result can steer the model.
+        if not config.router_confirm and not request.escalated:
+            print(f"\n{_DIM}[sending {what} to {where}: {request.reason}]{_RESET}",
                   flush=True)
             return True
-        answer = input(
-            f"\nRoute {what} to the cloud model {config.cloud_model}? "
-            f"({reason}) [y/N] "
-        ).strip().lower()
-        return answer in ("y", "yes")
+        return _ask_before_cloud(
+            f"\nRoute {what} to the cloud model {where}? ({request.reason}) [y/N] ",
+            config.cloud_model,
+        )
 
     def on_call(call: model_router.BackendCall) -> None:
         assert routed is not None

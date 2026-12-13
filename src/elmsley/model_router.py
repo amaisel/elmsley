@@ -5,14 +5,15 @@ router on (`model_router = "rules"` in config.toml, or `--router rules`) and
 names the cloud model (`cloud_model`, or `--cloud-model`). Even then, the
 command line asks before each request leaves the Mac, unless the user also set
 `router_confirm = false`, and every routed call is written to a log that holds
-the decision and counters, never the conversation.
+the decision and counters, never the conversation. With no one to ask (no
+`allow_cloud` callback), every request stays local.
 
 The routing signal is a handful of rules on the request text, scored before any
-model or tool runs, so a planted instruction in an email or web page can't move
-a request to the cloud. Each rule adds points and names itself, so a decision
-can always be explained. The rules follow the categories where the local
-default lost the most cases (calendar writes, multi-step work and comparative
-search; see README):
+model or tool runs, so a planted instruction in an email or web page can't
+change that score. Each rule adds points and names itself, so a decision can
+always be explained. The rules follow the categories where the local default
+lost the most cases (calendar writes, multi-step work and comparative search;
+see README):
 
 - consequential write (+2): the request asks to send, reply, forward, create,
   change or delete something other people see or that is hard to undo
@@ -26,7 +27,10 @@ search; see README):
 A score at or above the threshold (default 2) goes to the cloud model.
 Optionally, a request that started locally escalates to the cloud model when
 the local model has made too many tool calls in this turn, or its generation
-failed. Escalation sends the conversation so far, tool results included.
+failed. Escalation sends the conversation so far, tool results included, and
+the model decides when it happens: a planted instruction can make the local
+model call tools or fail. So the command line always asks before an
+escalation, even with `router_confirm = false`.
 """
 
 from __future__ import annotations
@@ -161,6 +165,18 @@ def reply_chars(message: Message) -> int:
 Generate = Callable[..., Awaitable[Message]]
 
 
+@dataclass(frozen=True)
+class CloudRequest:
+    """What would leave the Mac, for the question asked before it does."""
+
+    reason: str
+    # True when the request started locally and the local model's tool calls or
+    # failure moved it. The model, not the request text, decided that.
+    escalated: bool
+    # Tool results (mail, notes, pages, files) in the conversation that would be sent.
+    tool_results: int
+
+
 @dataclass
 class RoutedGenerate:
     """A drop-in `generate` for run_agent_loop that sends each call to one backend.
@@ -169,7 +185,8 @@ class RoutedGenerate:
     request; `escalate_after` (0 = off) moves a local request to the cloud once
     the local model has made that many tool calls in this turn, or after a local
     generation error. `allow_cloud` is awaited before the first cloud call of the
-    request; if it returns False the request stays local. `on_call` sees every
+    request; if it returns False the request stays local. With no `allow_cloud`
+    there is no one to ask, so the request stays local. `on_call` sees every
     call's counters.
     """
 
@@ -179,13 +196,14 @@ class RoutedGenerate:
     local_generate: Generate
     cloud_generate: Generate | None = None
     escalate_after: int = 0
-    allow_cloud: Callable[[str], Awaitable[bool]] | None = None
+    allow_cloud: Callable[[CloudRequest], Awaitable[bool]] | None = None
     on_call: Callable[[BackendCall], None] | None = None
     calls: list[BackendCall] = field(default_factory=list)
     escalated: bool = False
     cloud_declined: bool = False
     _cloud_approved: bool = False
     _turn_start: int | None = None
+    _escalation_cause: str = ""
 
     @property
     def route(self) -> str:
@@ -209,15 +227,16 @@ class RoutedGenerate:
         elif self._should_escalate(messages):
             target = "cloud"
             self.escalated = True
-        if target == "cloud" and not await self._cloud_ok():
+        if target == "cloud" and not await self._cloud_ok(messages):
             target = "local"
             self.escalated = False
 
         reply = await self._call(target, messages, tools, kwargs)
-        if (target == "local" and self.escalate_after > 0
+        if (target == "local" and self.escalate_after > 0 and self.cloud_model
                 and reply.content.startswith("[Error:")):
             self.escalated = True
-            if await self._cloud_ok():
+            self._escalation_cause = "after a local generation error"
+            if await self._cloud_ok(messages):
                 reply = await self._call("cloud", messages, tools, kwargs)
             else:
                 self.escalated = False
@@ -236,17 +255,26 @@ class RoutedGenerate:
             return False
         made = sum(len(m.tool_calls) for m in messages[self._turn_start or 0:]
                    if m.role == Role.ASSISTANT)
-        return made >= self.escalate_after
+        if made < self.escalate_after:
+            return False
+        self._escalation_cause = f"after {made} local tool call{'s' if made > 1 else ''}"
+        return True
 
-    async def _cloud_ok(self) -> bool:
+    async def _cloud_ok(self, messages: list[Message]) -> bool:
         if not self.cloud_model or self.cloud_generate is None or self.cloud_declined:
             return False
         if self._cloud_approved:
             return True
-        reason = "; ".join(self.decision.reasons) or "escalated"
+        reason = "; ".join(self.decision.reasons)
         if self.escalated:
-            reason = f"escalated after local attempt ({reason})"
-        ok = True if self.allow_cloud is None else await self.allow_cloud(reason)
+            scored = f" (score {self.decision.score}: {reason})" if reason else ""
+            reason = f"escalated {self._escalation_cause}{scored}"
+        request = CloudRequest(
+            reason=reason, escalated=self.escalated,
+            tool_results=sum(m.role == Role.TOOL for m in messages),
+        )
+        # No callback means no one can be asked: stay local.
+        ok = self.allow_cloud is not None and await self.allow_cloud(request)
         self._cloud_approved = ok
         self.cloud_declined = not ok
         return ok
@@ -306,10 +334,13 @@ def for_request(
     config: Any,
     *,
     local_generate: Generate,
-    allow_cloud: Callable[[str], Awaitable[bool]] | None = None,
+    allow_cloud: Callable[[CloudRequest], Awaitable[bool]] | None = None,
     on_call: Callable[[BackendCall], None] | None = None,
 ) -> RoutedGenerate | None:
-    """A RoutedGenerate for one request, or None when the router is off."""
+    """A RoutedGenerate for one request, or None when the router is off.
+
+    Without `allow_cloud` nothing is asked and every call stays local.
+    """
     from elmsley.config import router_active
     from elmsley.evals import cli_models
 

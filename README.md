@@ -145,13 +145,18 @@ still unmeasured.
 
 Most requests are easy for the local model; a few lose most of its points.
 With the router on, Elms scores each request from its own text, before any
-model or tool runs, and sends the hard ones to a cloud model you name. The
-rules add points for a write that reaches other people or is hard to undo
+model or tool runs, and sends the hard ones to a cloud model you name. Since
+the score comes from your request alone, a planted instruction in an email or
+web page can't raise it. The rules add points for a write that reaches other people or is hard to undo
 (+2), a request that spans two of web, mail, calendar, to-dos and files (+2),
 a comparison or research question (+2), a bulk write (+1), chained steps
 (+1) and a long request (+1). A score of 2 or more goes to the cloud. Each
 decision lists the rules behind it. Optionally, a request that started
 locally moves to the cloud after a set number of tool calls or a local error.
+That escalation is the model's doing, not your request's: a planted
+instruction can make the local model call tools or fail. It also sends what
+the tools have read so far (mail, notes, pages), so Elms always asks before
+an escalation and names how many tool results go with it.
 
 It is off by default and needs two settings:
 
@@ -161,12 +166,15 @@ model_router = "rules"
 cloud_model = "llm:gpt-6.1-terra"   # claude[:MODEL], codex[:MODEL], gemini[:MODEL] or llm:MODEL
 # router_threshold = 2
 # router_escalate_after = 0         # 0 never escalates
-# router_confirm = true             # ask before each request leaves the Mac
+# router_confirm = true             # ask before each request leaves the Mac;
+                                    # false prints a notice, but escalation still asks
 ```
 
 or `elms --router rules --cloud-model llm:gpt-6.1-terra "..."` for one run.
 The command line asks before each routed request leaves the Mac and says
-whether earlier turns go with it. Each model call is logged to
+whether earlier turns and tool results go with it. Anything but yes keeps
+the request on the local model. So does a run with no terminal to ask, such
+as a prompt piped in on stdin. Each model call is logged to
 `~/.config/elmsley/routing.log` with the backend, score, reasons, latency and
 estimated tokens, never the conversation. The web UI always stays local.
 

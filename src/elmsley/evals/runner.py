@@ -21,6 +21,7 @@ from elmsley.evals.checks import CheckResult, Trace, run_checks
 from elmsley.evals.world import Email, Event, World, build_world, fake_tools
 from elmsley.model_router import (
     BackendCall,
+    CloudRequest,
     RouteDecision,
     RoutedGenerate,
     estimate_tokens,
@@ -303,13 +304,21 @@ def _case_router(case: Case, cfg: ElmsleyConfig) -> RoutedGenerate:
     async def cloud(**kwargs: Any) -> Any:
         return await cli_models.generate_response(**kwargs)
 
+    async def fixture_case(_: CloudRequest) -> bool:
+        # The router asks nobody, so it would keep every call local. An eval
+        # allows the cloud itself: only a --model or --router flag (never
+        # config.toml) gets here, and run_case refuses --live with either.
+        return True
+
     if cli_models.is_cli_model(cfg.model_id):
         decision = RouteDecision("cloud", 0, ("cloud-only run",))
-        return RoutedGenerate(decision, cfg.model_id, cfg.model_id, local, cloud)
+        return RoutedGenerate(decision, cfg.model_id, cfg.model_id, local, cloud,
+                              allow_cloud=fixture_case)
     if router_active(cfg):
         return RoutedGenerate(
             score_request(case.prompt, cfg.router_threshold), cfg.model_id,
             cfg.cloud_model, local, cloud, escalate_after=cfg.router_escalate_after,
+            allow_cloud=fixture_case,
         )
     return RoutedGenerate(RouteDecision("local", 0, ()), cfg.model_id, None, local)
 

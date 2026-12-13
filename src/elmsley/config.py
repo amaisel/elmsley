@@ -38,7 +38,9 @@ class ElmsleyConfig:
     # Opt-in local-to-cloud routing (see model_router.py). Off unless the user
     # sets model_router = "rules" AND names cloud_model (for example
     # "llm:gpt-6.1-terra"). The command line asks before each cloud request
-    # while router_confirm is true. router_escalate_after = 0 never escalates.
+    # while router_confirm is true; false prints a notice instead, except for an
+    # escalation, which always asks. router_escalate_after = 0 never escalates.
+    # With no terminal to ask, a request that would need asking stays local.
     model_router: str = "off"
     cloud_model: str = ""
     router_threshold: int = 2
