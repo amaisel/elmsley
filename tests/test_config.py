@@ -41,6 +41,20 @@ def test_load_config_invalid_autonomy_normalized(tmp_config):
     assert config.autonomy_level == "medium"
 
 
+def test_load_config_invalid_tool_routing_falls_back_to_all(tmp_config):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text('tool_routing = "sometimes"\n')
+    config = load_config()
+    assert config.tool_routing == "all"
+
+
+def test_load_config_tool_routing_normalized(tmp_config):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text('tool_routing = " Rules "\n')
+    config = load_config()
+    assert config.tool_routing == "rules"
+
+
 def test_load_config_clamps_max_iterations(tmp_config):
     config_file = tmp_config / "config.toml"
     config_file.write_text("max_iterations = 500\n")

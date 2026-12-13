@@ -16,7 +16,7 @@ def get_all_tools() -> list[ToolDef]:
     return list(_REGISTRY.values())
 
 
-def tools_as_json_schema() -> list[dict]:
+def tools_as_json_schema(allowed_tools: frozenset[str] | None = None) -> list[dict]:
     return [
         {
             "type": "function",
@@ -27,6 +27,7 @@ def tools_as_json_schema() -> list[dict]:
             },
         }
         for t in _REGISTRY.values()
+        if allowed_tools is None or t.name in allowed_tools
     ]
 
 

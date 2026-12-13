@@ -8,6 +8,21 @@ from elmsley.model import (
 )
 
 
+def test_tool_free_turn_does_not_disable_native_tools(monkeypatch):
+    from unittest.mock import Mock
+
+    from elmsley import model
+    from elmsley.types import Message, Role
+
+    monkeypatch.setattr(model, "_native_tool_support", {})
+    tokenizer = Mock()
+    tokenizer.apply_chat_template.side_effect = lambda *a, **kw: str(kw.get("tools"))
+    messages = [Message(Role.USER, "Hi")]
+    model._format_messages(messages, [], tokenizer, model_id="test")
+    tools = [{"type": "function", "function": {"name": "read_email"}}]
+    assert model._format_messages(messages, tools, tokenizer, model_id="test") == str(tools)
+
+
 def test_parse_no_tool_calls():
     content, calls = _parse_tool_calls("Just a plain response.")
     assert content == "Just a plain response."
