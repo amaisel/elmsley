@@ -1,5 +1,6 @@
 # Records docs/demo.gif: Elms adds a to-do, reads the list back, and asks before
-# marking it done, fully offline on the local default model. Needs an Apple Silicon Mac with the
+# marking it done, fully offline on the local default model. Needs an Apple
+# Silicon Mac with the
 # model already downloaded (run any `uv run elms` command once first).
 #
 #   brew install vhs        # once
@@ -17,7 +18,9 @@ Set Height 640
 Set Padding 24
 Set TypingSpeed 35ms
 Set WaitPattern /\$ $/
-Set WaitTimeout 240s
+Set WaitTimeout 400s
+# If the GIF runs long, uncomment to play it back faster:
+# Set PlaybackSpeed 2
 
 Hide
 Type "export HF_HOME=${HF_HOME:-$HOME/.cache/huggingface} UV_CACHE_DIR=${UV_CACHE_DIR:-$HOME/.cache/uv} UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}"
