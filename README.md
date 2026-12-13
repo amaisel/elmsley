@@ -134,17 +134,27 @@ A note on scale and method:
   on the numbers.
 
 **Rerun after those changes (December 13, 2026):** the default model on all
-26 cases, one run, same Mac. Raw result in
-[`evals/results/post-pr6/`](evals/results/post-pr6/).
+26 cases, one run, same Mac. Separately, a single-run cloud reference of
+GPT-6.1 Terra ran through `llm` on another machine, at commit `c57490a`
+(`elms eval --model llm:gpt-6.1-terra`, which needs your own `llm` setup for
+that model and spends API credits). Elms never uses a cloud model unless you
+name one. Raw results in
+[`evals/results/post-pr6/`](evals/results/post-pr6/) and
+[`evals/results/gpt-6.1-terra/`](evals/results/gpt-6.1-terra/).
 
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Qwen3.5-4B, thinking off | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
+| Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
+| GPT-6.1 Terra (cloud reference, via `llm`) | 92% | 100% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
 
 Regression case r1 now passes. Calendar, multi-step and search lost four
-cases between them, for a net drop of three cases from round 3.
+cases between them, for a net drop of three cases from round 3. In the cloud
+reference run, GPT-6.1 Terra passed 24/26 (92%), failing
+`multi_step/01_tool_chaining` and `multi_step/03_ambiguity`.
 
-Read the table as a ranking for this hardware, not a precise measurement.
+Read the local rows as a ranking for this hardware, not a precise measurement.
+The cloud row has no latency or memory figures, because those depend on the
+network and the provider, not on this Mac.
 
 What the numbers say:
 
