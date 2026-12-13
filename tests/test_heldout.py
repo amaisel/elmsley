@@ -7,6 +7,7 @@ strict, one of the pair breaks here before it can mislead a real run.
 
 import hashlib
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -237,7 +238,15 @@ def test_heldout_prompts_are_not_paraphrases_of_development_prompts():
 
 
 def _fixture_digest() -> str:
-    w = build_world(now=NOW)
+    # FIXTURES was frozen in UTC. The Tokyo search result interprets the
+    # naive clock in the host zone, so pin it only while building this snapshot.
+    try:
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setenv("TZ", "UTC")
+            time.tzset()
+            w = build_world(now=NOW)
+    finally:
+        time.tzset()  # re-read the restored TZ, even if building the world failed
     state = (w.emails, w.events, w.todos, w.search_results, sorted(w.pages.items()))
     return hashlib.sha256(repr(state).encode()).hexdigest()
 
