@@ -74,6 +74,13 @@ def route_tools(user_input: str) -> frozenset[str]:
     if mentions(r"pdf|docx|word document|local file") and (not web or mentions("local|file")):
         tools.add("read_file")
 
+    if mentions(
+        r"(?:my|in|from) (?:\w+ )?notes|notes (?:folder|vault)|my (?:notebook|journal)|"
+        r"(?:my )?obsidian vault|"
+        r"wr(?:o|i)te (?:it |that |this )?down|written down|jot(?:ted)? (?:it |that |this )?down"
+    ):
+        tools.add("search_notes")
+
     # "Search my inbox" and "my latest meeting" are private lookups.
     if not tools and mentions(
         r"search|look up|latest|current|right now|news|weather|prices?|compare|differences?"

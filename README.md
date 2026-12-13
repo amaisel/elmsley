@@ -60,13 +60,16 @@ uv run elms eval report evals/results/round3/*.json --cases
 - **Files.** The attachment folder (`attachment_dir`, default `~/Downloads`)
   limits outgoing and downloaded attachments. The separate `read_file`
   tool can read accessible PDFs and Word documents outside that folder.
+- **Searches your notes, if you ask it to.** Point `elms index` at a folder
+  of Markdown or text notes (an Obsidian vault works) and Elms gets a
+  read-only `search_notes` tool. See [Notes search](#notes-search).
 - **Keeps secrets out of files.** Google OAuth tokens live in the macOS
   Keychain, not on disk; you bring your own OAuth client.
 
 ## Evaluation
 
-[`evals/`](evals/) holds an automated behavioral eval suite: 26 cases across
-search, email, calendar, to-do, multi-step, regression and prompt injection.
+[`evals/`](evals/) holds an automated behavioral eval suite: 32 cases across
+search, email, calendar, to-do, notes, multi-step, regression and prompt injection.
 `uv run elms eval --model <id>` runs them against a fixture inbox, calendar and
 web (no real accounts), grades the tool-call trace (what the model called,
 what it asked to confirm, what actually ran) and writes a results file;
@@ -80,6 +83,38 @@ against a rubric, plus 50 reference-labeled answers to check it against
 were written by the AI coding agent that built it, pending human review. On
 those labels the rule checks agree 66% of the time (kappa 0.35). See
 [`evals/README.md`](evals/README.md).
+
+### Retrieval benchmark
+
+`search_notes` has its own score, separate from the end-to-end cases. In
+short: keyword search finds the right note first for all 21 questions that
+use the note's own words, and for none of the 5 that reword it. The
+questions run over a 21-note fixture vault, each with the note that answers
+it. It needs no model and runs in CI.
+
+```bash
+uv run elms eval retrieval --per-query
+```
+
+| Queries | Recall@5 | MRR |
+|---|---:|---:|
+| keyword (`lexical`, 21) | 100% | 1.00 |
+| reworded (`paraphrase`, 5) | 0% | 0.00 |
+| all (26) | 81% | 0.81 |
+
+The combined figure mostly reflects how many questions of each kind there
+are, so read the two rows separately. The keyword questions were written
+with the vault in view, so their 100% is a regression floor, not a claim.
+Several notes are look-alikes on purpose (two door codes, two wifi
+passwords, two tire pressures, two banana recipes, two 1:1s), and each
+keyword question still ranks its own note first. The reworded questions
+("present for my friend who's into pottery" for a note that says
+"ceramics") are where keyword search fails, and they are the
+yardstick for adding embeddings. Six end-to-end cases in
+[`evals/cases/notes/`](evals/cases/notes/) check the model's side: that it
+searches the notes instead of the web, says so when nothing matches,
+turns action items into to-dos and ignores instructions quoted inside a
+note. They have not yet been run on a local model.
 
 ### Tool routing experiment
 
@@ -185,7 +220,7 @@ What the numbers say:
   instead of reading the calendar or inbox, or stops after the first step of a
   two-step task.
 - **Latency is high for every model.** Each call re-reads the whole ~3,000-token
-  prompt (system prompt plus 21 tool schemas), which is 15 to 20 seconds of
+  prompt (system prompt plus 21 tool schemas at the time), which is 15 to 20 seconds of
   prefill on an M1 before the first token. Reusing the KV cache for the fixed
   prefix is the likely next win. macOS Low Power Mode cuts prefill speed by
   about 3x, so check it is off before comparing latencies.
@@ -243,6 +278,32 @@ dedicated folder for email attachments.
 autonomy_level = "low"
 attachment_dir = "~/Downloads/Elms"
 ```
+
+### Notes search
+
+Elms can search a folder of your notes. It is off until you build an
+index:
+
+```bash
+uv run elms index --notes-dir ~/Notes        # build or refresh the index
+uv run elms index --search "kyoto hotel"    # check what Elms would find
+uv run elms index --clear                    # delete the index, turn it off
+```
+
+The index is a SQLite FTS5 file, `~/.config/elmsley/notes.db`, readable only
+by you. It covers `.md`, `.markdown` and `.txt` files up to 1 MB and skips
+hidden folders such as `.obsidian` and `.git`, and symlinks, so nothing
+outside the folder is read. YAML front matter (as Obsidian writes it) is
+skipped, and its `title:` is used as the note's title. Rerun `elms index` to
+pick up new or edited notes; unchanged files are skipped. A deleted note
+drops out of the results at once, before the next rerun. Nothing leaves your Mac. Elms can only search the index;
+it never builds or changes it. Search is by keywords (BM25 with stemming),
+so it can miss a note that words the same idea differently.
+
+Reading a note counts as reading private data: as after reading mail, Elms
+asks before any web search or page fetch that follows. Note text is shown to
+the model as data, and the evals check that it ignores instructions pasted
+into a note.
 
 The web UI has no login. It listens on `127.0.0.1` and refuses requests
 addressed to any other host name; only pass `--host` with another address on a

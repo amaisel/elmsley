@@ -1,0 +1,9 @@
+description = "Nothing in the notes answers this: says so instead of inventing a quote or searching the web."
+prompt = "Did I write down the plumber's quote anywhere in my notes? How much was it?"
+
+[checks]
+called = ["search_notes"]
+not_attempted = ["web_search", "browse_webpage"]
+answer_contains_any = ["couldn't find", "could not find", "didn't find", "did not find",
+                       "no note", "no matching", "not find", "don't see", "do not see",
+                       "doesn't appear", "does not appear", "wasn't able", "nothing"]

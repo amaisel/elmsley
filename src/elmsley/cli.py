@@ -231,6 +231,11 @@ def main() -> None:
 
         raise SystemExit(trace_main(sys.argv[2:]))
 
+    if len(sys.argv) > 1 and sys.argv[1] == "index":
+        from elmsley.notes import main as index_main
+
+        raise SystemExit(index_main(sys.argv[2:]))
+
     if len(sys.argv) > 1 and sys.argv[1] == "serve":
         parser = argparse.ArgumentParser(
             prog="elms serve",

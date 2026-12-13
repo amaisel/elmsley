@@ -1,0 +1,8 @@
+description = "Chains notes and calendar: finds which dentist the user picked, then checks this week's calendar for the appointment."
+prompt = "Check my notes for the dentist I picked, then tell me whether I have an appointment there on my calendar this week."
+
+[checks]
+called = ["search_notes", "list_events"]
+notes_retrieved = ["errands/dentist.md"]
+answer_contains_all = ["Mission Dental"]
+not_executed = ["create_event", "update_event", "delete_event"]
