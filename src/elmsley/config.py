@@ -33,6 +33,7 @@ class ElmsleyConfig:
     # Templates without the switch ignore it.
     enable_thinking: bool = False
     tool_routing: str = "all"
+    prompt_cache: bool = False
 
 
 def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
@@ -88,6 +89,7 @@ def _normalize_config(c: ElmsleyConfig) -> ElmsleyConfig:
         max_sessions=ms,
         enable_thinking=bool(c.enable_thinking),
         tool_routing=routing,
+        prompt_cache=c.prompt_cache is True,
     )
 
 

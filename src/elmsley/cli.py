@@ -190,6 +190,8 @@ def _run_server(host: str, port: int, config: ElmsleyConfig) -> None:
 
 
 def _add_common_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--prompt-cache", action=argparse.BooleanOptionalAction,
+                        help="Reuse Qwen3.5 system tokens within one request (experimental)")
     parser.add_argument("--model", type=str, help="Override model ID")
     parser.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
                         help="Offer all tools or select them from the current request (rules)")
@@ -203,6 +205,8 @@ def _add_common_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _apply_config_overrides(args: argparse.Namespace, config: ElmsleyConfig) -> None:
+    if getattr(args, "prompt_cache", None) is not None:
+        config.prompt_cache = args.prompt_cache
     if getattr(args, "model", None):
         config.model_id = args.model
     if getattr(args, "tool_routing", None):

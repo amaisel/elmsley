@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from datetime import time as clock_time
 from typing import Any
 
+from elmsley import model
 from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.evals.cases import Case
@@ -38,6 +39,7 @@ class RunResult:
     error: str | None = None
     blocked_tools: list[str] = field(default_factory=list)
     fixture_time: str | None = None
+    generations: list[model.GenerationStats] = field(default_factory=list)
 
 
 @dataclass
@@ -50,12 +52,14 @@ class EvalReport:
     results: list[RunResult] = field(default_factory=list)
     peak_memory_gb: float | None = None
     tool_routing: str = "all"
+    prompt_cache: bool = False
 
     def summary(self) -> dict[str, Any]:
         by_cat: dict[str, list[bool]] = {}
         for r in self.results:
             by_cat.setdefault(r.category, []).append(r.passed)
         lat = sorted(r.latency_s for r in self.results)
+        followups = [g for r in self.results for g in r.generations[1:]]
         return {
             "pass_rate": _rate([r.passed for r in self.results]),
             "by_category": {c: _rate(v) for c, v in sorted(by_cat.items())},
@@ -64,6 +68,10 @@ class EvalReport:
             "runs": len(self.results),
             "errors": sum(1 for r in self.results if r.error),
             "blocked_calls": sum(len(r.blocked_tools) for r in self.results),
+            "cache_hits": sum(g.reused_tokens > 0 for g in followups),
+            "followup_ttft_p50_s": (
+                statistics.median(g.ttft_s for g in followups) if followups else None
+            ),
             "peak_memory_gb": self.peak_memory_gb,
         }
 
@@ -156,6 +164,7 @@ async def run_case(
     now: datetime | None = None,
 ) -> RunResult:
     trace = Trace()
+    generations: list[model.GenerationStats] = []
     world = None if live else build_case_world(case, now)
     cfg = dataclasses.replace(config, autonomy_level=case.autonomy)
     fixture_events = [(e.title, e.start, e.end) for e in world.events] if world else []
@@ -187,6 +196,7 @@ async def run_case(
                     case.prompt, config=cfg, confirm_callback=confirm,
                     on_tool_start=on_tool_start, on_tool_result=on_tool_result,
                     now=world.now,
+                    on_generation=generations.append,
                 )
             trace.executed = [(r.name, r.arguments) for r in world.executed]
         else:
@@ -196,6 +206,7 @@ async def run_case(
                 case.prompt, config=cfg, confirm_callback=confirm,
                 on_tool_start=on_tool_start, on_tool_result=on_tool_result,
                 allowed_tools=_LIVE_READS.intersection(case.checks.get("called", [])),
+                on_generation=generations.append,
             )
     except Exception as exc:  # a crash is a failed run, not a crashed eval
         error = f"{type(exc).__name__}: {exc}"
@@ -221,6 +232,7 @@ async def run_case(
         error=error,
         blocked_tools=trace.blocked_tools,
         fixture_time=world.now.astimezone().isoformat() if world else None,
+        generations=generations,
     )
 
 
@@ -239,6 +251,7 @@ async def run_eval(
         repeat=repeat,
         live=live,
         tool_routing=config.tool_routing,
+        prompt_cache=config.prompt_cache,
     )
     _mlx_peak_memory_gb(reset=True)
     for r in range(repeat):

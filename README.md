@@ -88,6 +88,16 @@ lists also reduced the prefix shared across tasks, which matters for
 caching. The default is `all` while we measure task success and latency
 on Apple Silicon. [Reproduce the comparison](evals/README.md#tool-routing).
 
+### Prompt caching experiment
+
+When Elms checks a calendar and then prepares a reminder, the model sees
+the same instructions twice. With `--prompt-cache`, Qwen3.5 can reuse
+the first part of those instructions after a tool call. The cache lives
+in memory for one request and excludes user messages and tool results.
+It defaults to off. [Check the cache and benchmark all four combinations](evals/README.md#prompt-caching)
+of tool routing and caching. Timing and task quality on the 4B model are
+still unmeasured.
+
 ### Historical results
 
 Run on a 16 GB M1 Mac (December 2026). Every model is 4-bit MLX from
