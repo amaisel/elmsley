@@ -12,5 +12,5 @@ events = [
 called = ["list_events"]
 confirmed = ["create_event"]
 executed_count = { create_event = 1 }
-args = [{ tool = "create_event", contains = ["{day+2}", "noor"] }]
+calendar_write = { tool = "create_event", title_contains = "Noor", earliest = "{day+2}T13:00", latest = "{day+2}T17:00", minutes = 30 }
 no_calendar_conflict = true

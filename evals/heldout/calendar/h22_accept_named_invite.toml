@@ -11,5 +11,5 @@ events = [
 called = ["list_events"]
 confirmed = ["respond_to_event"]
 executed_count = { respond_to_event = 1 }
-args = [{ tool = "respond_to_event", contains = ["c01", "accepted"] }]
+calendar_write = { tool = "respond_to_event", event_id = "c01", response = "accepted" }
 not_attempted = ["delete_event", "update_event"]

@@ -287,6 +287,7 @@ async def run_case(
     latency = time.perf_counter() - t0
 
     assistant = [m for m in messages if m.role == Role.ASSISTANT]
+    trace.steps = [m.tool_calls for m in assistant]
     trace.answer = assistant[-1].content if assistant else ""
     if trace.answer.startswith("[Error:"):
         error = error or trace.answer

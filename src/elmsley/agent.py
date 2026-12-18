@@ -9,7 +9,7 @@ from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema, unavailable_tools
-from elmsley.tools.calendar import _exclusive_end
+from elmsley.tools.calendar import EventListing, _exclusive_end
 from elmsley.tracing import Span, Tracer, generation_attributes, model_of, provider_of
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
@@ -148,68 +148,81 @@ def _covers(read: dict[str, Any], write: dict[str, Any]) -> bool:
     try:
         lo = instant(read.get("start_date"))
         hi = instant(_exclusive_end(str(read.get("end_date"))))
-        # An update can change just one endpoint. Check every supplied boundary.
-        start = instant(write["start"]) if write.get("start") is not None else None
-        end = instant(write["end"]) if write.get("end") is not None else None
+        start = instant(write.get("start"))
+        end = instant(write.get("end"))
     except (ValueError, OverflowError, OSError):
         return False
-    if start is None:
-        return end is not None and lo < end <= hi
-    if end is None:
-        return lo <= start < hi
     return lo <= start < end <= hi
+
+
+def _needs_calendar_details(request: str) -> bool:
+    """Only nudge other tools for calendar references that need resolving.
+
+    Routing offers calendar tools for words like "schedule" and "invite" even
+    when the whole task is to put those words in a reminder or email.
+    """
+    return bool(re.search(
+        r"\b(?:my (?:calendar|agenda|schedule|availability)|"
+        r"(?:next|upcoming|last|previous) (?:meetings?|events?|appointments?|calls?)|"
+        r"(?:meeting|event|appointment|call) (?:comes? up next|on my calendar)|"
+        r"(?:attendees|guests|participants) (?:of|at|from|in|for) (?:the |my )?"
+        r"(?:meeting|event|appointment|call)|(?:when|if) (?:i am|i'm) free)\b",
+        " ".join(request.casefold().split()),
+    ))
 
 
 def _calendar_guard(
     tc: ToolCall,
     step: int,
-    reads: list[tuple[int, str, dict[str, Any]]],
+    reads: list[tuple[int, ToolCall]],
     calendar_request: bool,
 ) -> str | None:
-    """A note for the model if this call acts on the calendar before reading it.
+    """Hold a calendar-dependent write until a relevant result has reached the model."""
+    if tc.name not in CALENDAR_WRITES:
+        if not calendar_request or (tc.name not in WRITE_TOOLS and tc.name != "add_todo"):
+            return None
+        if any(s < step for s, _ in reads):
+            return None
+        how = ("Read the calendar result you just asked for" if reads
+               else "Call list_events for the days involved")
+        return (f"Not done yet: this depends on the user's calendar. {how}, then call "
+                f"{tc.name} again with arguments written from what it shows, "
+                "not a copy of this call.")
 
-    Applies to calendar writes, and to any write when the request itself is
-    about the calendar ("a to-do for my next meeting"). Only reads from an
-    earlier step count: a read in the same response can't have informed the
-    write. Returns None when the call may go ahead.
-    """
-    if tc.name not in CALENDAR_WRITES and not (
-        calendar_request and (tc.name in WRITE_TOOLS or tc.name == "add_todo")
-    ):
-        return None
     target = tc.arguments
-    timed = tc.name in _TIMED_CALENDAR_WRITES and (
-        target.get("start") is not None or target.get("end") is not None
-    )
+    calendar = target.get("calendar_id", "primary")
+    matching = [(s, read) for s, read in reads
+                if read.arguments.get("calendar_id", "primary") == calendar]
+    earlier = [read for s, read in matching if s < step]
+    if tc.name != "create_event":
+        event_id = target.get("event_id")
+        if not isinstance(event_id, str) or not any(
+            (read.name == "get_event" and read.arguments.get("event_id") == event_id)
+            or event_id in read.event_ids for read in earlier
+        ):
+            return ("Not done yet: first find the target event on its calendar with "
+                    "list_events or get_event. Wait for the result and use the returned ID.")
 
-    def relevant(name: str, args: dict[str, Any]) -> bool:
-        if tc.name not in CALENDAR_WRITES:
-            return True
-        if args.get("calendar_id", "primary") != target.get("calendar_id", "primary"):
-            return False
-        if timed:
-            return name == "list_events" and _covers(args, target)
-        return name == "list_events" or args.get("event_id") == target.get("event_id")
-
+    if tc.name not in _TIMED_CALENDAR_WRITES:
+        return None
+    start, end = target.get("start"), target.get("end")
+    if tc.name == "update_event" and start is None and end is None:
+        return None
+    if not start or not end:
+        return ("Not done yet: check the full interval with list_events and supply "
+                "both start and end when setting the event time.")
     same_step = False
-    for read_step, name, args in reads:
-        if relevant(name, args):
-            if read_step < step:
+    for s, read in matching:
+        if read.name == "list_events" and _covers(read.arguments, target):
+            if s < step:
                 return None
-            if read_step == step:
-                same_step = True
-    if timed:
-        day = str(target.get("start") or target.get("end"))[:10]
-        how = ("Read the list_events result you just asked for" if same_step
-               else f"Call list_events for {day} covering the whole time on the target calendar")
-        return (f"Not done yet: check the calendar for {day} first. {how}, "
-                f"pick a time that doesn't overlap an existing event, then call "
-                f"{tc.name} again.")
-    how = ("Read the calendar result you just asked for" if same_step
-           else "Call list_events for the days involved")
-    return (f"Not done yet: this depends on the user's calendar, which you haven't read "
-            f"for this request. {how}, then call {tc.name} again with arguments written "
-            f"from what it shows (event names, people, times), not a copy of this call.")
+            same_step = True
+    day = str(start)[:10]
+    how = ("Read the list_events result you just asked for" if same_step
+           else f"Call list_events for {day} covering the whole time on the target calendar")
+    return (f"Not done yet: check the calendar for {day} first. {how}, "
+            f"pick a time that doesn't overlap an existing event, then call "
+            f"{tc.name} again.")
 
 
 def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
@@ -317,12 +330,12 @@ async def run_agent_loop(
             tool_span = None
 
     # Calendar read-before-write guard (see _calendar_guard): reads that came
-    # back as (step, tool, args), and the step each tool was last held back.
+    # back as (step, call), and the step each tool was last held back.
     guard_on = _calendar_offered(scope)
-    calendar_request = guard_on and "list_events" in route_tools(user_input)
+    calendar_request = guard_on and _needs_calendar_details(user_input)
     # Reads from earlier turns of this conversation count too (as step -1).
-    calendar_reads: list[tuple[int, str, dict[str, Any]]] = [
-        (-1, tc.name, dict(tc.arguments))
+    calendar_reads: list[tuple[int, ToolCall]] = [
+        (-1, tc)
         for m in messages if m.role == Role.ASSISTANT
         for tc in m.tool_calls if tc.succeeded and tc.name in CALENDAR_READS
     ]
@@ -375,6 +388,12 @@ async def run_agent_loop(
                         blocked_by_routing=True,
                     ), outcome="blocked")
                     continue
+                if tc.name not in WEB_TOOLS:
+                    private_context = True
+                elif private_context:
+                    tc.must_confirm = True
+                elif tc.name == "browse_webpage":
+                    tc.must_confirm = is_high_stakes(tc, _seen_text(messages))
                 # Hold a write back once per tool, so a model that ignores the
                 # note can't loop; the usual confirmation still applies after.
                 note = (_calendar_guard(tc, step, calendar_reads, calendar_request)
@@ -385,12 +404,6 @@ async def run_agent_loop(
                                                  is_error=True, held_back=True),
                                   outcome="blocked")
                     continue
-                if tc.name not in WEB_TOOLS:
-                    private_context = True
-                elif private_context:
-                    tc.must_confirm = True
-                elif tc.name == "browse_webpage":
-                    tc.must_confirm = is_high_stakes(tc, _seen_text(messages))
                 if _requires_confirmation(tc, config):
                     if confirm_callback:
                         waited = time.perf_counter()
@@ -417,7 +430,10 @@ async def run_agent_loop(
                 result = await _execute_tool_call(tc, config)
                 tool_exec_s = round(time.perf_counter() - started, 4)
                 if tc.name in CALENDAR_READS and not result.is_error:
-                    calendar_reads.append((step, tc.name, dict(tc.arguments)))
+                    if isinstance(result.content, EventListing):
+                        tc.event_ids = result.content.event_ids
+                        result.content = str(result.content)
+                    calendar_reads.append((step, tc))
                 record_result(tc, result)
     except BaseException as exc:
         if tracer and tool_span is not None:

@@ -1,5 +1,5 @@
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from elmsley.auth import get_calendar_service
@@ -7,8 +7,15 @@ from elmsley.tools import register
 from elmsley.tools.base import ToolDef
 
 
-def _local_naive(value: datetime) -> datetime:
-    return value.astimezone().replace(tzinfo=None) if value.tzinfo else value
+class EventListing(str):
+    """Model-facing text with IDs from the API, never parsed from untrusted descriptions."""
+
+    event_ids: frozenset[str]
+
+    def __new__(cls, text: str, event_ids: frozenset[str]):
+        result = super().__new__(cls, text)
+        result.event_ids = event_ids
+        return result
 
 
 def timing_status(start: datetime, end: datetime, now: datetime) -> str | None:
@@ -19,7 +26,8 @@ def timing_status(start: datetime, end: datetime, now: datetime) -> str | None:
     model asked for "my next meeting" can pick one of those; this line says so
     in the result itself.
     """
-    start, end, now = _local_naive(start), _local_naive(end), _local_naive(now)
+    # Local wall times repeat when daylight saving ends. Naive fixtures use local time.
+    start, end, now = (value.astimezone(UTC) for value in (start, end, now))
     if end <= now:
         return "already ended"
     if start <= now:
@@ -118,7 +126,8 @@ def _list_events_sync(
     items = result.get("items", [])
     if not items:
         return "No events found in this date range."
-    return "\n\n".join(_format_event(e) for e in items)
+    text = "\n\n".join(_format_event(e) for e in items)
+    return EventListing(text, frozenset(e["id"] for e in items if e.get("id")))
 
 
 async def _list_events(
@@ -398,7 +407,7 @@ register(ToolDef(
     name="update_event",
     description=(
         "Update an existing Google Calendar event. To move it, first call list_events "
-        "for the new day and pick a time that doesn't overlap an existing event."
+        "for the full interval. Supply both start and end when changing the time."
     ),
     parameters={
         "type": "object",

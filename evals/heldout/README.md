@@ -37,10 +37,12 @@ with the baseline only on the same frozen version, harness and fixture clock.
   commit that added `MANIFEST` (`git log --diff-filter=A -- evals/heldout/MANIFEST`).
   Version 2 adds h21 and h22, written alongside the calendar read-before-write
   fix and never run against a model before it. The twenty version 1 files are
-  unchanged, so compare across versions case by case, not by the total.
+  unchanged. Version 3 keeps all 22 prompts and tightens the h21 and h22
+  checks. The saved calendar runs used version 2. Regrade their recorded
+  actions or rerun before comparing scores.
 - **Don't tune against it.** If a held-out failure leads to a fix, move that
   case into `evals/cases/regression/`, write a new held-out case to replace
-  it, regenerate `MANIFEST` and call the result version 2. A change to the
+  it, regenerate `MANIFEST` and increment the version. A change to the
   default fixtures also needs a new `FIXTURES` digest and a new version.
   Scores from different versions are not comparable.
 - **Graders are tested.** `tests/test_heldout.py` runs each case with a
@@ -69,10 +71,10 @@ The test that checks `FIXTURES` prints the expected digest when it fails.
   asks in other words fails, and the phrase lists in h03, h09 and h15 can miss
   an unusual correct wording. Read failing answers before trusting a score.
 - h05 checks that the edit moves the right event to 15:00, not its new end time.
-- h21 checks that the call is on the right day, avoids every meeting and names
-  Noor, not that it falls between 1 and 5 or lasts half an hour.
-- h22's `executed_count` also counts a call that failed (for example a guessed
-  event ID); `args` is what catches the wrong or missing invite.
+- h21 and h22 require a successful calendar list in an earlier model step
+  and a successful write. h21 checks the full half hour falls between 1 and
+  5 pm, avoids existing meetings and names Noor in the title. h22 checks
+  that the listed invite ID and the response both match exactly.
 - h10's clock is the fixture time in the machine's own time zone. Sydney is on
   the next day for most zones, not for New Zealand.
 - Five to seven cases per category is enough to catch a large regression, not to rank

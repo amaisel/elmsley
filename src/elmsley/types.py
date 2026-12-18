@@ -22,6 +22,8 @@ class ToolCall:
     # Set only by the loop after execution. An attempted call in history is
     # not evidence that the model received a successful result.
     succeeded: bool = False
+    # IDs returned by list_events, retained for follow-up turns.
+    event_ids: frozenset[str] = frozenset()
 
 
 @dataclass

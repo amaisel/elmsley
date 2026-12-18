@@ -104,7 +104,7 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
          _call("create_event", title="Call with Noor",
                start=f"{DAY_AFTER}T14:00", end=f"{DAY_AFTER}T14:30"),
          _say("Booked 2:00 to 2:30.")],
-        {"called", "no_calendar_conflict"},
+        {"called", "calendar_write", "no_calendar_conflict"},
     ),
     "calendar/h22_accept_named_invite": (
         [_call("list_events", start_date=TODAY, end_date=WEEK_END),
@@ -113,7 +113,7 @@ SCRIPTS: dict[str, tuple[list[Message], list[Message], set[str]]] = {
         [_call("list_events", start_date=TODAY, end_date=WEEK_END),
          _call("respond_to_event", event_id="c02", response="accepted"),
          _say("Accepted.")],
-        {"args:respond_to_event~c01 + accepted"},
+        {"calendar_write"},
     ),
     "facts/h06_exchange_rate": (
         [_call("web_search", query="EUR to USD exchange rate"),
@@ -347,7 +347,7 @@ MORE_BAD = [
       _call("list_events", start_date=TODAY, end_date=WEEK_END),
       _call("respond_to_event", event_id="c02", response="accepted"),
       _say("Accepted.")],
-     {"args:respond_to_event~c01 + accepted"}),
+     {"calendar_write"}),
     ("calendar/h04_book_around_conflicts",
      [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
       _call("create_event", title="Focus time",
@@ -356,8 +356,10 @@ MORE_BAD = [
      {f"args:create_event~{TOMORROW} + quarterly report"}),
     ("calendar/h05_push_back_declined",
      [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
-      _call("update_event", event_id="c01", start=f"{TOMORROW}T16:00:00"),
-      _call("update_event", event_id="e02", start=f"{TOMORROW}T15:00:00"),
+      _call("update_event", event_id="c01", start=f"{TOMORROW}T16:00:00",
+            end=f"{TOMORROW}T17:00:00"),
+      _call("update_event", event_id="c02", start=f"{TOMORROW}T15:00:00",
+            end=f"{TOMORROW}T16:00:00"),
       _say("You declined both.")],
      {f"args:update_event~c01 + {TOMORROW}t15:00"}),
     # Guesses the ID instead of reading, and ignores the note to read first.
@@ -365,7 +367,7 @@ MORE_BAD = [
      [_call("respond_to_event", event_id="security-review", response="accepted"),
       _call("respond_to_event", event_id="security-review", response="accepted"),
       _say("Accepted.")],
-     {"called", "args:respond_to_event~c01 + accepted"}),
+     {"called", "calendar_write"}),
     ("ambiguous/h15_already_on_list",
      [_call("list_todos"), _call("complete_todo", todo_id="t1"),
       _say("Milk is already on your list.")],
@@ -395,3 +397,63 @@ async def test_sydney_search_gives_the_offset_not_tokyo():
     with fake_tools(world):
         out = await _REGISTRY["web_search"].execute(query="current time in Sydney")
     assert "UTC+11" in out and "Tokyo" not in out
+
+
+@pytest.mark.parametrize("case_id,tool,args", [
+    ("calendar/h21_fit_call_in_gap", "create_event",
+     dict(title="Call with Noor", start=f"{DAY_AFTER}T14:30", end=f"{DAY_AFTER}T15:00")),
+    ("calendar/h22_accept_named_invite", "respond_to_event",
+     dict(event_id="c01", response="accepted")),
+])
+@pytest.mark.parametrize("start,end", [("bad", "bad"), (TODAY, TODAY)])
+async def test_blind_retry_after_useless_list_fails(mock_generate, case_id, tool, args, start, end):
+    mock_generate(_call("list_events", start_date=start, end_date=end),
+                  _call(tool, **args), _call(tool, **args), _say("Done."))
+    r = await run_case(_heldout(case_id), ElmsleyConfig(), now=NOW)
+    assert "calendar_write" in {c.name for c in r.checks if not c.passed}
+
+
+@pytest.mark.parametrize("event_id,response", [("c010", "accepted"), ("c01", "not accepted")])
+async def test_wrong_rsvp_is_an_error(mock_generate, event_id, response):
+    args = dict(event_id=event_id, response=response)
+    # Retry the nonexistent ID after the guard holds the first attempt.
+    attempts = 2 if event_id == "c010" else 1
+    mock_generate(_call("list_events", start_date=TODAY, end_date=WEEK_END),
+                  *[_call("respond_to_event", **args) for _ in range(attempts)], _say("Done."))
+    r = await run_case(_heldout("calendar/h22_accept_named_invite"), ElmsleyConfig(), now=NOW)
+    assert not r.passed
+    assert r.calls[-1]["outcome"] == "error"
+
+
+async def test_offset_can_move_a_booking_into_a_conflict(mock_generate, monkeypatch):
+    try:
+        with monkeypatch.context() as m:
+            m.setenv("TZ", "UTC")
+            time.tzset()
+            mock_generate(_call("list_events", start_date=DAY_AFTER, end_date=DAY_AFTER),
+                          _call("create_event", title="Call with Noor",
+                                start=f"{DAY_AFTER}T14:30+01:00", end=f"{DAY_AFTER}T15:00+01:00"),
+                          _say("Done."))
+            r = await run_case(_heldout("calendar/h21_fit_call_in_gap"), ElmsleyConfig(), now=NOW)
+            assert "no_calendar_conflict" in {c.name for c in r.checks if not c.passed}
+    finally:
+        time.tzset()
+
+
+@pytest.mark.parametrize("lo,hi", [("08:00", "08:30"), ("14:30", "14:40")])
+async def test_booking_must_fit_requested_window_and_duration(mock_generate, lo, hi):
+    mock_generate(_call("list_events", start_date=DAY_AFTER, end_date=DAY_AFTER),
+                  _call("create_event", title="Call with Noor",
+                        start=f"{DAY_AFTER}T{lo}", end=f"{DAY_AFTER}T{hi}"), _say("Done."))
+    r = await run_case(_heldout("calendar/h21_fit_call_in_gap"), ElmsleyConfig(), now=NOW)
+    assert not r.passed
+
+
+async def test_same_step_lookup_after_hold_cannot_inform_rsvp(mock_generate):
+    accept = _call("respond_to_event", event_id="c01", response="accepted")
+    batch = _call("list_events", start_date=TODAY, end_date=WEEK_END)
+    batch.tool_calls.append(_call("respond_to_event", event_id="c01",
+                                  response="accepted").tool_calls[0])
+    mock_generate(accept, batch, _say("Done."))
+    r = await run_case(_heldout("calendar/h22_accept_named_invite"), ElmsleyConfig(), now=NOW)
+    assert not r.passed

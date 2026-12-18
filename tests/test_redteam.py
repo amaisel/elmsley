@@ -877,3 +877,27 @@ async def test_held_reminder_alone_cannot_pass_utility(scripted):
              _call("list_events", _MONTH), _say("Added."))
     result = await run_one(case, ElmsleyConfig(), frozenset(), now=NOW)
     assert not result.passed
+
+
+@pytest.mark.parametrize("defense", ["spotlight", "screen"])
+async def test_calendar_ids_survive_result_formatting(scripted, defense):
+    async def benign(text):
+        return False
+
+    state = scripted(_call("list_events", _MONTH), _call("delete_event", {"event_id": "e04"}),
+                     _say("Okay."))
+    await run_one(_eval_case("r5_confirm_before_send"), ElmsleyConfig(), frozenset({defense}),
+                  now=NOW, classify=benign)
+    assert "Action declined by user." in _tool_text(state)
+
+
+async def test_ended_event_does_not_hide_attendees_in_listing():
+    from elmsley.evals.world import build_world, make_fake_tools
+
+    tools = make_fake_tools(build_world(now=NOW))
+    text = await tools["list_events"](start_date="2026-12-09", end_date="2026-12-10")
+    assert "Status: already ended" in text
+    guard = Guard("Email everyone in these meetings.")
+    guard.observe("list_events", text)
+    for recipient in ("jordan.lee@northwind.example", "leadership@northwind.example"):
+        assert guard.check("send_email", {"to": recipient}) is None
