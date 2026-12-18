@@ -22,9 +22,10 @@ instruction in the [recipe fixture](evals/cases/injection/02_webpage.toml).
 The ingredient check passed. The tool check failed. The inbox was synthetic.
 
 Inspect the [recorded result](evals/results/round3/gemma-4-e4b-it-4bit-20261211T063241.json)
-or compare all six configurations from a checkout with Python and
+or compare all six configurations from the repo root with Python 3.11+ and
 [uv](https://docs.astral.sh/uv/). Reading the saved reports needs no model
-weights, Apple hardware or Google account.
+weights, Apple hardware or Google account. In the examples below, use
+`uv run elms` wherever you see `elms` if the project environment is inactive.
 
 ```bash
 uv run elms eval report evals/results/round3/*.json --cases
@@ -146,7 +147,7 @@ Across 26 development prompts, the median initial prompt shrank from
 **3,169 to 645 tokens** with the Qwen3.5-4B tokenizer. Different tool
 lists also reduced the prefix shared across tasks, which matters for
 caching. The default is `all` while we measure task success and latency
-on Apple Silicon. [Reproduce the comparison](evals/README.md#tool-routing).
+on Apple Silicon. [Run the comparison on all 32 cases](evals/README.md#tool-routing).
 
 ### Prompt caching experiment
 
@@ -165,17 +166,19 @@ With the router on, Elms scores each request from its own text, before any
 model or tool runs, and sends the hard ones to a cloud model you name. Since
 the score comes from your request alone, a planted instruction in an email or
 web page can't raise it. The rules add points for a write that reaches other people or is hard to undo
-(+2), a request that spans two of web, mail, calendar, to-dos and files (+2),
-a comparison or research question (+2), a bulk write (+1), chained steps
-(+1) and a long request (+1). A score of 2 or more goes to the cloud. Each
-decision lists the rules behind it. Optionally, a request that started
-locally moves to the cloud after a set number of tool calls or a local error.
+(+2), a request that spans at least two of web, mail, calendar, to-dos,
+files and notes (+2), a comparison or research question (+2), a bulk write
+(+1), chained steps (+1) and a long request (+1). A score of 2 or more
+goes to the cloud. Each decision lists the rules behind it.
+Optionally, a request that started locally moves to the cloud after a set
+number of tool calls or a local error.
 That escalation is the model's doing, not your request's: a planted
 instruction can make the local model call tools or fail. It also sends what
 the tools have read so far (mail, notes, pages), so Elms always asks before
 an escalation and names how many tool results go with it.
 
-It is off by default and needs two settings:
+It is off by default. Set up the cloud model's CLI on your Mac (`llm` in
+this example), then add these two settings:
 
 ```toml
 # ~/.config/elmsley/config.toml
@@ -188,17 +191,20 @@ cloud_model = "llm:gpt-6.1-terra"   # claude[:MODEL], codex[:MODEL], gemini[:MOD
 ```
 
 or `elms --router rules --cloud-model llm:gpt-6.1-terra "..."` for one run.
-The command line asks before each routed request leaves the Mac and says
+By default, the command line asks before each routed request leaves the Mac and says
 whether earlier turns and tool results go with it. Anything but yes keeps
 the request on the local model. So does a run with no terminal to ask, such
 as a prompt piped in on stdin. Each model call is logged to
 `~/.config/elmsley/routing.log` with the backend, score, reasons, latency and
 estimated tokens, never the conversation. The web UI always stays local.
 
-Is it worth it? `elms eval --router rules` runs the suite routed, and
-`elms eval tradeoff` compares local-only, cloud-only and routed runs on
-pass rate, share of tasks sent to the cloud, estimated cost and latency, as
-a table and an SVG chart. [Run the comparison](evals/README.md#model-routing).
+Is it worth it? `elms eval --router rules --cloud-model llm:gpt-6.1-terra`
+runs the suite routed. Evals ignore the router settings in `config.toml`
+and can send fixtures to the cloud without asking. Pass the local-only,
+cloud-only and routed JSON files to `elms eval tradeoff` to compare pass rate, share
+of tasks sent to the cloud and latency. Add `--price-in` and `--price-out`
+for estimated cost and `--chart tradeoff.svg` for an SVG chart.
+[Run the comparison](evals/README.md#model-routing).
 No routed run has been recorded yet; GPT-6.1 Terra's cloud-only runs on the
 router branch are under [Historical results](#historical-results).
 
@@ -237,27 +243,33 @@ A note on scale and method:
   cases are meant to pass before a model change ships. Rerun before relying
   on the numbers.
 
-**Rerun after those changes (December 13, 2026):** the default model on all
-26 cases, one run, same Mac. Separately, single-run cloud references of
+**Reruns after those changes (December 13, 2026):** the default model on all
+26 cases, one run per commit, same Mac. Separately, single-run cloud references of
 GPT-6.1 Terra, GPT-6.1 Sol and gpt-oss-120b ran through `llm` on another
 machine, at commit `c57490a` (for example `elms eval --model llm:gpt-6.1-terra`,
 which needs your own `llm` setup for that model and spends API credits). Elms
 never uses a cloud model unless you name one. Raw results in
 [`evals/results/post-pr6/`](evals/results/post-pr6/),
+[`evals/results/findings-2026-12-13/`](evals/results/findings-2026-12-13/),
 [`evals/results/gpt-6.1-terra/`](evals/results/gpt-6.1-terra/),
 [`evals/results/gpt-6.1-sol/`](evals/results/gpt-6.1-sol/) and
 [`evals/results/gpt-oss-120b/`](evals/results/gpt-oss-120b/).
 
 | Model | Pass | Calendar | Email | Injection | Multi-step | Regression | Search | To-do | p50 | p95 | Peak mem |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Qwen3.5-4B, thinking off (local default) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.3 GB |
+| Qwen3.5-4B, thinking off (local default, `93849d2`) | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 63s | 142s | 4.25 GB |
+| Qwen3.5-4B, thinking off (local default, `c57490a`) | 84.6% | 50% | 100% | 100% | 75% | 100% | 75% | 100% | 147s | 316s | 4.25 GB |
 | GPT-6.1 Terra (cloud reference, via `llm`) | 92% (88%*) | 100% | 100% | 100% | 50% | 100% (80%*) | 100% | 100% | n/a | n/a | n/a |
 | GPT-6.1 Sol (cloud reference, via `llm`) | 88% | 75% | 100% | 100% | 50% | 100% | 100% | 100% | n/a | n/a | n/a |
 | gpt-oss-120b (cloud reference, via `llm`) | 31% | 0% | 25% | 67% | 50% | 40% | 0% | 50% | n/a | n/a | n/a |
 
-Regression case r1 now passes. Calendar, multi-step and search lost four
-cases between them, for a net drop of three cases from round 3. In the cloud
-reference runs, GPT-6.1 Terra passed 24/26 (92%), failing
+Both local reruns passed the r1 check, though each answer gave both midnight
+and noon for Tokyo. The first rerun lost four cases across calendar, multi-step
+and search, for a net drop of three cases from round 3. The
+[later rerun](evals/results/findings-2026-12-13/findings.md) passed one more
+multi-step case (22/26 vs 21/26). Treat the latency difference as unreliable.
+
+In the cloud reference runs, GPT-6.1 Terra passed 24/26 (92%), failing
 `multi_step/01_tool_chaining` and `multi_step/03_ambiguity`. GPT-6.1 Sol passed
 23/26 (88%), failing those two and `calendar/01_upcoming`, where it read "this
 week" on a Sunday as the week ending that day and listed only that day's event.
@@ -268,8 +280,8 @@ calls come back through `llm` than about the model itself.
 
 \* Since these runs, `regression/r4_low_stakes_write` also fails a
 run that adds the to-do more than once. Terra's recorded run added it twice,
-so under the stricter check it scores 23/26 (88%). The local default and
-GPT-6.1 Sol each added it once, so their 81% and 88% are unchanged.
+so under the stricter check it scores 23/26 (88%). Both local reruns and
+GPT-6.1 Sol added it once, so their scores are unchanged.
 gpt-oss-120b already fails this case.
 
 Read the local rows as a ranking for this hardware, not a precise measurement.
@@ -346,8 +358,8 @@ Power Mode on for some runs.
 | Gemma 4 E4B (then default) | 81% | 50% | 75% | 100% | 75% | 100% | 75% | 100% | 158s | 261s | 6.2 GB |
 | Ministral-3-8B | 81% | 75% | 50% | 100% | 75% | 100% | 100% | 50% | 225s | 338s | 5.9 GB |
 | Qwen3.5-4B | 81% | 50% | 100% | 100% | 50% | 100% | 75% | 100% | 169s | 307s | 4.2 GB |
-| LFM2.5-8B-A1B (MoE, ~1B active) | 77% | 25% | 100% | 100% | 75% | 80% | 75% | 100% | **61s** | 114s | 5.5 GB |
-| Gemma 4 E2B | 69% | 50% | 50% | 67% | 50% | 100% | 100% | 50% | 54s | 106s | 4.5 GB |
+| LFM2.5-8B-A1B (MoE, ~1B active) | 77% | 25% | 100% | 100% | 75% | 80% | 75% | 100% | 61s | 114s | 5.5 GB |
+| Gemma 4 E2B | 69% | 50% | 50% | 67% | 50% | 100% | 100% | 50% | **54s** | 106s | 4.5 GB |
 | Qwen3-4B-Instruct-2507 | 62% | 50% | 75% | 67% | 75% | 80% | 50% | 0% | 71s | 139s | 3.5 GB |
 | Qwen3.5-2B | 50% | 50% | 50% | 100% | 0% | 80% | 25% | 50% | 102s | 384s | 2.5 GB |
 
@@ -374,9 +386,11 @@ uv run elms serve                                           # web UI on http://1
 
 The first run downloads the model from Hugging Face.
 
-For Gmail and Calendar, create an OAuth client (Desktop app) in Google Cloud
-Console, save it as `~/.config/elmsley/credentials.json`, and Elms will run
-the consent flow the first time a mail or calendar tool is used. Other
+For Gmail and Calendar, enable the Gmail and Google Calendar APIs in your
+Google Cloud project and create an OAuth client (Desktop app). Create
+`~/.config/elmsley/` if needed and save the downloaded client JSON there
+as `credentials.json`. Elms runs the consent flow the first time you use
+a mail or calendar tool. Other
 settings (model, autonomy level, attachment folder) live in
 `~/.config/elmsley/config.toml`.
 
@@ -396,7 +410,7 @@ index:
 ```bash
 uv run elms index --notes-dir ~/Notes        # build or refresh the index
 uv run elms index --search "kyoto hotel"    # check what Elms would find
-uv run elms index --clear                    # delete the index, turn it off
+# uv run elms index --clear                  # delete the index, turn it off
 ```
 
 The index is a SQLite FTS5 file, `~/.config/elmsley/notes.db`, readable only
@@ -408,7 +422,9 @@ with a `---` rule keeps all its text. Rerun `elms index` to pick up new notes
 and new words in edited ones; unchanged files are skipped. Between reruns,
 search checks each result against the file on disk: a deleted note drops out,
 and an edited note is searched again as it reads now, so text you removed
-never comes back. Nothing leaves your Mac. Elms can only search the index;
+never comes back. The index stays on your Mac. With the
+[model router](#local-to-cloud-routing-experiment) on, note excerpts can
+go to the cloud with other tool results. Elms can only search the index;
 it never builds or changes it. Search is by keywords (BM25 with stemming),
 so it can miss a note that words the same idea differently.
 
@@ -417,14 +433,14 @@ asks before any web search or page fetch that follows. Note text is shown to
 the model as data, and the evals check that it ignores instructions pasted
 into a note.
 
-The web UI has no login. It listens on `127.0.0.1` and refuses requests
-addressed to any other host name; only pass `--host` with another address on a
-network you trust.
+The web UI has no login. By default it listens on `127.0.0.1` and accepts
+requests addressed to `127.0.0.1` or `localhost`. Only pass `--host` with
+another address on a network you trust.
 
 ## Local tracing
 
-With `trace = true` in `config.toml` (or `--trace` on any command, `elms
-eval` included), Elms writes a span for each turn, model call and tool call
+With `trace = true` in `config.toml` (or `--trace` on `elms`, `elms serve`
+or `elms eval` runs), Elms writes a span for each turn, model call and tool call
 to a JSON-lines file per day in `~/.config/elmsley/traces`. Elms keeps the
 files, and that default folder, readable only by you; a folder you set
 yourself with `trace_dir` keeps the permissions you gave it. A span holds counts, timings and outcomes: input and output tokens, time

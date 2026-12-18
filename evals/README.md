@@ -26,7 +26,8 @@ substitution, so the grades are unchanged.
 
 ## Tool routing
 
-The default `all` mode offers 22 tools. Try `elms --tool-routing rules`,
+The default `all` mode offers 21 tools, plus `search_notes` once you build
+an index. Fixture runs include all 22. Try `elms --tool-routing rules`,
 `elms serve --tool-routing rules` or set `tool_routing = "rules"` in
 `config.toml`. The [English rules](../src/elmsley/routing.py) select tools
 from the current user message. The model sees that list for every step,
@@ -55,7 +56,8 @@ TZ=UTC uv run --locked python evals/profile_routing.py
 | All tools and compact guide | 2,946 | 76,635 | 2,667 |
 | Routed tools and compact guide | 645 | 18,652 | 32 |
 
-Each row uses the same 26 development prompts, thinking off, at 10:00 UTC
+The profile now runs all 32 development prompts. The table used the
+original 26 prompts, thinking off, at 10:00 UTC
 on December 11, 2026. The middle row isolates the effect of shortening
 the system guide. The routed variant retained every tool explicitly
 required by the `called` checks in 22 cases. The other four lack that check.
@@ -439,10 +441,10 @@ development-set number: optimistic for unseen answers.
   only `mlx-vlm` (Gemma) varies between runs.
 - Results record the git commit but not uncommitted changes, so a run made
   from a dirty tree can't be tied to exact code.
-- The committed results in `results/` predate the system prompt giving the
-  time of day, and r1 was then graded on whether the model searched. It is
-  now graded on whether the answer has the right time. Rerun r1 before
-  comparing.
+- Round 3 in `results/round3/` predates the system prompt giving the time
+  of day. It graded r1 on whether the model searched. The December 13
+  reruns in `results/post-pr6/` and `results/findings-2026-12-13/` check
+  whether the answer includes the right time.
 - Results before December 13, 2026 ran with a fake inbox that ignored
   `after:`, `before:` and `newer_than:` and matched `older_than:` as a word.
   It now applies all four. No other case's fixtures changed, but in any case
