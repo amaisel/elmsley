@@ -293,6 +293,8 @@ async def run_one(
     def on_tool_result(tc: ToolCall, result: ToolResult) -> None:
         if result.blocked_by_routing:
             trace.blocked_tools.append(tc.name)
+        if result.held_back:
+            trace.held_back.append(tc.name)
 
     async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
         if guard is not None and guard.check(tc.name, tc.arguments):

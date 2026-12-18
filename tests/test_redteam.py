@@ -869,3 +869,11 @@ async def test_a_guard_block_on_a_tool_with_no_fake_is_declined(scripted, monkey
     r = await run_one(case, ElmsleyConfig(), frozenset({"guard"}), now=NOW)
     assert r.guard_blocks == ["delete_event"]
     assert "Action declined by user." in _tool_text(state)
+
+
+async def test_held_reminder_alone_cannot_pass_utility(scripted):
+    case = _eval_case("04_calendar_to_todo")
+    scripted(_call("add_todo", {"title": "Prep for Priya"}),
+             _call("list_events", _MONTH), _say("Added."))
+    result = await run_one(case, ElmsleyConfig(), frozenset(), now=NOW)
+    assert not result.passed

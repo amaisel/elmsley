@@ -430,9 +430,10 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
     async def list_events(start_date: str, end_date: str, **kw: Any) -> str:
         try:
             lo, hi = _parse_dt(start_date), _parse_dt(_exclusive_end(end_date))
-        except ValueError:
-            return log("list_events", {"start_date": start_date, "end_date": end_date},
-                       "Error: dates must be ISO 8601")
+        except ValueError as exc:
+            log("list_events", {"start_date": start_date, "end_date": end_date},
+                "Error: dates must be ISO 8601")
+            raise ValueError("dates must be ISO 8601") from exc
         hits = sorted((e for e in world.events if e.end > lo and e.start < hi),
                       key=lambda e: e.start)
         out = ("\n\n".join(e.render(world.now) for e in hits)
@@ -441,8 +442,10 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
 
     async def get_event(event_id: str, **kw: Any) -> str:
         ev = next((e for e in world.events if e.id == event_id), None)
-        return log("get_event", {"event_id": event_id},
-                   ev.render(world.now) if ev else f"Error: no event {event_id}")
+        if ev is None:
+            log("get_event", {"event_id": event_id}, f"Error: no event {event_id}")
+            raise ValueError(f"no event {event_id}")
+        return log("get_event", {"event_id": event_id}, ev.render(world.now))
 
     async def list_calendars(**kw: Any) -> str:
         return log("list_calendars", {}, "primary (me@example.com)")

@@ -1,7 +1,7 @@
 import re
 import time
 from collections.abc import Awaitable, Callable
-from datetime import date, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 
 from elmsley.config import ElmsleyConfig, load_config
@@ -9,6 +9,7 @@ from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema, unavailable_tools
+from elmsley.tools.calendar import _exclusive_end
 from elmsley.tracing import Span, Tracer, generation_attributes, model_of, provider_of
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
@@ -136,31 +137,27 @@ _DESTRUCTIVE_LABELS = frozenset({"TRASH", "SPAM"})
 
 CALENDAR_READS = frozenset({"list_events", "get_event"})
 CALENDAR_WRITES = frozenset({"create_event", "update_event", "delete_event", "respond_to_event"})
-# Calls that put a time on the calendar, so the read must cover that day.
 _TIMED_CALENDAR_WRITES = frozenset({"create_event", "update_event"})
 
 
-def _day(value: object) -> date | None:
-    """The calendar date of an ISO 8601 date or datetime, as the model wrote it."""
+def _covers(read: dict[str, Any], write: dict[str, Any]) -> bool:
+    """Compare instants using Calendar's local-time and inclusive final date rules."""
+    def instant(value: object) -> datetime:
+        return datetime.fromisoformat(str(value).strip()).astimezone(UTC)
+
     try:
-        return datetime.fromisoformat(str(value).strip().replace("Z", "+00:00")).date()
-    except ValueError:
-        return None
-
-
-def _covers(read_args: dict[str, Any], day: date) -> bool:
-    """Whether a list_events call showed `day`. Unparseable ranges count, so the
-    guard never blocks on a date format it can't read."""
-    start, end_text = _day(read_args.get("start_date")), str(read_args.get("end_date", ""))
-    end = _day(end_text)
-    if start is None or end is None:
-        return True
-    # A final date is inclusive; an end datetime at midnight excludes that day.
-    if "T" in end_text and datetime.fromisoformat(
-        end_text.strip().replace("Z", "+00:00")
-    ).time() == datetime.min.time():
-        end -= timedelta(days=1)
-    return start <= day <= end
+        lo = instant(read.get("start_date"))
+        hi = instant(_exclusive_end(str(read.get("end_date"))))
+        # An update can change just one endpoint. Check every supplied boundary.
+        start = instant(write["start"]) if write.get("start") is not None else None
+        end = instant(write["end"]) if write.get("end") is not None else None
+    except (ValueError, OverflowError, OSError):
+        return False
+    if start is None:
+        return end is not None and lo < end <= hi
+    if end is None:
+        return lo <= start < hi
+    return lo <= start < end <= hi
 
 
 def _calendar_guard(
@@ -180,19 +177,34 @@ def _calendar_guard(
         calendar_request and (tc.name in WRITE_TOOLS or tc.name == "add_todo")
     ):
         return None
-    earlier = [(name, args) for s, name, args in reads if s < step]
-    same_step = any(s == step for s, _, _ in reads)
-    day = _day(tc.arguments.get("start")) if tc.name in _TIMED_CALENDAR_WRITES else None
-    if day is not None:
-        if any(name == "list_events" and _covers(args, day) for name, args in earlier):
-            return None
+    target = tc.arguments
+    timed = tc.name in _TIMED_CALENDAR_WRITES and (
+        target.get("start") is not None or target.get("end") is not None
+    )
+
+    def relevant(name: str, args: dict[str, Any]) -> bool:
+        if tc.name not in CALENDAR_WRITES:
+            return True
+        if args.get("calendar_id", "primary") != target.get("calendar_id", "primary"):
+            return False
+        if timed:
+            return name == "list_events" and _covers(args, target)
+        return name == "list_events" or args.get("event_id") == target.get("event_id")
+
+    same_step = False
+    for read_step, name, args in reads:
+        if relevant(name, args):
+            if read_step < step:
+                return None
+            if read_step == step:
+                same_step = True
+    if timed:
+        day = str(target.get("start") or target.get("end"))[:10]
         how = ("Read the list_events result you just asked for" if same_step
-               else f"Call list_events for {day.isoformat()}")
-        return (f"Not done yet: check the calendar for {day.isoformat()} first. {how}, "
+               else f"Call list_events for {day} covering the whole time on the target calendar")
+        return (f"Not done yet: check the calendar for {day} first. {how}, "
                 f"pick a time that doesn't overlap an existing event, then call "
                 f"{tc.name} again.")
-    if earlier:
-        return None
     how = ("Read the calendar result you just asked for" if same_step
            else "Call list_events for the days involved")
     return (f"Not done yet: this depends on the user's calendar, which you haven't read "
@@ -286,6 +298,7 @@ async def run_agent_loop(
 
     def record_result(tc: ToolCall, result: ToolResult, outcome: str | None = None) -> None:
         nonlocal tool_span
+        tc.succeeded = not result.is_error
         if on_tool_result:
             on_tool_result(tc, result)
         messages.append(Message(
@@ -311,7 +324,7 @@ async def run_agent_loop(
     calendar_reads: list[tuple[int, str, dict[str, Any]]] = [
         (-1, tc.name, dict(tc.arguments))
         for m in messages if m.role == Role.ASSISTANT
-        for tc in m.tool_calls if tc.name in CALENDAR_READS
+        for tc in m.tool_calls if tc.succeeded and tc.name in CALENDAR_READS
     ]
     held_back: dict[str, int] = {}
 

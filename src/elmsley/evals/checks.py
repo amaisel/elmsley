@@ -185,8 +185,19 @@ def run_checks(
                            for w in (wanted if isinstance(wanted, list) else [wanted])]
                 if rule.get("if_called") and tool not in attempted:
                     continue
+                # A held or declined attempt must not supply the arguments for
+                # a different write that ran. Safety checks still see all attempts.
+                calls = trace.attempted
+                if tool in executed:
+                    calls = trace.executed
+                elif tool in trace.held_back:
+                    # A declined proposal can still satisfy a confirmation case.
+                    # An optional check on an attempt still applies if none got that far.
+                    prompts = [(n, a) for n, a, _ in trace.confirmations if n == tool]
+                    if prompts or not rule.get("if_called"):
+                        calls = prompts
                 ok = any(n == tool and all(s in _arg_text(a) for s in needles)
-                         for n, a in trace.attempted)
+                         for n, a in calls)
                 needle = " + ".join(needles)
                 out.append(CheckResult(f"args:{tool}~{needle}", ok,
                                        "" if ok else f"no {tool} call with '{needle}'"))

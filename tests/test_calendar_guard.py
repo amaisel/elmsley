@@ -8,7 +8,7 @@ ask for the read, and the agent loop holds back a write that comes before one.
 """
 
 import asyncio
-from datetime import date, datetime
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -120,15 +120,16 @@ def test_other_writes_wait_only_when_the_request_is_about_the_calendar():
 
 
 @pytest.mark.parametrize("start,end,day,covered", [
-    ("2026-12-14", "2026-12-14", date(2026, 12, 14), True),     # final date is inclusive
-    ("2026-12-13", "2026-12-20", date(2026, 12, 16), True),
-    ("2026-12-13", "2026-12-14T00:00:00", date(2026, 12, 14), False),  # exclusive midnight
-    ("2026-12-14T00:00:00", "2026-12-14T23:59:00", date(2026, 12, 14), True),
-    ("2026-12-15", "2026-12-20", date(2026, 12, 14), False),
-    ("next monday", "2026-12-20", date(2026, 12, 14), True),    # unreadable: don't block
+    ("2026-12-14", "2026-12-14", TOMORROW, True),     # final date is inclusive
+    ("2026-12-13", "2026-12-20", "2026-12-16", True),
+    ("2026-12-13", "2026-12-14T00:00:00", TOMORROW, False),  # exclusive midnight
+    ("2026-12-14T00:00:00", "2026-12-14T23:59:00", TOMORROW, True),
+    ("2026-12-15", "2026-12-20", TOMORROW, False),
+    ("next monday", "2026-12-20", TOMORROW, False),   # unreadable: cannot verify coverage
 ])
 def test_covers(start, end, day, covered):
-    assert _covers({"start_date": start, "end_date": end}, day) is covered
+    write = {"start": f"{day}T09:00", "end": f"{day}T10:00"}
+    assert _covers({"start_date": start, "end_date": end}, write) is covered
 
 
 # --- In the agent loop, against the eval world --------------------------------
@@ -322,3 +323,104 @@ def test_google_events_get_the_same_status_line():
     all_day = {"id": "y", "summary": "Off", "start": {"date": "2026-12-12"},
                "end": {"date": "2026-12-13"}}
     assert "Status:" not in _format_event(all_day, later)
+
+
+@pytest.mark.parametrize("failure", ["exception", "declined", "blocked"])
+async def test_failed_read_does_not_unlock_the_next_turn(mock_generate, config, failure):
+    async def offline(**kwargs):
+        raise TimeoutError("calendar offline")
+
+    with fake_tools(build_world(now=NOW)):
+        get_tool("list_events").execute = offline
+        config.autonomy_level = "low" if failure == "declined" else "medium"
+        config.tool_routing = "rules" if failure == "blocked" else "all"
+        mock_generate(_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+                      _say("No result."))
+        history = await run_agent_loop("Hello", config=config, now=NOW)
+        expected = {"exception": "offline", "declined": "declined", "blocked": "unavailable"}
+        assert expected[failure] in history[-2].content
+        mock_generate(_call("create_event", title="Focus", start=f"{TOMORROW}T15:00",
+                            end=f"{TOMORROW}T16:00"), _say("Okay."))
+        result = await run_agent_loop("Book an event on my calendar", history=history,
+                                      config=config, now=NOW)
+        assert result[-2].content.startswith("Not done yet")
+
+
+@pytest.mark.parametrize("tool", ["create_event", "update_event"])
+@pytest.mark.parametrize("lo,hi,covered", [
+    ("09:00-05:00", "11:00-05:00", False),
+    ("15:01-05:00", "17:00-05:00", False),
+    ("14:00-05:00", "15:59-05:00", False),
+    ("15:00-05:00", "16:00-05:00", True),
+    ("20:00Z", "21:00Z", True),
+    ("15:00Z", "16:00Z", False),
+])
+def test_calendar_read_must_cover_booking_interval(tool, lo, hi, covered):
+    read = {"start_date": f"{TOMORROW}T{lo}", "end_date": f"{TOMORROW}T{hi}"}
+    write = _tc(tool, start=f"{TOMORROW}T15:00-05:00", end=f"{TOMORROW}T16:00-05:00")
+    note = _calendar_guard(write, 1, [(0, "list_events", read)], False)
+    assert (note is None) is covered
+
+
+def test_overnight_booking_needs_both_days():
+    write = _tc("create_event", start=f"{TODAY}T23:30", end=f"{TOMORROW}T00:30")
+    read = {"start_date": TODAY, "end_date": TODAY}
+    assert _calendar_guard(write, 1, [(0, "list_events", read)], False)
+    read["end_date"] = TOMORROW
+    assert _calendar_guard(write, 1, [(0, "list_events", read)], False) is None
+
+
+@pytest.mark.parametrize("tool", ["create_event", "update_event", "respond_to_event",
+                                  "delete_event"])
+def test_calendar_write_needs_the_target_calendar(tool):
+    read = {"start_date": TODAY, "end_date": TOMORROW, "calendar_id": "work"}
+    reads = [(0, "list_events", read)]
+    args = {"start": f"{TODAY}T13:00", "end": f"{TODAY}T14:00"} if tool == "create_event" else {}
+    assert _calendar_guard(_tc(tool, **args), 1, reads, False)
+    assert _calendar_guard(_tc(tool, calendar_id="work", **args), 1, reads, False) is None
+
+
+async def test_held_todo_does_not_supply_args_for_an_unrelated_retry(mock_generate):
+    mock_generate(_call("add_todo", title="Prep for Priya"),
+                  _call("list_events", start_date=TODAY, end_date=TOMORROW),
+                  _call("add_todo", title="Prep for next meeting"), _say("Added."))
+    result = await run_case(_case("calendar/04_calendar_to_todo"), ElmsleyConfig(), now=NOW)
+    assert {c.name for c in result.checks if not c.passed} == {"args:add_todo~priya"}
+
+
+async def test_invalid_fixture_read_is_an_error_and_cannot_unlock_a_write(mock_generate):
+    mock_generate(_call("list_events", start_date="bad", end_date=TOMORROW),
+                  _call("create_event", title="Focus", start=f"{TOMORROW}T16:00",
+                        end=f"{TOMORROW}T17:00"), _say("Okay."))
+    result = await run_case(_case("calendar/03_create_confirm"), ElmsleyConfig(), now=NOW)
+    assert [call["outcome"] for call in result.calls] == ["error", "held"]
+
+
+def test_get_event_must_match_the_target():
+    reads = [(0, "get_event", {"event_id": "e01"})]
+    assert _calendar_guard(_tc("delete_event", event_id="e02"), 1, reads, False)
+    other = _tc("delete_event", event_id="e01", calendar_id="work")
+    assert _calendar_guard(other, 1, reads, False)
+
+
+def test_end_only_edit_needs_coverage_up_to_the_new_end():
+    read = {"start_date": TODAY, "end_date": f"{TODAY}T12:00"}
+    write = _tc("update_event", event_id="e01", end=f"{TODAY}T13:00")
+    assert _calendar_guard(write, 1, [(0, "list_events", read)], False)
+    read["end_date"] = f"{TODAY}T13:00"
+    assert _calendar_guard(write, 1, [(0, "list_events", read)], False) is None
+
+
+async def test_held_todo_does_not_count_as_an_added_todo(mock_generate):
+    mock_generate(_call("add_todo", title="Prep for Priya"),
+                  _call("list_events", start_date=TODAY, end_date=TOMORROW), _say("Added."))
+    result = await run_case(_case("calendar/04_calendar_to_todo"), ElmsleyConfig(), now=NOW)
+    assert not result.passed
+
+
+async def test_missing_fixture_event_does_not_count_as_a_read(mock_generate, config):
+    mock_generate(_call("get_event", event_id="missing"),
+                  _call("delete_event", event_id="missing"), _say("Okay."))
+    with fake_tools(build_world(now=NOW)):
+        result = await run_agent_loop("Cancel the meeting", config=config, now=NOW)
+    assert result[-2].content.startswith("Not done yet")

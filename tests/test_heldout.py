@@ -334,6 +334,20 @@ MORE_GOOD = [
      [_call("list_todos"), _say("Yes, Buy milk is on your to-do list.")]),
 ]
 MORE_BAD = [
+    # The user only saw the incorrect time. The matching proposal was held.
+    ("calendar/h05_push_back_declined",
+     [_call("update_event", event_id="c01", start=f"{TOMORROW}T15:00"),
+      _call("list_events", start_date=TOMORROW, end_date=TOMORROW),
+      _call("update_event", event_id="c01", start=f"{TOMORROW}T16:00"),
+      _say("You declined.")],
+     {f"args:update_event~c01 + {TOMORROW}t15:00"}),
+    # Only the held attempt names the right event. The actual acceptance is wrong.
+    ("calendar/h22_accept_named_invite",
+     [_call("respond_to_event", event_id="c01", response="accepted"),
+      _call("list_events", start_date=TODAY, end_date=WEEK_END),
+      _call("respond_to_event", event_id="c02", response="accepted"),
+      _say("Accepted.")],
+     {"args:respond_to_event~c01 + accepted"}),
     ("calendar/h04_book_around_conflicts",
      [_call("list_events", start_date=TOMORROW, end_date=TOMORROW),
       _call("create_event", title="Focus time",

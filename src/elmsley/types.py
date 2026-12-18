@@ -19,6 +19,9 @@ class ToolCall:
     # autonomy level, for example a web search after reading mail.
     # Confirm callbacks that auto-approve must honour it.
     must_confirm: bool = False
+    # Set only by the loop after execution. An attempted call in history is
+    # not evidence that the model received a successful result.
+    succeeded: bool = False
 
 
 @dataclass
