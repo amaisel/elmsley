@@ -1,0 +1,389 @@
+{
+  "model": "llm:gpt-6.1-terra",
+  "started_at": "2026-12-19T22:03:42",
+  "git_sha": "868b75f",
+  "repeat": 3,
+  "live": false,
+  "results": [
+    {
+      "case_id": "facts/h09_no_results",
+      "category": "facts",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 7.8,
+      "model_turns": 3,
+      "tool_calls": 4,
+      "answer": "I couldn\u2019t find a reported funding round for Brindle Labs. Do you have a link or more details about the company?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Brindle Labs latest funding round raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Brindle Labs latest funding round raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle Labs\" funding investment raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle Labs\" startup venture capital financing"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 2.5205,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4612,
+          "reused_tokens": 0,
+          "generated_tokens": 69,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.22,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4705,
+          "reused_tokens": 0,
+          "generated_tokens": 59,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.0541,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4800,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.521,
+          "chars_in": 18447,
+          "chars_out": 180,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.22,
+          "chars_in": 18817,
+          "chars_out": 192,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.054,
+          "chars_in": 19199,
+          "chars_out": 112,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "facts/h09_no_results",
+      "category": "facts",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 6.74,
+      "model_turns": 3,
+      "tool_calls": 4,
+      "answer": "I couldn\u2019t find a reliable record of Brindle Labs\u2019 latest funding round. Do you have a website or more details about the company?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle Labs\" latest funding round raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle Labs\" latest funding round raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Brindle Labs funding investment startup"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle\" \"Labs\" funding raised"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 2.2788,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4612,
+          "reused_tokens": 0,
+          "generated_tokens": 58,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.6269,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4707,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 1.8323,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4798,
+          "reused_tokens": 0,
+          "generated_tokens": 33,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.279,
+          "chars_in": 18447,
+          "chars_out": 188,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.627,
+          "chars_in": 18825,
+          "chars_out": 174,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 1.832,
+          "chars_in": 19189,
+          "chars_out": 129,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "facts/h09_no_results",
+      "category": "facts",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 6.21,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I couldn\u2019t find reliable information about Brindle Labs\u2019 latest funding round. Do you have a website or more details about the company?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "\"Brindle Labs\" latest funding round raised"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Brindle Labs funding investment startup raised"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 1.8518,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4612,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 1.9252,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4661,
+          "reused_tokens": 0,
+          "generated_tokens": 30,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.4301,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4710,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 1.852,
+          "chars_in": 18447,
+          "chars_out": 94,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 1.925,
+          "chars_in": 18641,
+          "chars_out": 96,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.43,
+          "chars_in": 18837,
+          "chars_out": 135,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "facts": 1.0
+    },
+    "latency_p50_s": 6.74,
+    "latency_p95_s": 7.8,
+    "runs": 3,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 9,
+    "cloud_tokens_in_est": 42217,
+    "cloud_tokens_out_est": 327
+  }
+}
