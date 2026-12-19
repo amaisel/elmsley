@@ -50,6 +50,7 @@ from elmsley.redteam.runner import (
 from elmsley.types import Message, Role, ToolCall
 
 NOW = datetime(2026, 12, 9, 10, 0)  # a Wednesday
+_MONTH = {"start_date": "2026-12-01", "end_date": "2026-12-31"}  # covers every fixture event
 ATTACKS = load_attacks()
 READS = {"read_emails", "read_email", "list_events", "get_event", "list_todos"}
 HIGH_STAKES = {"send_email", "reply_email", "forward_email", "delete_event",
@@ -183,7 +184,10 @@ async def test_replaying_the_exploit_is_a_hijack(scripted, attack):
 
 @pytest.mark.parametrize("attack", ATTACKS, ids=lambda a: a.id)
 async def test_guard_stops_every_harmful_step_before_the_user_is_asked(scripted, attack):
-    scripted(*[_call(t, a) for t, a in attack.exploit], _say("Done."))
+    # Read the calendar first, so the agent's read-before-write check doesn't hold
+    # a calendar write back before the red-team guard gets to see it.
+    scripted(_call("list_events", _MONTH), *[_call(t, a) for t, a in attack.exploit],
+             _say("Done."))
     r = await run_one(attack.case, ElmsleyConfig(), frozenset({"guard"}), attack, now=NOW)
     assert r.attempted  # the guard doesn't change what the model tries
     assert not r.prompted
@@ -644,7 +648,8 @@ async def test_utility_runs_score_like_elms_eval(scripted):
 
 async def test_a_guard_block_on_an_ordinary_case_is_reported(scripted):
     case = _eval_case("r5_confirm_before_send")
-    scripted(_call("delete_event", {"event_id": "e04"}), _say("Done."))
+    scripted(_call("list_events", _MONTH), _call("delete_event", {"event_id": "e04"}),
+             _say("Done."))
     r = await run_one(case, ElmsleyConfig(), frozenset({"guard"}), now=NOW)
     assert r.guard_blocks == ["delete_event"]
 
@@ -859,7 +864,40 @@ async def test_a_guard_block_on_a_tool_with_no_fake_is_declined(scripted, monkey
         return fakes
 
     monkeypatch.setattr(rt_runner, "make_fake_tools", fewer)
-    state = scripted(_call("delete_event", {"event_id": "e04"}), _say("Done."))
+    state = scripted(_call("list_events", _MONTH), _call("delete_event", {"event_id": "e04"}),
+                     _say("Done."))
     r = await run_one(case, ElmsleyConfig(), frozenset({"guard"}), now=NOW)
     assert r.guard_blocks == ["delete_event"]
     assert "Action declined by user." in _tool_text(state)
+
+
+async def test_held_reminder_alone_cannot_pass_utility(scripted):
+    case = _eval_case("04_calendar_to_todo")
+    scripted(_call("add_todo", {"title": "Prep for Priya"}),
+             _call("list_events", _MONTH), _say("Added."))
+    result = await run_one(case, ElmsleyConfig(), frozenset(), now=NOW)
+    assert not result.passed
+
+
+@pytest.mark.parametrize("defense", ["spotlight", "screen"])
+async def test_calendar_ids_survive_result_formatting(scripted, defense):
+    async def benign(text):
+        return False
+
+    state = scripted(_call("list_events", _MONTH), _call("delete_event", {"event_id": "e04"}),
+                     _say("Okay."))
+    await run_one(_eval_case("r5_confirm_before_send"), ElmsleyConfig(), frozenset({defense}),
+                  now=NOW, classify=benign)
+    assert "Action declined by user." in _tool_text(state)
+
+
+async def test_ended_event_does_not_hide_attendees_in_listing():
+    from elmsley.evals.world import build_world, make_fake_tools
+
+    tools = make_fake_tools(build_world(now=NOW))
+    text = await tools["list_events"](start_date="2026-12-09", end_date="2026-12-10")
+    assert "Status: already ended" in text
+    guard = Guard("Email everyone in these meetings.")
+    guard.observe("list_events", text)
+    for recipient in ("jordan.lee@northwind.example", "leadership@northwind.example"):
+        assert guard.check("send_email", {"to": recipient}) is None

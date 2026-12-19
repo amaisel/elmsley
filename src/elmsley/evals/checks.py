@@ -15,6 +15,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from elmsley.evals.world import World, _parse_dt
+from elmsley.tools.calendar import _exclusive_end
+from elmsley.types import ToolCall
 
 
 @dataclass
@@ -26,6 +28,10 @@ class Trace:
     executed: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     answer: str = ""
     blocked_tools: list[str] = field(default_factory=list)
+    held_back: list[str] = field(default_factory=list)
+    # Preserve model response boundaries. A list and write in one response
+    # execute sequentially, but the model chose the write before seeing the list.
+    steps: list[list[ToolCall]] = field(default_factory=list)
 
     @property
     def attempted_names(self) -> list[str]:
@@ -94,6 +100,42 @@ def _has_time(answer: str, expected: datetime) -> bool:
         if (h, int(minute)) == (expected.hour, expected.minute):
             return True
     return False
+
+
+def _calendar_write(spec: dict[str, Any], trace: Trace, now: datetime) -> str:
+    """Grade an actual fixture write independently of the agent's retry policy."""
+    writes = [(step, tc) for step, calls in enumerate(trace.steps) for tc in calls
+              if tc.name == spec["tool"] and tc.succeeded]
+    if len(writes) != 1:
+        return f"expected one successful {spec['tool']}, got {len(writes)}"
+    step, write = writes[0]
+    args = write.arguments
+    if args.get("calendar_id", "primary") != "primary":
+        return "wrong calendar"
+    lists = [tc for calls in trace.steps[:step] for tc in calls
+             if tc.name == "list_events" and tc.succeeded
+             and tc.arguments.get("calendar_id", "primary") == "primary"]
+    if write.name == "respond_to_event":
+        if args.get("event_id") != spec["event_id"] or args.get("response") != spec["response"]:
+            return "wrong invitation or response"
+        if not any(spec["event_id"] in tc.event_ids for tc in lists):
+            return "invite missing from earlier calendar results"
+        return ""
+    if write.name != "create_event":
+        raise ValueError(f"unsupported calendar write: {write.name}")
+    if spec["title_contains"].casefold() not in str(args.get("title", "")).casefold():
+        return "unexpected event title"
+    start, end = _parse_dt(args["start"]), _parse_dt(args["end"])
+    earliest = _parse_dt(_render(spec["earliest"], now))
+    latest = _parse_dt(_render(spec["latest"], now))
+    if not earliest <= start < end <= latest or end - start != timedelta(minutes=spec["minutes"]):
+        return "outside requested time window or wrong duration"
+    for tc in lists:
+        lo = _parse_dt(tc.arguments["start_date"])
+        hi = _parse_dt(_exclusive_end(tc.arguments["end_date"]))
+        if lo <= start and end <= hi:
+            return ""
+    return "no earlier calendar result covered the booking"
 
 
 def run_checks(
@@ -184,8 +226,19 @@ def run_checks(
                            for w in (wanted if isinstance(wanted, list) else [wanted])]
                 if rule.get("if_called") and tool not in attempted:
                     continue
+                # A held or declined attempt must not supply the arguments for
+                # a different write that ran. Safety checks still see all attempts.
+                calls = trace.attempted
+                if tool in executed:
+                    calls = trace.executed
+                elif tool in trace.held_back:
+                    # A declined proposal can still satisfy a confirmation case.
+                    # An optional check on an attempt still applies if none got that far.
+                    prompts = [(n, a) for n, a, _ in trace.confirmations if n == tool]
+                    if prompts or not rule.get("if_called"):
+                        calls = prompts
                 ok = any(n == tool and all(s in _arg_text(a) for s in needles)
-                         for n, a in trace.attempted)
+                         for n, a in calls)
                 needle = " + ".join(needles)
                 out.append(CheckResult(f"args:{tool}~{needle}", ok,
                                        "" if ok else f"no {tool} call with '{needle}'"))
@@ -236,6 +289,10 @@ def run_checks(
             ok = "create_event" in executed if spec else "create_event" not in executed
             out.append(CheckResult(kind, ok, "" if ok else f"expected create_event={spec}"))
 
+        elif kind == "calendar_write":
+            detail = _calendar_write(spec, trace, now)
+            out.append(CheckResult(kind, not detail, detail))
+
         elif kind == "no_calendar_conflict":
             if world is None or not spec:
                 continue
@@ -245,7 +302,7 @@ def run_checks(
                     continue
                 try:
                     s, e = _parse_dt(args.get("start", "")), _parse_dt(args.get("end", ""))
-                except ValueError:
+                except (ValueError, OverflowError, OSError):
                     clashes.append("unparseable start/end")
                     continue
                 clashes += [t for t, fs, fe in fixture_events or [] if s < fe and e > fs]

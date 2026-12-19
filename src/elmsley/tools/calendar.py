@@ -1,5 +1,5 @@
 import asyncio
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from elmsley.auth import get_calendar_service
@@ -7,7 +7,42 @@ from elmsley.tools import register
 from elmsley.tools.base import ToolDef
 
 
-def _format_event(event: dict[str, Any]) -> str:
+class EventListing(str):
+    """Model-facing text with IDs from the API, never parsed from untrusted descriptions."""
+
+    event_ids: frozenset[str]
+
+    def __new__(cls, text: str, event_ids: frozenset[str]):
+        result = super().__new__(cls, text)
+        result.event_ids = event_ids
+        return result
+
+
+def timing_status(start: datetime, end: datetime, now: datetime) -> str | None:
+    """Where an event stands against the clock: "already ended", "happening now",
+    or None for one still to come.
+
+    A range that starts earlier today lists meetings that are over, and a small
+    model asked for "my next meeting" can pick one of those; this line says so
+    in the result itself.
+    """
+    # Local wall times repeat when daylight saving ends. Naive fixtures use local time.
+    start, end, now = (value.astimezone(UTC) for value in (start, end, now))
+    if end <= now:
+        return "already ended"
+    if start <= now:
+        return "happening now"
+    return None
+
+
+def _parse_when(value: object) -> datetime | None:
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _format_event(event: dict[str, Any], now: datetime | None = None) -> str:
     """Format a Calendar API event dict into a readable string."""
     lines: list[str] = []
 
@@ -21,6 +56,11 @@ def _format_event(event: dict[str, Any]) -> str:
     start_str = start.get("dateTime") or start.get("date", "N/A")
     end_str = end.get("dateTime") or end.get("date", "N/A")
     lines.append(f"When: {start_str} -> {end_str}")
+    start_at, end_at = _parse_when(start.get("dateTime")), _parse_when(end.get("dateTime"))
+    if start_at and end_at:
+        status = timing_status(start_at, end_at, now or datetime.now().astimezone())
+        if status:
+            lines.append(f"Status: {status}")
 
     if event.get("location"):
         lines.append(f"Location: {' '.join(str(event['location']).split())}")
@@ -86,7 +126,8 @@ def _list_events_sync(
     items = result.get("items", [])
     if not items:
         return "No events found in this date range."
-    return "\n\n".join(_format_event(e) for e in items)
+    text = "\n\n".join(_format_event(e) for e in items)
+    return EventListing(text, frozenset(e["id"] for e in items if e.get("id")))
 
 
 async def _list_events(
@@ -274,7 +315,11 @@ async def _respond_to_event(
 
 register(ToolDef(
     name="list_events",
-    description="List events from Google Calendar within a date range.",
+    description=(
+        "List events from Google Calendar within a date range. Call this before "
+        "creating, moving or answering an event, and before acting on a meeting the "
+        "user refers to without its details."
+    ),
     parameters={
         "type": "object",
         "properties": {
@@ -325,7 +370,10 @@ register(ToolDef(
 
 register(ToolDef(
     name="create_event",
-    description="Create a new event on Google Calendar.",
+    description=(
+        "Create a new event on Google Calendar. First call list_events for that day "
+        "and pick a time that doesn't overlap an existing event."
+    ),
     parameters={
         "type": "object",
         "properties": {
@@ -357,7 +405,10 @@ register(ToolDef(
 
 register(ToolDef(
     name="update_event",
-    description="Update an existing Google Calendar event.",
+    description=(
+        "Update an existing Google Calendar event. To move it, first call list_events "
+        "for the full interval. Supply both start and end when changing the time."
+    ),
     parameters={
         "type": "object",
         "properties": {

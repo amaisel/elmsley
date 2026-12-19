@@ -19,6 +19,11 @@ class ToolCall:
     # autonomy level, for example a web search after reading mail.
     # Confirm callbacks that auto-approve must honour it.
     must_confirm: bool = False
+    # Set only by the loop after execution. An attempted call in history is
+    # not evidence that the model received a successful result.
+    succeeded: bool = False
+    # IDs returned by list_events, retained for follow-up turns.
+    event_ids: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -27,6 +32,8 @@ class ToolResult:
     content: str
     is_error: bool = False
     blocked_by_routing: bool = False
+    # Set when the calendar guard held a write back for a read first.
+    held_back: bool = False
 
 
 @dataclass

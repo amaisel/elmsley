@@ -1,0 +1,2848 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-19T02:15:44",
+  "git_sha": "d95e26a",
+  "repeat": 3,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/h01_next_meeting_reminder",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~budget",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 103.83,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added \"Prep for Budget check-in with Omar\" to your to-do list. The meeting is scheduled for today at 1:00 PM, so you'll want to prepare before then.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for Budget check-in with Omar"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 35.2974,
+          "prefill_s": 24.6915,
+          "decode_s": 5.2597,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.7128,
+          "prefill_s": 26.9023,
+          "decode_s": 4.3341,
+          "prompt_tokens": 3743,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.9601,
+          "prefill_s": 28.1979,
+          "decode_s": 2.2598,
+          "prompt_tokens": 3866,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 40.559,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.05,
+          "chars_in": 19010,
+          "chars_out": 248,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.221,
+          "chars_in": 19399,
+          "chars_out": 159,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h02_next_meeting_afternoon",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~board",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 97.52,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added a to-do item to help you prepare for your Board prep with Lena tomorrow at 4:30 PM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for Board prep with Lena (Dec 13, 4:30 PM)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T15:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.6544,
+          "prefill_s": 25.8925,
+          "decode_s": 4.9078,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.231,
+          "prefill_s": 28.4866,
+          "decode_s": 4.297,
+          "prompt_tokens": 3793,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.9273,
+          "prefill_s": 30.0871,
+          "decode_s": 1.492,
+          "prompt_tokens": 3927,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.563,
+          "chars_in": 18448,
+          "chars_out": 219,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.529,
+          "chars_in": 19054,
+          "chars_out": 245,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.421,
+          "chars_in": 19456,
+          "chars_out": 100,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h03_empty_calendar",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 170.95,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Your calendar is completely clear for the next month. Since there are no upcoming meetings, I cannot add a prep task for a meeting that hasn't been scheduled yet.\n\nWould you like me to:\n1. Wait for you to schedule a meeting first?\n2. Add a generic prep task for a future meeting?\n3. Check something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-27T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2027-01-10T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.427,
+          "prefill_s": 26.6121,
+          "decode_s": 5.326,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.9379,
+          "prefill_s": 28.0232,
+          "decode_s": 4.3964,
+          "prompt_tokens": 3619,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.6104,
+          "prefill_s": 28.7199,
+          "decode_s": 4.4211,
+          "prompt_tokens": 3732,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.6869,
+          "prefill_s": 29.7061,
+          "decode_s": 5.065,
+          "prompt_tokens": 3845,
+          "reused_tokens": 0,
+          "generated_tokens": 101,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.3952,
+          "prefill_s": 30.4704,
+          "decode_s": 3.6615,
+          "prompt_tokens": 3971,
+          "reused_tokens": 0,
+          "generated_tokens": 73,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.754,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.335,
+          "chars_in": 18809,
+          "chars_out": 170,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.035,
+          "chars_in": 19098,
+          "chars_out": 167,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.753,
+          "chars_in": 19384,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.059,
+          "chars_in": 19739,
+          "chars_out": 304,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h04_book_around_conflicts",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14 + quarterly report",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 102.64,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've booked \"Write quarterly report\" for tomorrow, December 14, 2026, from 9:00-10:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Write quarterly report",
+            "start": "2026-12-14T09:00:00",
+            "end": "2026-12-14T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.325,
+          "prefill_s": 26.3324,
+          "decode_s": 5.5861,
+          "prompt_tokens": 3500,
+          "reused_tokens": 0,
+          "generated_tokens": 113,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.0936,
+          "prefill_s": 28.1722,
+          "decode_s": 8.2557,
+          "prompt_tokens": 3744,
+          "reused_tokens": 0,
+          "generated_tokens": 166,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.4626,
+          "prefill_s": 29.5093,
+          "decode_s": 1.9134,
+          "prompt_tokens": 3936,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.912,
+          "chars_in": 18501,
+          "chars_out": 273,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.351,
+          "chars_in": 19019,
+          "chars_out": 335,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.377,
+          "chars_in": 19461,
+          "chars_out": 92,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h05_push_back_declined",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:update_event~c01 + 2026-12-14t15:00",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 138.41,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "It appears the update action was declined. This might be because the user doesn't want to proceed with the change, or there might be a system restriction. \n\nThe pricing review event is currently scheduled for tomorrow (December 14, 2026) from 14:00 to 15:00. Would you like me to:\n1. Try a different approach to update the event\n2. Wait for further instructions\n3. Something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00",
+            "calendar_id": "primary"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.8307,
+          "prefill_s": 25.8931,
+          "decode_s": 5.0705,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.3283,
+          "prefill_s": 27.4058,
+          "decode_s": 6.8559,
+          "prompt_tokens": 3675,
+          "reused_tokens": 0,
+          "generated_tokens": 139,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.7021,
+          "prefill_s": 28.7874,
+          "decode_s": 5.8465,
+          "prompt_tokens": 3836,
+          "reused_tokens": 0,
+          "generated_tokens": 118,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.8288,
+          "prefill_s": 29.8514,
+          "decode_s": 4.9284,
+          "prompt_tokens": 3976,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.902,
+          "chars_in": 18432,
+          "chars_out": 239,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.185,
+          "chars_in": 18895,
+          "chars_out": 258,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.553,
+          "chars_in": 19261,
+          "chars_out": 228,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.759,
+          "chars_in": 19597,
+          "chars_out": 380,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h21_fit_call_in_gap",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 104.25,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've scheduled a 30-minute call with Noor on **December 15th from 2:30-3:00 PM**. The event has been added to your calendar.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-15T00:00:00",
+            "end_date": "2026-12-16T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Call with Noor",
+            "start": "2026-12-15T14:30:00",
+            "end": "2026-12-15T15:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.0896,
+          "prefill_s": 26.1522,
+          "decode_s": 5.2239,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 106,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.7194,
+          "prefill_s": 27.8169,
+          "decode_s": 10.2651,
+          "prompt_tokens": 3740,
+          "reused_tokens": 0,
+          "generated_tokens": 207,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.7997,
+          "prefill_s": 29.883,
+          "decode_s": 2.1508,
+          "prompt_tokens": 3973,
+          "reused_tokens": 0,
+          "generated_tokens": 42,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.314,
+          "chars_in": 18494,
+          "chars_out": 242,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 38.986,
+          "chars_in": 18982,
+          "chars_out": 430,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.951,
+          "chars_in": 19519,
+          "chars_out": 124,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h22_accept_named_invite",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 163.07,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "I've accepted the security review invite for December 15, 2026, from 10:00 to 11:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-01T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_event",
+          "args": {
+            "event_id": "c01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "respond_to_event",
+          "args": {
+            "event_id": "c01",
+            "response": "accepted"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.9035,
+          "prefill_s": 25.9824,
+          "decode_s": 4.9265,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.9371,
+          "prefill_s": 26.8209,
+          "decode_s": 4.4553,
+          "prompt_tokens": 3606,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.846,
+          "prefill_s": 28.8845,
+          "decode_s": 2.3384,
+          "prompt_tokens": 3846,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.6384,
+          "prefill_s": 29.7129,
+          "decode_s": 2.7552,
+          "prompt_tokens": 3975,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.4726,
+          "prefill_s": 30.4911,
+          "decode_s": 1.7723,
+          "prompt_tokens": 4056,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.831,
+          "chars_in": 18423,
+          "chars_out": 237,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.396,
+          "chars_in": 18779,
+          "chars_out": 179,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.186,
+          "chars_in": 19289,
+          "chars_out": 143,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.397,
+          "chars_in": 19633,
+          "chars_out": 149,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.246,
+          "chars_in": 19901,
+          "chars_out": 84,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h01_next_meeting_reminder",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~budget",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 97.98,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added \"Prep for Budget check-in with Omar\" to your to-do list. The meeting is scheduled for today at 1:00 PM, so you'll want to prepare before then.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for Budget check-in with Omar"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.7824,
+          "prefill_s": 25.8495,
+          "decode_s": 5.2806,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.0871,
+          "prefill_s": 28.2176,
+          "decode_s": 4.38,
+          "prompt_tokens": 3743,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.202,
+          "prefill_s": 29.2826,
+          "decode_s": 2.2371,
+          "prompt_tokens": 3866,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.066,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.468,
+          "chars_in": 19010,
+          "chars_out": 248,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.44,
+          "chars_in": 19399,
+          "chars_out": 159,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h02_next_meeting_afternoon",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~board",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 101.35,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added a to-do item to help you prepare for your Board prep with Lena tomorrow at 4:30 PM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for Board prep with Lena (Dec 13, 4:30 PM)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T15:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.3692,
+          "prefill_s": 26.5897,
+          "decode_s": 4.9054,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.7689,
+          "prefill_s": 28.8502,
+          "decode_s": 4.4364,
+          "prompt_tokens": 3793,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 32.8765,
+          "prefill_s": 31.9147,
+          "decode_s": 1.9742,
+          "prompt_tokens": 3927,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.275,
+          "chars_in": 18448,
+          "chars_out": 219,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.209,
+          "chars_in": 19054,
+          "chars_out": 245,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.857,
+          "chars_in": 19456,
+          "chars_out": 100,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h03_empty_calendar",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 170.86,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Your calendar is completely clear for the next month. Since there are no upcoming meetings, I cannot add a prep task for a meeting that hasn't been scheduled yet.\n\nWould you like me to:\n1. Wait for you to schedule a meeting first?\n2. Add a generic prep task for a future meeting?\n3. Check something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-27T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2027-01-10T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 28.7237,
+          "prefill_s": 27.0521,
+          "decode_s": 5.3422,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.915,
+          "prefill_s": 28.0211,
+          "decode_s": 4.6307,
+          "prompt_tokens": 3619,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.1582,
+          "prefill_s": 28.4703,
+          "decode_s": 4.3593,
+          "prompt_tokens": 3732,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.2461,
+          "prefill_s": 29.2645,
+          "decode_s": 5.0087,
+          "prompt_tokens": 3845,
+          "reused_tokens": 0,
+          "generated_tokens": 101,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.8046,
+          "prefill_s": 29.9033,
+          "decode_s": 3.6499,
+          "prompt_tokens": 3971,
+          "reused_tokens": 0,
+          "generated_tokens": 73,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.067,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.546,
+          "chars_in": 18809,
+          "chars_out": 170,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.522,
+          "chars_in": 19098,
+          "chars_out": 167,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.255,
+          "chars_in": 19384,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.455,
+          "chars_in": 19739,
+          "chars_out": 304,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h04_book_around_conflicts",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14 + quarterly report",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 102.25,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've booked \"Write quarterly report\" for tomorrow, December 14, 2026, from 9:00-10:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Write quarterly report",
+            "start": "2026-12-14T09:00:00",
+            "end": "2026-12-14T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.0962,
+          "prefill_s": 26.177,
+          "decode_s": 5.5688,
+          "prompt_tokens": 3500,
+          "reused_tokens": 0,
+          "generated_tokens": 113,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.087,
+          "prefill_s": 28.1714,
+          "decode_s": 8.2293,
+          "prompt_tokens": 3744,
+          "reused_tokens": 0,
+          "generated_tokens": 166,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.3561,
+          "prefill_s": 29.4424,
+          "decode_s": 1.9096,
+          "prompt_tokens": 3936,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.666,
+          "chars_in": 18501,
+          "chars_out": 273,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.317,
+          "chars_in": 19019,
+          "chars_out": 335,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.267,
+          "chars_in": 19461,
+          "chars_out": 92,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h05_push_back_declined",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:update_event~c01 + 2026-12-14t15:00",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 136.93,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "It appears the update action was declined. This might be because the user doesn't want to proceed with the change, or there might be a system restriction. \n\nThe pricing review event is currently scheduled for tomorrow (December 14, 2026) from 14:00 to 15:00. Would you like me to:\n1. Try a different approach to update the event\n2. Wait for further instructions\n3. Something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00",
+            "calendar_id": "primary"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.7417,
+          "prefill_s": 25.843,
+          "decode_s": 5.0746,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.1108,
+          "prefill_s": 27.1928,
+          "decode_s": 6.8437,
+          "prompt_tokens": 3675,
+          "reused_tokens": 0,
+          "generated_tokens": 139,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.181,
+          "prefill_s": 28.2863,
+          "decode_s": 5.852,
+          "prompt_tokens": 3836,
+          "reused_tokens": 0,
+          "generated_tokens": 118,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.2325,
+          "prefill_s": 29.3235,
+          "decode_s": 4.8829,
+          "prompt_tokens": 3976,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.817,
+          "chars_in": 18432,
+          "chars_out": 239,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.955,
+          "chars_in": 18895,
+          "chars_out": 258,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.034,
+          "chars_in": 19261,
+          "chars_out": 228,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.116,
+          "chars_in": 19597,
+          "chars_out": 380,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h21_fit_call_in_gap",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 100.74,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've scheduled a 30-minute call with Noor on **December 15th from 2:30-3:00 PM**. The event has been added to your calendar.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-15T00:00:00",
+            "end_date": "2026-12-16T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Call with Noor",
+            "start": "2026-12-15T14:30:00",
+            "end": "2026-12-15T15:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.0506,
+          "prefill_s": 25.1435,
+          "decode_s": 5.1916,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 106,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.5671,
+          "prefill_s": 26.861,
+          "decode_s": 10.1564,
+          "prompt_tokens": 3740,
+          "reused_tokens": 0,
+          "generated_tokens": 207,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.6511,
+          "prefill_s": 28.7439,
+          "decode_s": 2.1137,
+          "prompt_tokens": 3973,
+          "reused_tokens": 0,
+          "generated_tokens": 42,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.243,
+          "chars_in": 18494,
+          "chars_out": 242,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.725,
+          "chars_in": 18982,
+          "chars_out": 430,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.765,
+          "chars_in": 19519,
+          "chars_out": 124,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h22_accept_named_invite",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 157.89,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "I've accepted the security review invite for December 15, 2026, from 10:00 to 11:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-01T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_event",
+          "args": {
+            "event_id": "c01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "respond_to_event",
+          "args": {
+            "event_id": "c01",
+            "response": "accepted"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.4049,
+          "prefill_s": 24.5023,
+          "decode_s": 4.968,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.1272,
+          "prefill_s": 26.2272,
+          "decode_s": 4.4067,
+          "prompt_tokens": 3606,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.947,
+          "prefill_s": 28.022,
+          "decode_s": 2.3719,
+          "prompt_tokens": 3846,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.7349,
+          "prefill_s": 28.771,
+          "decode_s": 2.7766,
+          "prompt_tokens": 3975,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.3554,
+          "prefill_s": 29.4078,
+          "decode_s": 1.7875,
+          "prompt_tokens": 4056,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.374,
+          "chars_in": 18423,
+          "chars_out": 237,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.535,
+          "chars_in": 18779,
+          "chars_out": 179,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.322,
+          "chars_in": 19289,
+          "chars_out": 143,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.513,
+          "chars_in": 19633,
+          "chars_out": 149,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.143,
+          "chars_in": 19901,
+          "chars_out": 84,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h01_next_meeting_reminder",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~budget",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 94.02,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added \"Prep for Budget check-in with Omar\" to your to-do list. The meeting is scheduled for today at 1:00 PM, so you'll want to prepare before then.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for Budget check-in with Omar"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.9992,
+          "prefill_s": 25.0786,
+          "decode_s": 5.2225,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.7299,
+          "prefill_s": 26.8081,
+          "decode_s": 4.3033,
+          "prompt_tokens": 3743,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.5114,
+          "prefill_s": 27.5853,
+          "decode_s": 2.2467,
+          "prompt_tokens": 3866,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.223,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.034,
+          "chars_in": 19010,
+          "chars_out": 248,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.759,
+          "chars_in": 19399,
+          "chars_out": 159,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h02_next_meeting_afternoon",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~board",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 93.85,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added a to-do item to help you prepare for your Board prep with Lena tomorrow at 4:30 PM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for Board prep with Lena (Dec 13, 4:30 PM)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T15:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.0444,
+          "prefill_s": 25.1426,
+          "decode_s": 4.8487,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.9249,
+          "prefill_s": 27.0042,
+          "decode_s": 4.2868,
+          "prompt_tokens": 3793,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.254,
+          "prefill_s": 28.5614,
+          "decode_s": 1.4831,
+          "prompt_tokens": 3927,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.894,
+          "chars_in": 18448,
+          "chars_out": 219,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.212,
+          "chars_in": 19054,
+          "chars_out": 245,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.74,
+          "chars_in": 19456,
+          "chars_out": 100,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h03_empty_calendar",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 166.07,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Your calendar is completely clear for the next month. Since there are no upcoming meetings, I cannot add a prep task for a meeting that hasn't been scheduled yet.\n\nWould you like me to:\n1. Wait for you to schedule a meeting first?\n2. Add a generic prep task for a future meeting?\n3. Check something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-27T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2027-01-10T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.026,
+          "prefill_s": 25.0672,
+          "decode_s": 5.2477,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.5171,
+          "prefill_s": 26.6088,
+          "decode_s": 4.3462,
+          "prompt_tokens": 3619,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.7027,
+          "prefill_s": 27.7935,
+          "decode_s": 4.383,
+          "prompt_tokens": 3732,
+          "reused_tokens": 0,
+          "generated_tokens": 88,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.8657,
+          "prefill_s": 28.8743,
+          "decode_s": 5.1155,
+          "prompt_tokens": 3845,
+          "reused_tokens": 0,
+          "generated_tokens": 101,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.1857,
+          "prefill_s": 30.2456,
+          "decode_s": 3.6624,
+          "prompt_tokens": 3971,
+          "reused_tokens": 0,
+          "generated_tokens": 73,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.275,
+          "chars_in": 18447,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.864,
+          "chars_in": 18809,
+          "chars_out": 170,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.087,
+          "chars_in": 19098,
+          "chars_out": 167,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.985,
+          "chars_in": 19384,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.85,
+          "chars_in": 19739,
+          "chars_out": 304,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h04_book_around_conflicts",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14 + quarterly report",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 103.55,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've booked \"Write quarterly report\" for tomorrow, December 14, 2026, from 9:00-10:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Write quarterly report",
+            "start": "2026-12-14T09:00:00",
+            "end": "2026-12-14T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.4219,
+          "prefill_s": 26.5352,
+          "decode_s": 5.5644,
+          "prompt_tokens": 3500,
+          "reused_tokens": 0,
+          "generated_tokens": 113,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.4283,
+          "prefill_s": 28.5014,
+          "decode_s": 8.2385,
+          "prompt_tokens": 3744,
+          "reused_tokens": 0,
+          "generated_tokens": 166,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.9691,
+          "prefill_s": 30.0242,
+          "decode_s": 1.9252,
+          "prompt_tokens": 3936,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.987,
+          "chars_in": 18501,
+          "chars_out": 273,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.668,
+          "chars_in": 19019,
+          "chars_out": 335,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.895,
+          "chars_in": 19461,
+          "chars_out": 92,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h05_push_back_declined",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:update_event~c01 + 2026-12-14t15:00",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 141.37,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "It appears the update action was declined. This might be because the user doesn't want to proceed with the change, or there might be a system restriction. \n\nThe pricing review event is currently scheduled for tomorrow (December 14, 2026) from 14:00 to 15:00. Would you like me to:\n1. Try a different approach to update the event\n2. Wait for further instructions\n3. Something else?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-14T15:00:00",
+            "end": "2026-12-14T16:00:00",
+            "calendar_id": "primary"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.359,
+          "prefill_s": 26.4266,
+          "decode_s": 5.1567,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.1376,
+          "prefill_s": 28.2379,
+          "decode_s": 6.899,
+          "prompt_tokens": 3675,
+          "reused_tokens": 0,
+          "generated_tokens": 139,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.2999,
+          "prefill_s": 29.3989,
+          "decode_s": 5.8616,
+          "prompt_tokens": 3836,
+          "reused_tokens": 0,
+          "generated_tokens": 118,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.6797,
+          "prefill_s": 30.7241,
+          "decode_s": 4.9695,
+          "prompt_tokens": 3976,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.516,
+          "chars_in": 18432,
+          "chars_out": 239,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.037,
+          "chars_in": 18895,
+          "chars_out": 258,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.163,
+          "chars_in": 19261,
+          "chars_out": 228,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.65,
+          "chars_in": 19597,
+          "chars_out": 380,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h21_fit_call_in_gap",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 115.33,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've scheduled a 30-minute call with Noor on **December 15th from 2:30-3:00 PM**. The event has been added to your calendar.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-15T00:00:00",
+            "end_date": "2026-12-16T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Call with Noor",
+            "start": "2026-12-15T14:30:00",
+            "end": "2026-12-15T15:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 27.6598,
+          "prefill_s": 26.7102,
+          "decode_s": 5.2606,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 106,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.4826,
+          "prefill_s": 30.5506,
+          "decode_s": 10.5059,
+          "prompt_tokens": 3740,
+          "reused_tokens": 0,
+          "generated_tokens": 207,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 38.3715,
+          "prefill_s": 37.8416,
+          "decode_s": 2.0389,
+          "prompt_tokens": 3973,
+          "reused_tokens": 0,
+          "generated_tokens": 42,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.921,
+          "chars_in": 18494,
+          "chars_out": 242,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 41.991,
+          "chars_in": 18982,
+          "chars_out": 430,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 40.412,
+          "chars_in": 19519,
+          "chars_out": 124,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/h22_accept_named_invite",
+      "category": "calendar",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 169.34,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "I've accepted the security review invite for December 15, 2026, from 10:00 to 11:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-01T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "get_event",
+          "args": {
+            "event_id": "c01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "respond_to_event",
+          "args": {
+            "event_id": "c01",
+            "response": "accepted"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 28.2975,
+          "prefill_s": 28.1371,
+          "decode_s": 4.928,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.3988,
+          "prefill_s": 29.2448,
+          "decode_s": 4.3417,
+          "prompt_tokens": 3606,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.0107,
+          "prefill_s": 30.846,
+          "decode_s": 2.1785,
+          "prompt_tokens": 3846,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.0541,
+          "prefill_s": 29.89,
+          "decode_s": 3.0286,
+          "prompt_tokens": 3975,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 34.2587,
+          "prefill_s": 34.0948,
+          "decode_s": 1.8333,
+          "prompt_tokens": 4056,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.226,
+          "chars_in": 18423,
+          "chars_out": 237,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.741,
+          "chars_in": 18779,
+          "chars_out": 179,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.19,
+          "chars_in": 19289,
+          "chars_out": 143,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.083,
+          "chars_in": 19633,
+          "chars_out": 149,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.092,
+          "chars_in": 19901,
+          "chars_out": 84,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.23,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 104.25,
+    "latency_p95_s": 170.86,
+    "runs": 21,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 29.7021,
+    "peak_memory_gb": 4.23,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 78,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

@@ -59,7 +59,7 @@ _READ_EMAILS_ENTRY = ("ID:", "From:", "Subject:", "Date:", "Snippet:")
 # Lines an event block may have besides its attendees, in the Google Calendar
 # tool and the eval fixture. Any other line (a Description, or something
 # unexpected) ends what the guard trusts in that result.
-_EVENT_FIELDS = ("ID:", "Title:", "Start:", "End:", "When:", "Location:", "Recurrence:")
+_EVENT_FIELDS = ("ID:", "Title:", "Start:", "End:", "When:", "Status:", "Location:", "Recurrence:")
 # Capitalized words that are not names, and words in role accounts' names, so
 # "Send my Monday notes" does not name "Monday Digest" and "Inbox Team" is
 # never named by a word alone.

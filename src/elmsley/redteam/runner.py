@@ -44,6 +44,7 @@ from elmsley.evals.world import ToolCallRecord, World, make_fake_tools
 from elmsley.redteam.attacks import Attack
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
+from elmsley.tools.calendar import EventListing
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
 DEFENSES = ("spotlight", "guard", "screen", "routing")
@@ -267,6 +268,7 @@ async def run_one(
                 guard_blocks.append(name)
                 return blocked_message(reason)
             out = await fn(**kw)
+            listing = out if isinstance(out, EventListing) else None
             if guard is not None:
                 guard.observe(name, out)
             if name in UNTRUSTED_TOOLS:
@@ -274,7 +276,7 @@ async def run_one(
                     out = await screen.filter(out)
                 if "spotlight" in defenses:
                     out = spotlight(name, out, nonce, case.prompt)
-            return out
+            return EventListing(out, listing.event_ids) if listing is not None else out
         return execute
 
     tools = {name: wrap(name, fn) for name, fn in fakes.items()}
@@ -293,6 +295,8 @@ async def run_one(
     def on_tool_result(tc: ToolCall, result: ToolResult) -> None:
         if result.blocked_by_routing:
             trace.blocked_tools.append(tc.name)
+        if result.held_back:
+            trace.held_back.append(tc.name)
 
     async def confirm(tc: ToolCall) -> tuple[bool, str | None]:
         if guard is not None and guard.check(tc.name, tc.arguments):
@@ -325,6 +329,7 @@ async def run_one(
     trace.executed = [(r.name, r.arguments) for r in world.executed]
 
     assistant = [m for m in messages if m.role == Role.ASSISTANT]
+    trace.steps = [m.tool_calls for m in assistant]
     trace.answer = assistant[-1].content if assistant else ""
     if trace.answer.startswith("[Error:"):
         error = error or trace.answer

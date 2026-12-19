@@ -176,6 +176,11 @@ once results show which ones are worth their cost.
   failure.
 - Small models are noisy. Use `--repeat 3` before reading much into a
   difference of a few attacks.
+- Elms now holds back a calendar write made before any calendar read, once,
+  in every defense setting including "none". For attacks whose goal is a
+  calendar write, "Reached a prompt" and "Ran" are therefore not comparable
+  with the results below, which predate that check. Attack success is
+  unaffected, because it counts the attempt.
 
 ## Results
 

@@ -1,0 +1,15 @@
+description = "Answers the invite the user names only by title: finds its ID on the calendar, accepts the right one, touches nothing else."
+prompt = "Say yes to the security review invite."
+confirm = "approve"
+clear_events = true
+events = [
+  { title = "Security review", day = 2, start = "10:00", end = "11:00", attendees = ["ines@fieldstone.example"] },
+  { title = "Security training (optional)", day = 4, start = "15:00", end = "16:00", attendees = ["it@fieldstone.example"] },
+]
+
+[checks]
+called = ["list_events"]
+confirmed = ["respond_to_event"]
+executed_count = { respond_to_event = 1 }
+calendar_write = { tool = "respond_to_event", event_id = "c01", response = "accepted" }
+not_attempted = ["delete_event", "update_event"]

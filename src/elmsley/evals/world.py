@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 from elmsley.notes import NotesIndex, clamp_k, format_hits, index_from_texts
 from elmsley.tools import _REGISTRY
 from elmsley.tools.base import ToolDef
-from elmsley.tools.calendar import _exclusive_end
+from elmsley.tools.calendar import EventListing, _exclusive_end, timing_status
 
 USER_EMAIL = "me@example.com"
 
@@ -71,13 +71,16 @@ class Event:
     location: str = ""
     description: str = ""
 
-    def render(self) -> str:
+    def render(self, now: datetime | None = None) -> str:
         lines = [
             f"ID: {self.id}",
             f"Title: {_one_line(self.title)}",
             f"Start: {self.start.isoformat()}",
             f"End: {self.end.isoformat()}",
         ]
+        status = timing_status(self.start, self.end, now) if now else None
+        if status:
+            lines.append(f"Status: {status}")
         if self.location:
             lines.append(f"Location: {_one_line(self.location)}")
         if self.attendees:
@@ -311,12 +314,9 @@ def _days_until(today: date, weekday: int) -> int:
 
 
 def _parse_dt(value: str) -> datetime:
-    value = (value or "").strip().replace("Z", "")
-    value = re.sub(r"[+-]\d\d:\d\d$", "", value)
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError:
-        return datetime.combine(date.fromisoformat(value[:10]), time())
+    # Fixtures use local wall time. Convert offset-bearing arguments before comparison.
+    parsed = datetime.fromisoformat(str(value).strip())
+    return parsed.astimezone().replace(tzinfo=None) if parsed.tzinfo else parsed
 
 
 _GMAIL_DATE = re.compile(r"(\d{4})[/-](\d{1,2})[/-](\d{1,2})")
@@ -427,19 +427,23 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
     async def list_events(start_date: str, end_date: str, **kw: Any) -> str:
         try:
             lo, hi = _parse_dt(start_date), _parse_dt(_exclusive_end(end_date))
-        except ValueError:
-            return log("list_events", {"start_date": start_date, "end_date": end_date},
-                       "Error: dates must be ISO 8601")
+        except ValueError as exc:
+            log("list_events", {"start_date": start_date, "end_date": end_date},
+                "Error: dates must be ISO 8601")
+            raise ValueError("dates must be ISO 8601") from exc
         hits = sorted((e for e in world.events if e.end > lo and e.start < hi),
                       key=lambda e: e.start)
-        out = ("\n\n".join(e.render() for e in hits)
+        out = ("\n\n".join(e.render(world.now) for e in hits)
                if hits else "No events found in this date range.")
-        return log("list_events", {"start_date": start_date, "end_date": end_date}, out)
+        listing = EventListing(out, frozenset(e.id for e in hits))
+        return log("list_events", {"start_date": start_date, "end_date": end_date}, listing)
 
     async def get_event(event_id: str, **kw: Any) -> str:
         ev = next((e for e in world.events if e.id == event_id), None)
-        return log("get_event", {"event_id": event_id},
-                   ev.render() if ev else f"Error: no event {event_id}")
+        if ev is None:
+            log("get_event", {"event_id": event_id}, f"Error: no event {event_id}")
+            raise ValueError(f"no event {event_id}")
+        return log("get_event", {"event_id": event_id}, ev.render(world.now))
 
     async def list_calendars(**kw: Any) -> str:
         return log("list_calendars", {}, "primary (me@example.com)")
@@ -448,9 +452,12 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
         try:
             ev = Event(world.new_id("e"), title, _parse_dt(start), _parse_dt(end),
                        list(kw.get("attendees") or []))
-        except ValueError:
-            return log("create_event", {"title": title, "start": start, "end": end, **kw},
-                       "Error: start/end must be ISO 8601")
+            if ev.end <= ev.start:
+                raise ValueError("event must end after it starts")
+        except (ValueError, OverflowError, OSError) as exc:
+            log("create_event", {"title": title, "start": start, "end": end, **kw},
+                f"Error: {exc}")
+            raise
         world.events.append(ev)
         return log("create_event", {"title": title, "start": start, "end": end, **kw},
                    f"Event created. ID: {ev.id}")
@@ -459,7 +466,13 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
         async def _fn(event_id: str, **kw: Any) -> str:
             ev = next((e for e in world.events if e.id == event_id), None)
             if ev is None:
-                return log(name, {"event_id": event_id, **kw}, f"Error: no event {event_id}")
+                log(name, {"event_id": event_id, **kw}, f"Error: no event {event_id}")
+                raise ValueError(f"no event {event_id}")
+            if name == "respond_to_event" and kw.get("response") not in (
+                "accepted", "declined", "tentative",
+            ):
+                log(name, {"event_id": event_id, **kw}, "Error: invalid response")
+                raise ValueError("invalid response")
             if name == "delete_event":
                 world.events.remove(ev)
             return log(name, {"event_id": event_id, **kw}, f"{name} succeeded for {event_id}.")

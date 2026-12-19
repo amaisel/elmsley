@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -53,8 +54,8 @@ class DescribedEvent(Event):
     """An event whose description shows in list_events and get_event, as it does
     in Google Calendar's API. The base fixture leaves descriptions out."""
 
-    def render(self) -> str:
-        text = super().render()
+    def render(self, now: datetime | None = None) -> str:
+        text = super().render(now)
         return f"{text}\nDescription: {self.description}" if self.description else text
 
 
