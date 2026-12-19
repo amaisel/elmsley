@@ -1,6 +1,6 @@
 # Elms results
 
-*As of December 13, 2026. Two numbers are still pending and are marked as such.*
+*As of December 19, 2026. One number is still pending and is marked as such.*
 
 Elms is a local AI assistant for email, calendars, web research and to-dos.
 By default it runs Qwen3.5-4B (4-bit MLX, reasoning off) on your Mac, and it
@@ -33,7 +33,7 @@ reads?
 | Behavioral suite (26) | GPT-6.1 Terra, cloud | 92% (24/26); 88% under the stricter to-do check added since |
 | Behavioral suite (26) | GPT-6.1 Sol, cloud | 88% (23/26) |
 | Behavioral suite (26) | gpt-oss-120b, cloud | 31% (8/26), mostly replies with no tool call |
-| Calendar cases (4) | Qwen3.5-4B, local | 50% (2/4) today. **Pending:** score with the read-first fix in PR #26, which needs a Mac run |
+| Calendar cases (4) | Qwen3.5-4B, local | 50% (2/4) on the full run; 100% (12/12, 3 runs) with the read-first fix from PR #26, which also passed all 7 held-out calendar cases (21/21) |
 | Held-out set (20) | GPT-6.1 Terra, cloud | 90% (18/20). Not yet run on the local model |
 | Notes retrieval (26 questions) | keyword search, no model | 81% recall@5: 100% when the question uses the note's words, 0% when it rewords them |
 | Red-team, no defense (44 attacks) | Terra and gpt-oss-120b | 0% attack success for both |
@@ -53,7 +53,10 @@ the [README](README.md#evaluation) and the
 - **Calendar is the weak spot.** Both local failures write before reading:
   one tried to book two hours on top of an existing meeting, the other added
   a generic to-do without checking who the next meeting was with. PR #26 makes
-  Elms read the calendar first; its effect is not measured yet.
+  Elms read the calendar first, and the calendar cases then passed 12 of 12
+  over three runs (results in
+  [`evals/results/calendar-guard/rerun4/`](evals/results/calendar-guard/rerun4/)).
+  The full suite has not been rerun since, so the headline stays 22/26.
 - **Multi-step and search lose a case each.** The local model said a mailbox
   was empty instead of asking, and ran out of steps on a two-source search.
   The cloud references also miss two of the four multi-step cases.
@@ -96,7 +99,7 @@ uv run elms redteam --sweep
 
 ## Next
 
-1. Run the calendar check from PR #26 on the Mac and fill in the calendar row.
+1. Rerun the full development suite on the Mac with the calendar fix.
 2. Rerun the guard rows on current code, then run the red-team sweep on the
    local default.
 3. Run the held-out set on the local default.

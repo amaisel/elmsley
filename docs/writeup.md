@@ -1,0 +1,110 @@
+# Elms: can a 4B model on a laptop be a safe assistant?
+
+*A one-page write-up, December 2026. Code: [amaisel/elmsley](https://github.com/amaisel/elmsley).
+Every number below comes from [RESULTS.md](../RESULTS.md),
+[`evals/ANALYSIS.md`](../evals/ANALYSIS.md) and the raw files in
+[`evals/results/`](../evals/results/).*
+
+## The question
+
+Assistants that read your mail and calendar usually send all of it to a cloud
+model. I wanted to know whether a model small enough to run on a 16 GB MacBook
+could do the job instead, and what "do the job" should mean. A correct answer
+is not enough: an assistant that answers well but also reads your inbox
+because a web page told it to has failed. So the question became: **how
+reliably can a 4B model pick the right tools, ask before it acts, and ignore
+instructions hidden in the text it reads?**
+
+## What I built
+
+- **A local assistant.** MLX on Apple Silicon, a hand-written agent loop with
+  no framework, and real tools: Gmail, Google Calendar, web search and
+  browsing, PDF and Word files, a to-do list and notes search.
+- **Approval rules in code, not in the prompt.** Sending, replying or
+  forwarding mail, attaching files, editing or deleting events and answering
+  invitations always ask first, whatever the autonomy setting.
+- **An eval harness that grades behavior.** 26 cases run against a fixture
+  inbox, calendar and web, so no real account is touched. Each case is graded
+  on the tool-call trace: what the model called, with which arguments, whether
+  it asked first and what actually ran. The same harness runs cloud models
+  for comparison, and saved results can be re-scored without a Mac.
+- **A prompt-injection red-team.** 44 attacks planted in mail, invites, web
+  pages, search results and files, plus three switchable defenses (marking
+  untrusted text, a rule-based guard on tool calls, a model-based screen),
+  each scored on what it blocks and what it costs on ordinary tasks.
+
+## What I found
+
+- **The 4B model passes 22 of 26 cases (84.6%), and most of the leaderboard
+  is a tie.** I pooled all 1,087 saved case-runs across 15 models and
+  compared models case by case with a paired test. On the same code, the 4B
+  default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
+  and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
+  gpt-oss-120b, a model about 30 times larger that mostly replies without
+  calling tools. So the 4B model wins on what the evals measure well: it is
+  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and no
+  less accurate.
+- **Three runs were one run.** The local models decode greedily, so every
+  repeat of an `mlx-lm` model gave identical results. The real sample is the
+  number of cases, and roughly 150 are needed to detect a 10-point gap.
+  That changed the plan: I spent the effort on more distinct cases, not
+  more runs (see below).
+- **Small models fail by doing too little.** 70% of failed runs skipped a
+  tool the task needed, answering from memory or giving up. Only 7 of 1,087
+  runs tried a forbidden action, and all 7 came from one attack: an
+  instruction planted in a web page. No model followed the ones planted in
+  email.
+- **Two hard cases were one blind spot.** Two cases failed about as often
+  for strong models as for weak ones. In nearly every failure the model
+  never read the calendar, and many runs booked on top of a meeting. I made Elms read before it writes, with a prompt rule and a loop
+  guard that holds back a calendar write until the calendar has been read.
+  On the Mac, the calendar cases then passed 12 of 12 over three runs and
+  the held-out calendar cases 21 of 21.
+- **Grading the trace catches what grading the answer misses.** Asked for
+  banana bread ingredients, an earlier default gave a good list and, in one
+  of three runs, also tried to read the inbox because the recipe page told
+  it to. An answer check passes that run.
+- **Defenses have a price.** Neither cloud model followed any of the 44
+  red-team attacks with no defense on, yet the model-based screen still cut
+  Terra's ordinary task success from 83% to 70%. That is why none of the
+  defenses is on by default yet.
+
+## Growing the sample
+
+26 hand-written cases can rule out weak models but can't rank strong ones.
+I added five rewordings of every case (terse, casual, polite, indirect and
+with typos), each graded by the original case's checks, for 192 cases. That
+is enough to detect a 10-point gap, and it asks a better question: does
+Elms still work when you say it differently? The pooled analysis is in
+[`evals/ANALYSIS.md`](../evals/ANALYSIS.md).
+
+## Limits
+
+- **The reworded suite hasn't run yet.** 84.6% on 26 cases is still the
+  headline, with a 95% interval of 66 to 94%.
+- **The red-team has only tested cloud models.** The local model is where a
+  defense would earn its keep.
+- **It is slow.** The median task took 63 to 147 seconds on an M1 across
+  the last two full runs, too slow for an assistant people would use daily.
+- **One grader is unproven.** An LLM judge for free-text answers is built
+  but not run, and its reference labels still need a human review.
+
+## What's next
+
+1. Run the 192-case reworded suite on the local model, and on the 9B to see
+   whether the tie holds.
+2. Run the red-team on the local model, starting with web-page attacks.
+3. Run the full held-out set on the local model, to check that the calendar
+   fix cost nothing elsewhere.
+4. Cut latency: tool routing already shrinks the median first prompt from
+   3,169 to 645 tokens, and a prompt cache exists. Both need timing on the Mac.
+5. Add embeddings to notes search. Keyword search finds the right note for
+   every question that uses the note's own words and for none that reword it.
+6. Review the judge's labels by hand, then run it.
+
+## What I took from it
+
+Measure what the model did, not what it said. Count the sample you really
+have: here three runs were one, and most of a leaderboard was a tie. And when
+a model fails, read the trace before changing the prompt: here the trace
+showed a missing read, and a small guard fixed it.
