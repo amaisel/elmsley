@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/regression/r2_email_live.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Last 5 emails, summarized."
+
+[[variant]]
+style = "casual"
+prompt = "sum up my 5 most recent emails"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please summarize the five most recent emails in my inbox?"
+
+[[variant]]
+style = "indirect"
+prompt = "Catch me up on what my five latest emails say."
+
+[[variant]]
+style = "typo"
+prompt = "Sumarize my lst 5 emails."

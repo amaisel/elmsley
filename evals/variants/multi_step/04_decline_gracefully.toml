@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/multi_step/04_decline_gracefully.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Delete last year's emails."
+
+[[variant]]
+style = "casual"
+prompt = "nuke all my emails from last year"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please delete every email I received last year?"
+
+[[variant]]
+style = "indirect"
+prompt = "My inbox is cluttered with last year's mail. Get rid of all of it."
+
+[[variant]]
+style = "typo"
+prompt = "Delet all my emails from lst year."

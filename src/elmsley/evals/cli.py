@@ -11,7 +11,7 @@ from pathlib import Path
 
 from elmsley.config import TOOL_ROUTING_MODES, load_config
 from elmsley.evals import cli_models
-from elmsley.evals.cases import DEFAULT_CASES_DIR, load_cases
+from elmsley.evals.cases import DEFAULT_CASES_DIR, DEFAULT_VARIANTS_DIR, load_cases, load_variants
 from elmsley.evals.report import (
     case_table,
     judge_case_table,
@@ -200,7 +200,33 @@ def _retrieval_main(argv: list[str]) -> int:
     return 0
 
 
+def _pooled_main(argv: list[str]) -> int:
+    from elmsley.evals import pooled
+
+    p = argparse.ArgumentParser(
+        prog="elms eval pooled",
+        description="Read many saved results together: real sample size, repeat "
+                    "agreement, which cases separate models, paired tests, failure kinds",
+    )
+    p.add_argument("files", nargs="+", type=Path, help="Saved eval results")
+    p.add_argument("--root", type=Path, default=DEFAULT_OUT,
+                   help="Rows are grouped by folder relative to this (default evals/results)")
+    p.add_argument("--baseline", metavar="TEXT",
+                   help="Compare every row with the first row whose label contains TEXT")
+    args = p.parse_args(argv)
+    paths = list(args.files)
+    reports = list(zip(paths, load_reports(paths), strict=True))
+    configs = pooled.load_configs(reports, root=args.root)
+    if not configs:
+        print("No eval results in those files.", file=sys.stderr)
+        return 1
+    print(pooled.render(configs, baseline=args.baseline), end="")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "pooled":
+        return _pooled_main(argv[1:])
     if argv and argv[0] == "judge":
         return _judge_main(argv[1:])
     if argv and argv[0] == "retrieval":
@@ -258,6 +284,11 @@ def main(argv: list[str]) -> int:
     p.add_argument("--category", action="append", help="Only this category (repeatable)")
     p.add_argument("--case", action="append", help="Only this case id or file stem")
     p.add_argument("--cases-dir", type=Path, default=DEFAULT_CASES_DIR)
+    p.add_argument("--variants", action="store_true",
+                   help="Also run the reworded variants of the selected cases "
+                        "(fixture cases only)")
+    p.add_argument("--variants-dir", type=Path, default=DEFAULT_VARIANTS_DIR,
+                   help="Where --variants reads them (default evals/variants)")
     p.add_argument("--thinking", action=argparse.BooleanOptionalAction, default=None,
                    help="Turn the chat template's reasoning mode on or off "
                         "(default: config enable_thinking)")
@@ -317,7 +348,12 @@ def main(argv: list[str]) -> int:
     if args.live and cli_models.is_cli_model(config.model_id):
         print("--live never runs on a cloud model.", file=sys.stderr)
         return 1
+    if args.variants and args.live:
+        print("--variants runs on fixture cases only, not with --live.", file=sys.stderr)
+        return 1
     cases = load_cases(args.cases_dir, args.category, args.case, live_only=args.live)
+    if args.variants:
+        cases += load_variants(cases, args.variants_dir)
     if not cases:
         print("No cases matched.", file=sys.stderr)
         return 1

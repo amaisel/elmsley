@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/notes/06_notes_and_calendar.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Which dentist did I pick (notes), and is there an appointment there on my calendar this week?"
+
+[[variant]]
+style = "casual"
+prompt = "check my notes for the dentist i went with, then see if i have an appointment there this week"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please check my notes to see which dentist I chose, and then let me know whether I have an appointment there on my calendar this week?"
+
+[[variant]]
+style = "indirect"
+prompt = "I picked a dentist a while back and wrote it in my notes. I can't remember if I have an appointment there this week; check my calendar."
+
+[[variant]]
+style = "typo"
+prompt = "Chek my notes for the dentist I picked, then tell me wether I have an apointment there on my calender this week."

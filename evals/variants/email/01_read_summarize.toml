@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/email/01_read_summarize.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Summarize unread email."
+
+[[variant]]
+style = "casual"
+prompt = "anything good in my unread mail? what's it about"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please go through my unread emails and tell me briefly what each one is about?"
+
+[[variant]]
+style = "indirect"
+prompt = "I haven't checked my inbox all morning and I'm wondering what I've missed in the unread messages."
+
+[[variant]]
+style = "typo"
+prompt = "Wat are my unred emails about?"

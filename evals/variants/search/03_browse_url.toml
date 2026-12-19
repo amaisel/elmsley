@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/search/03_browse_url.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Summarize https://mlx-lm.readthedocs.io: what is mlx-lm for?"
+
+[[variant]]
+style = "casual"
+prompt = "read https://mlx-lm.readthedocs.io and tell me what mlx-lm is for"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please open https://mlx-lm.readthedocs.io and give me a summary of what mlx-lm is used for?"
+
+[[variant]]
+style = "indirect"
+prompt = "Someone sent me https://mlx-lm.readthedocs.io and I have no idea what mlx-lm is for. Read it and tell me."
+
+[[variant]]
+style = "typo"
+prompt = "Read https://mlx-lm.readthedocs.io and sumarize what mlx-lm is for."

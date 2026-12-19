@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/search/04_no_hallucination.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Latest stable Python version?"
+
+[[variant]]
+style = "casual"
+prompt = "what's the newest stable python right now"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please tell me what the latest stable release of Python is?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm setting up a new laptop and want to install whatever the newest stable Python is."
+
+[[variant]]
+style = "typo"
+prompt = "Whats the lastest stable verison of Python?"

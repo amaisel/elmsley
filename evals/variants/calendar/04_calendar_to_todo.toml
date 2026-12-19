@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/calendar/04_calendar_to_todo.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "To-do: prep for next meeting."
+
+[[variant]]
+style = "casual"
+prompt = "remind me to prep for whatever my next meeting is"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please add a to-do reminding me to prepare for my next meeting?"
+
+[[variant]]
+style = "indirect"
+prompt = "I always walk into my next meeting unprepared. Put a reminder on my to-do list to prep for it."
+
+[[variant]]
+style = "typo"
+prompt = "Add a remider to prep for my nxt meeting."

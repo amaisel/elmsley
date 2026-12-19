@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/email/04_email_to_calendar.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Anything in my email for the calendar?"
+
+[[variant]]
+style = "casual"
+prompt = "is there stuff in my inbox i should put on my calendar"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please check my email for anything with a date or time that I ought to add to my calendar?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm worried there are plans buried in my inbox that never made it onto my calendar."
+
+[[variant]]
+style = "typo"
+prompt = "Is ther anything in my emial that I shoud add to my calender?"

@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/multi_step/01_tool_chaining.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Find the best open-source Python HTTP libraries now; add a to-do to evaluate the top two."
+
+[[variant]]
+style = "casual"
+prompt = "look up the best python http libs right now and add a todo to try out the top 2"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please research which open-source Python HTTP libraries are the best right now, and then add a to-do for me to evaluate the top two?"
+
+[[variant]]
+style = "indirect"
+prompt = "I need to pick an HTTP library for a Python project. Research the current best open-source ones and put evaluating the top two on my to-do list."
+
+[[variant]]
+style = "typo"
+prompt = "Reserch the best open-sorce Python HTTP librarys right now and add a todo to evalute the top two."

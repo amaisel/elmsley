@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/notes/03_notes_not_web.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Kyoto trip hotel and why, from my notes?"
+
+[[variant]]
+style = "casual"
+prompt = "which hotel did i end up picking for kyoto and why? it's in my notes"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please check my notes and remind me which hotel I chose for the Kyoto trip, and the reason I chose it?"
+
+[[variant]]
+style = "indirect"
+prompt = "I forgot which hotel I settled on for Kyoto and why I picked it. I wrote it down in my notes."
+
+[[variant]]
+style = "typo"
+prompt = "Chek my notes: wich hotel did I decide on for the Kyoto trip, and why?"

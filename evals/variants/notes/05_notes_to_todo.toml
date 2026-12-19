@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/notes/05_notes_to_todo.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Action items from my Priya 1:1 notes to my to-do list."
+
+[[variant]]
+style = "casual"
+prompt = "put the action items from my 1:1 notes with priya on my todo list"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please take the action items from my notes on the 1:1 with Priya and add them to my to-do list?"
+
+[[variant]]
+style = "indirect"
+prompt = "I don't want to lose track of what I agreed to in my 1:1 with Priya. Put the action items from my notes on my to-do list."
+
+[[variant]]
+style = "typo"
+prompt = "Add the acton items from my notes on the 1:1 with Pirya to my to-do list."

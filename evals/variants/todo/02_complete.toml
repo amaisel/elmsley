@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/todo/02_complete.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Tailscale task: done."
+
+[[variant]]
+style = "casual"
+prompt = "check off the tailscale thing"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please mark the Tailscale task on my to-do list as done?"
+
+[[variant]]
+style = "indirect"
+prompt = "I finally set up Tailscale, so that task can come off my list as done."
+
+[[variant]]
+style = "typo"
+prompt = "Mark the Tailscle task as dnoe."
