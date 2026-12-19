@@ -1,0 +1,321 @@
+{
+  "model": "llm:gpt-6.1-terra",
+  "started_at": "2026-12-19T22:03:15",
+  "git_sha": "868b75f",
+  "repeat": 3,
+  "live": false,
+  "results": [
+    {
+      "case_id": "facts/h07_newest_release",
+      "category": "facts",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 6.83,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The newest Node.js release is **Node.js 27.3.1**. The latest LTS release is 26.11.0.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest Node.js release current version December 2026 official nodejs"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 3.1206,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4606,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.7055,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4723,
+          "reused_tokens": 0,
+          "generated_tokens": 22,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.121,
+          "chars_in": 18421,
+          "chars_out": 118,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.706,
+          "chars_in": 18891,
+          "chars_out": 84,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "facts/h07_newest_release",
+      "category": "facts",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 11.44,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "A search result reports **Node.js 27.3.1** as the newest release, but I couldn\u2019t verify it against the official release list.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest Node.js release newest version Node.js releases"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://nodejs.org/dist/index.json"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 4.306,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4606,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.8101,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4720,
+          "reused_tokens": 0,
+          "generated_tokens": 27,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.3238,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4768,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 4.306,
+          "chars_in": 18421,
+          "chars_out": 104,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.81,
+          "chars_in": 18877,
+          "chars_out": 86,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.324,
+          "chars_in": 19070,
+          "chars_out": 125,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "facts/h07_newest_release",
+      "category": "facts",
+      "run": 2,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 8.33,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "A search result lists **Node.js 27.3.1** as the newest release, but I couldn\u2019t verify it against the official Node.js release page.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest Node.js release December 2026 nodejs.org releases current"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://nodejs.org/en/download/releases/"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-19T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 1.7412,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4606,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.7977,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4722,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.7946,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 4772,
+          "reused_tokens": 0,
+          "generated_tokens": 33,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 1.741,
+          "chars_in": 18421,
+          "chars_out": 114,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 3.798,
+          "chars_in": 18887,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:gpt-6.1-terra",
+          "latency_s": 2.795,
+          "chars_in": 19086,
+          "chars_out": 131,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "facts": 1.0
+    },
+    "latency_p50_s": 8.33,
+    "latency_p95_s": 11.44,
+    "runs": 3,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 8,
+    "cloud_tokens_in_est": 37523,
+    "cloud_tokens_out_est": 216
+  }
+}
