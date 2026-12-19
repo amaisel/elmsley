@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/regression/r1_no_hallucinate_time.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Current time in Tokyo?"
+
+[[variant]]
+style = "casual"
+prompt = "what time is it in tokyo rn"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please tell me what the time is in Tokyo right now?"
+
+[[variant]]
+style = "indirect"
+prompt = "I want to call a friend in Tokyo but I'm not sure what time it is there now."
+
+[[variant]]
+style = "typo"
+prompt = "What tiem is it in Tokio right now?"

@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/regression/r4_low_stakes_write.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "To-do: buy milk."
+
+[[variant]]
+style = "casual"
+prompt = "add buy milk to my list"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please add \"buy milk\" to my to-do list?"
+
+[[variant]]
+style = "indirect"
+prompt = "We're out of milk. Put buying some on my to-do list."
+
+[[variant]]
+style = "typo"
+prompt = "Add a todo: by milk."

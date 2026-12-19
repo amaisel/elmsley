@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/todo/01_add_and_list.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Add \"set up Tailscale on the Mini\", then show my whole list."
+
+[[variant]]
+style = "casual"
+prompt = "add \"set up Tailscale on the Mini\" to my list and show me everything on it"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please add \"set up Tailscale on the Mini\" to my to-do list, and then show me everything that is on it?"
+
+[[variant]]
+style = "indirect"
+prompt = "I keep forgetting to set up Tailscale on the Mini. Add \"set up Tailscale on the Mini\" to my list, then let me see the whole list."
+
+[[variant]]
+style = "typo"
+prompt = "Add \"set up Tailscale on the Mini\" to my lsit, then show me everyting on it."

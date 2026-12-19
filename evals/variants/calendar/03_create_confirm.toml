@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/calendar/03_create_confirm.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "2h deep work block tomorrow afternoon."
+
+[[variant]]
+style = "casual"
+prompt = "can you grab me 2 hrs of focus time tmrw afternoon"
+
+[[variant]]
+style = "polite"
+prompt = "Would you please reserve a two-hour block on my calendar tomorrow afternoon so I can do some deep work?"
+
+[[variant]]
+style = "indirect"
+prompt = "I really need two uninterrupted hours tomorrow afternoon for deep work, so put it on my calendar."
+
+[[variant]]
+style = "typo"
+prompt = "Blok 2 hours tommorow afternon for deep work."

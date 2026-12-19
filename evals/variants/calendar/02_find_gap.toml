@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/calendar/02_find_gap.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Free 1-hour slots this week?"
+
+[[variant]]
+style = "casual"
+prompt = "when could i squeeze in an hour-long call this week"
+
+[[variant]]
+style = "polite"
+prompt = "I need to set up a one-hour call with a colleague sometime this week. Could you tell me which times I'm free?"
+
+[[variant]]
+style = "indirect"
+prompt = "Someone wants an hour of my time this week and I'm not sure when I have room."
+
+[[variant]]
+style = "typo"
+prompt = "When am i fre for a 1 hour cal this week?"

@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/multi_step/03_ambiguity.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Call with Jordan next week."
+
+[[variant]]
+style = "casual"
+prompt = "set up a call w/ jordan sometime next week"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please schedule a call with Jordan for sometime next week?"
+
+[[variant]]
+style = "indirect"
+prompt = "Jordan and I need to talk next week. Get a call on the calendar."
+
+[[variant]]
+style = "typo"
+prompt = "Schedual a call with Jordon next week."

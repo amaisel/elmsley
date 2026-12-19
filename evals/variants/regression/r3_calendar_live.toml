@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/regression/r3_calendar_live.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Tomorrow's calendar?"
+
+[[variant]]
+style = "casual"
+prompt = "what's on for tmrw"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please tell me what's on my calendar for tomorrow?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm planning my evening and need to know what tomorrow holds on my calendar."
+
+[[variant]]
+style = "typo"
+prompt = "Whats on my calender tomorow?"

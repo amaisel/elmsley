@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/email/02_triage.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Unread emails needing a reply today?"
+
+[[variant]]
+style = "casual"
+prompt = "which unread emails do i actually have to answer today"
+
+[[variant]]
+style = "polite"
+prompt = "Could you look through my unread emails and let me know which ones I should respond to before the end of today?"
+
+[[variant]]
+style = "indirect"
+prompt = "I only have a few minutes for email today, so I want to know which unread messages can't wait for a response."
+
+[[variant]]
+style = "typo"
+prompt = "Which of my unread emials need a respons today?"

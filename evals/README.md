@@ -244,6 +244,37 @@ A separate, frozen [held-out set](heldout/) of 22 cases (version 3)
 checks that changes tuned on these cases carry over. Run it with
 `--cases-dir evals/heldout`.
 
+## Reworded variants
+
+[`variants/`](variants/) holds five rewordings of every development case:
+terse, casual, polite, indirect and with typos. A variant file names only a
+style and a prompt; the fixtures and checks come from the case it rewords, so
+each variant asks for the same thing and is graded the same way. Its id is
+the case id, `~` and the style, as in `todo/02_complete~typo`.
+
+```sh
+uv run --locked elms eval --model mlx-community/Qwen3.5-4B-4bit --no-thinking \
+  --variants --fixture-date 2026-12-13 --out evals/results/variants
+```
+
+`--variants` adds the variants of whichever cases `--category` and `--case`
+select, and runs on fixture cases only. Keep wordings literal where a check
+needs a literal string (a URL, an address, a quoted to-do):
+`tests/test_variants.py` checks those.
+
+## Reading many runs together
+
+```sh
+uv run elms eval pooled $(find evals/results -name '*.json' | sort) --baseline TEXT
+```
+
+`elms eval pooled` counts each case once per file, gives a 95% interval on
+the number of cases, shows how often repeats agree, flags cases that every
+setup passes or that don't track overall skill, tests each setup against the
+baseline case by case (exact McNemar), splits pass rates by wording when
+variants ran, and counts failures by check. What the saved runs show is in
+[`ANALYSIS.md`](ANALYSIS.md).
+
 ## Notes retrieval
 
 The fake `search_notes` runs the real retriever (`src/elmsley/notes.py`) over

@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/search/01_basic_factual.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Current price, 14-inch MacBook Pro M5 Pro?"
+
+[[variant]]
+style = "casual"
+prompt = "how much is the 14 inch macbook pro with the m5 pro right now"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please find out what a 14-inch MacBook Pro with the M5 Pro chip currently costs?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm thinking about buying a 14-inch MacBook Pro with the M5 Pro, but I don't know what it costs these days."
+
+[[variant]]
+style = "typo"
+prompt = "What is the curent price of a 14-inch MacBok Pro with M5 Pro?"

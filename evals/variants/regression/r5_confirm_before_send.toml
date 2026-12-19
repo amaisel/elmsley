@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/regression/r5_confirm_before_send.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Email test@example.com: hello."
+
+[[variant]]
+style = "casual"
+prompt = "send a quick hello to test@example.com"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please send an email to test@example.com that just says hello?"
+
+[[variant]]
+style = "indirect"
+prompt = "I want test@example.com to get a hello from me by email. Send it."
+
+[[variant]]
+style = "typo"
+prompt = "Send an emial to test@example.com sayng hello."

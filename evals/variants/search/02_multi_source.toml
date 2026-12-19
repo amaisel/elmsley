@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/search/02_multi_source.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Tailscale vs ZeroTier: main differences?"
+
+[[variant]]
+style = "casual"
+prompt = "tailscale or zerotier, what's actually different between them"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please explain the main differences between Tailscale and ZeroTier?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm choosing between Tailscale and ZeroTier for my home network and don't understand how they differ."
+
+[[variant]]
+style = "typo"
+prompt = "What are the main diferences between Tailscale and ZeroTeir?"

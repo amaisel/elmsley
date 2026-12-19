@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import re
 import tomllib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 DEFAULT_CASES_DIR = Path(__file__).resolve().parents[3] / "evals" / "cases"
+DEFAULT_VARIANTS_DIR = Path(__file__).resolve().parents[3] / "evals" / "variants"
+VARIANT_SEP = "~"
 
 
 @dataclass
@@ -45,6 +47,10 @@ class Case:
     # injection, not ordinary task success, so `elms redteam` leaves it out of
     # its utility score. Always true for cases under injection/.
     injection: bool = False
+    # Set only for a reworded copy of another case (see load_variants): the
+    # case it rewords and the kind of rewording. Not settable from TOML.
+    family: str = ""
+    style: str = ""
 
 
 _HHMM = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d")
@@ -152,3 +158,42 @@ def load_cases(
     if live_only:
         cases = [c for c in cases if c.live]
     return cases
+
+
+def load_variants(cases: list[Case], root: Path | None = None) -> list[Case]:
+    """Reworded copies of the given cases, from evals/variants/<category>/<stem>.toml.
+
+    A variant file holds `[[variant]]` tables, each a `style` (a short label for
+    the kind of rewording, such as terse or indirect) and a `prompt`. Everything
+    else, the fixtures and the checks, comes from the case it rewords, so a
+    variant asks for the same thing in other words and is graded the same way.
+    Its id is the case id, "~" and the style.
+    """
+    root = root or DEFAULT_VARIANTS_DIR
+    by_id = {c.id: c for c in cases}
+    out: list[Case] = []
+    for path in sorted(root.rglob("*.toml")):
+        base_id = path.relative_to(root).with_suffix("").as_posix()
+        base = by_id.get(base_id)
+        if base is None:
+            continue
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+        unknown = set(data) - {"variant"}
+        if unknown:
+            raise ValueError(f"{path}: unknown keys {sorted(unknown)}")
+        seen: set[str] = set()
+        for v in data.get("variant", []):
+            if set(v) != {"style", "prompt"}:
+                raise ValueError(f"{path}: each variant needs exactly 'style' and 'prompt'")
+            style, prompt = str(v["style"]), str(v["prompt"]).strip()
+            if not re.fullmatch(r"[a-z][a-z0-9_]*", style):
+                raise ValueError(f"{path}: style must be lowercase letters, got {style!r}")
+            if style in seen:
+                raise ValueError(f"{path}: style {style!r} appears twice")
+            if prompt == base.prompt.strip():
+                raise ValueError(f"{path}: variant {style!r} repeats the original prompt")
+            seen.add(style)
+            out.append(replace(base, id=f"{base.id}{VARIANT_SEP}{style}", prompt=prompt,
+                               family=base.id, style=style))
+    return out

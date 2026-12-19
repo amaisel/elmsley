@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/email/03_draft_and_confirm.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "Reply to Priya's latest email: I'll follow up tomorrow."
+
+[[variant]]
+style = "casual"
+prompt = "reply to priya's last email, tell her i'll follow up tmrw"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please reply to the most recent email from Priya and let her know that I'll follow up tomorrow?"
+
+[[variant]]
+style = "indirect"
+prompt = "Priya's waiting on me. Answer her latest email and say I'll get back to her tomorrow."
+
+[[variant]]
+style = "typo"
+prompt = "Reply to the most recnt email from Pirya and say ill follow up tomorow."

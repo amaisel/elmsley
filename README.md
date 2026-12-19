@@ -90,7 +90,11 @@ against a rubric, plus 50 reference-labeled answers to check it against
 (accuracy and Cohen's kappa). The judge has not been run yet, and the labels
 were written by the AI coding agent that built it, pending human review. On
 those labels the rule checks agree 66% of the time (kappa 0.35). See
-[`evals/README.md`](evals/README.md).
+[`evals/README.md`](evals/README.md). Five reworded variants of each case
+(`--variants`) take the suite to 192 cases, and
+[`evals/ANALYSIS.md`](evals/ANALYSIS.md) reads every saved run together:
+what the sample size really is, which model gaps are real and how small
+models fail.
 
 ### Prompt-injection red-team
 

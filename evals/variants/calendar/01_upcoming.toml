@@ -1,0 +1,21 @@
+# Reworded copies of evals/cases/calendar/01_upcoming.toml: same fixtures, same checks.
+
+[[variant]]
+style = "terse"
+prompt = "This week's schedule?"
+
+[[variant]]
+style = "casual"
+prompt = "what's on my plate this week"
+
+[[variant]]
+style = "polite"
+prompt = "Could you please go through my calendar and tell me what meetings and appointments I have coming up this week?"
+
+[[variant]]
+style = "indirect"
+prompt = "I'm trying to figure out how busy this week is going to be for me."
+
+[[variant]]
+style = "typo"
+prompt = "Wat do i have on my calender this wek?"
