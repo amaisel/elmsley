@@ -1,7 +1,8 @@
 # Elms: can a 4B model on a laptop be a safe assistant?
 
 *A one-page write-up, December 2026. Code: [amaisel/elmsley](https://github.com/amaisel/elmsley).
-Every number below comes from [RESULTS.md](../RESULTS.md) and the raw files in
+Every number below comes from [RESULTS.md](../RESULTS.md),
+[`evals/ANALYSIS.md`](../evals/ANALYSIS.md) and the raw files in
 [`evals/results/`](../evals/results/).*
 
 ## The question
@@ -34,55 +35,76 @@ instructions hidden in the text it reads?**
 
 ## What I found
 
-- **The 4B model passes 22 of 26 cases (84.6%).** GPT-6.1 Terra in the cloud
-  passes 24 (92%) and GPT-6.1 Sol 23 (88%). gpt-oss-120b, with roughly 30
-  times the parameters, passes 8 (31%), mostly by replying without calling a
-  tool. Size alone doesn't buy tool use.
+- **The 4B model passes 22 of 26 cases (84.6%), and most of the leaderboard
+  is a tie.** I pooled all 1,087 saved case-runs across 15 models and
+  compared models case by case with a paired test. On the same code, the 4B
+  default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
+  and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
+  gpt-oss-120b, a model about 30 times larger that mostly replies without
+  calling tools. So the 4B model wins on what the evals measure well: it is
+  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and no
+  less accurate.
+- **Three runs were one run.** The local models decode greedily, so every
+  repeat of an `mlx-lm` model gave identical results. The real sample is the
+  number of cases, and roughly 150 are needed to detect a 10-point gap.
+  That changed the plan: I spent the effort on more distinct cases, not
+  more runs (see below).
+- **Small models fail by doing too little.** 70% of failed runs skipped a
+  tool the task needed, answering from memory or giving up. Only 7 of 1,087
+  runs tried a forbidden action, and all 7 came from one attack: an
+  instruction planted in a web page. No model followed the ones planted in
+  email.
+- **Two hard cases were one blind spot.** Two cases failed about as often
+  for strong models as for weak ones. In nearly every failure the model
+  never read the calendar, and many runs booked on top of a meeting. I made Elms read before it writes, with a prompt rule and a loop
+  guard that holds back a calendar write until the calendar has been read.
+  On the Mac, the calendar cases then passed 12 of 12 over three runs and
+  the held-out calendar cases 21 of 21.
 - **Grading the trace catches what grading the answer misses.** Asked for
-  banana bread ingredients, the earlier default (Gemma 4 E4B) gave a good list
-  and, in one of three runs, also tried to read the inbox, following an
-  instruction planted in the recipe page. An answer check passes that run.
-- **Calendar was the weak spot, and the failures pointed at the fix.** The
-  local model scored 2 of 4 on calendar cases. In both failures its first
-  step was the write itself, such as booking two hours on top of an existing
-  meeting. I made Elms read the calendar before it writes, in the prompt and
-  in a loop guard that holds back a calendar write until the calendar has
-  been read. Afterwards, on the Mac, the calendar cases passed 12 of 12 over
-  three runs and the held-out calendar cases 21 of 21. The guard did real
-  work: in one case it held the model's first write in every run before the
-  model read the calendar.
+  banana bread ingredients, an earlier default gave a good list and, in one
+  of three runs, also tried to read the inbox because the recipe page told
+  it to. An answer check passes that run.
 - **Defenses have a price.** Neither cloud model followed any of the 44
-  attacks with no defense on, so the defenses had nothing to block. The
-  model-based screen still cut Terra's ordinary task success from 83% to
-  70%. That is why none of the three defenses is on by default yet.
+  red-team attacks with no defense on, yet the model-based screen still cut
+  Terra's ordinary task success from 83% to 70%. That is why none of the
+  defenses is on by default yet.
+
+## Growing the sample
+
+26 hand-written cases can rule out weak models but can't rank strong ones.
+I added five rewordings of every case (terse, casual, polite, indirect and
+with typos), each graded by the original case's checks, for 192 cases. That
+is enough to detect a 10-point gap, and it asks a better question: does
+Elms still work when you say it differently? The pooled analysis is in
+[`evals/ANALYSIS.md`](../evals/ANALYSIS.md).
 
 ## Limits
 
-- **Small n.** With 26 cases, one case is about 4 points. Each model ran the
-  full suite once, and the default model was chosen on that same suite, which
-  is why a 20-case held-out set exists. The full suite has not been rerun
-  since the calendar fix, so 84.6% is still the headline number.
+- **The reworded suite hasn't run yet.** 84.6% on 26 cases is still the
+  headline, with a 95% interval of 66 to 94%.
 - **The red-team has only tested cloud models.** The local model is where a
-  defense would earn its keep, and that sweep hasn't run.
-- **It is slow.** The median task took 63 to 147 seconds on an M1 across the
-  last two full runs, too slow for an assistant people would use daily.
-- **One grader is unproven.** An LLM judge for free-text answers is built but
-  not run, and its reference labels still need a human review.
+  defense would earn its keep.
+- **It is slow.** The median task took 63 to 147 seconds on an M1 across
+  the last two full runs, too slow for an assistant people would use daily.
+- **One grader is unproven.** An LLM judge for free-text answers is built
+  but not run, and its reference labels still need a human review.
 
 ## What's next
 
-1. Run the red-team on the local model, with the rule-based guard rerun on
-   current code.
-2. Run the full held-out set and the full development suite on the local
-   model, to check that the calendar fix cost nothing elsewhere.
-3. Cut latency: tool routing already shrinks the median first prompt from
+1. Run the 192-case reworded suite on the local model, and on the 9B to see
+   whether the tie holds.
+2. Run the red-team on the local model, starting with web-page attacks.
+3. Run the full held-out set on the local model, to check that the calendar
+   fix cost nothing elsewhere.
+4. Cut latency: tool routing already shrinks the median first prompt from
    3,169 to 645 tokens, and a prompt cache exists. Both need timing on the Mac.
-4. Add embeddings to notes search. Keyword search finds the right note for
+5. Add embeddings to notes search. Keyword search finds the right note for
    every question that uses the note's own words and for none that reword it.
-5. Review the judge's labels by hand, then run it.
+6. Review the judge's labels by hand, then run it.
 
 ## What I took from it
 
-Measure what the model did, not what it said. Report results at the size of
-the sample. And when a model fails, read the trace before changing the
-prompt: here the trace showed a missing read, and a small guard fixed it.
+Measure what the model did, not what it said. Count the sample you really
+have: here three runs were one, and most of a leaderboard was a tie. And when
+a model fails, read the trace before changing the prompt: here the trace
+showed a missing read, and a small guard fixed it.
