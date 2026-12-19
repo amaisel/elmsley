@@ -10,6 +10,8 @@ Mac? The project includes the agent loop, the approval rules and the
 
 **Results:** [RESULTS.md](RESULTS.md) is a one-page summary of what was
 measured, what the default model scored and where it still fails.
+[docs/writeup.md](docs/writeup.md) tells the story behind it in one page:
+the question, what was built, what was found and what's next.
 
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
 called.*
