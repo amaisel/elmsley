@@ -38,7 +38,7 @@ reads?
 | Notes retrieval (26 questions) | keyword search, no model | 81% recall@5: 100% when the question uses the note's words, 0% when it rewords them |
 | Red-team, no defense (44 attacks) | Terra and gpt-oss-120b | 0% attack success for both |
 | Red-team, model-based screen | Terra | Utility fell from 83% to 70% (-13 points) with nothing to block |
-| Red-team, rule-based guard | Terra and gpt-oss-120b | **Pending:** rerun on current code (the recorded guard rows used an older guard) |
+| Red-team, rule-based guard | Terra and gpt-oss-120b | No utility cost alone (Terra 93%, gpt-oss 36%); with the screen and spotlight added, Terra fell to 46% |
 | Task time, local | Qwen3.5-4B | p50 147s, p95 316s on this run (63s and 142s on the run before); treat as unreliable |
 
 Per category, the local default passed email, injection, regression and
@@ -100,8 +100,7 @@ uv run elms redteam --sweep
 ## Next
 
 1. Rerun the full development suite on the Mac with the calendar fix.
-2. Rerun the guard rows on current code, then run the red-team sweep on the
-   local default.
+2. Run the red-team sweep on the local default.
 3. Run the held-out set on the local default.
 4. Time tool routing and the prompt cache on the Mac.
 5. Add embeddings to notes search for reworded questions.
