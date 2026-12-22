@@ -19,14 +19,7 @@ Each case counts once: its mean over that file's runs. The interval is a Wilson 
 
 | Configuration | Code | Cases | Runs per case | Score | 95% interval (cases) | Repeats agree | p50 |
 |---|---|---|---|---|---|---|---|
-| Qwen3.5-4B-4bit (no thinking) · variants-2026-12-22 | several | 192 | 1 | 90% | 83%–96% | – | 68s |
-
-## Cases
-
-Cases that at least three configurations with 20 or more cases ran. Discrimination is the correlation between passing this case and the score on the other cases; near zero or below, the case doesn't separate stronger configurations from weaker ones.
-
-| Case | Configurations | Pass rate | Discrimination | Note |
-|---|---|---|---|---|
+| Qwen3.5-4B-4bit (no thinking) · variants-2026-12-22 | several | 192 (32 cases) | 1 | 90% | 83%–96% | – | 68s |
 
 ## Wording
 

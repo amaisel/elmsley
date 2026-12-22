@@ -153,7 +153,46 @@ def test_wording_effect_is_paired_by_case() -> None:
     row = pooled.wording_effect_table(cfgs).splitlines()[2]
     # d per case: 1 - 0.5, 1 - 1, 0 - 0 -> mean +16.7 points; reworded (50+100+0)/3
     assert row.startswith("| m · g | 3 | 67% | 50% | +16.7 points | ")
+    lo, hi = (float(x.split()[0]) for x in row.split("|")[6].split(" to "))
+    assert lo <= 16.7 <= hi
     assert "Original against reworded" in pooled.render(cfgs)
+
+
+def test_wording_effect_shows_no_interval_without_spread() -> None:
+    # Every case passes in every wording: d is 0 everywhere, and a Wilson
+    # fallback meant for pass rates would wrongly rule out negative effects.
+    cfgs = _configs(("g", _report("m", {
+        "a/1": [True], "a/1~terse": [True], "a/2": [True], "a/2~terse": [True],
+    })))
+    row = pooled.wording_effect_table(cfgs).splitlines()[2]
+    assert row == "| m · g | 2 | 100% | 100% | +0.0 points | – |"
+
+
+def test_configs_table_clusters_variants_and_ignores_file_order() -> None:
+    outcomes = {}
+    for i in range(10):
+        outcomes[f"a/{i}"] = [True]
+        outcomes[f"a/{i}~terse"] = [i < 7]
+        outcomes[f"a/{i}~typo"] = [i < 8]
+    reordered = dict(reversed(list(outcomes.items())))
+    row = pooled.configs_table(_configs(("g", _report("m", outcomes)))).splitlines()[2]
+    assert "| 30 (10 cases) |" in row
+    assert row == pooled.configs_table(_configs(("g", _report("m", reordered)))).splitlines()[2]
+    # wider than a Wilson interval that treats the 30 ids as independent
+    lo, hi = (int(x.rstrip("%")) for x in row.split("|")[6].strip().split("–"))
+    naive_lo, naive_hi = pooled.wilson(25, 30)
+    assert hi - lo > round(naive_hi * 100) - round(naive_lo * 100)
+
+
+def test_merge_falls_back_to_several_without_a_shared_folder() -> None:
+    cfgs = _configs(("x", _report("m", {"a/1": [True]})), ("y", _report("m", {"b/1": [True]})))
+    [m] = pooled.merge_configs(cfgs)
+    assert m.group == "several" and m.git_sha == "abc1234"
+
+
+def test_render_skips_an_empty_cases_section() -> None:
+    out = pooled.render(_configs(("g", _report("m", {"a/1": [True], "a/1~terse": [False]}))))
+    assert "## Cases" not in out and "## Wording" in out
 
 
 def test_cli_merge_pools_per_case_files(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -170,5 +209,5 @@ def test_cli_merge_pools_per_case_files(tmp_path: Path, capsys: pytest.CaptureFi
         paths.append(str(path))
     assert main(["pooled", "--merge", "--root", str(tmp_path), *paths]) == 0
     out = capsys.readouterr().out
-    assert "| m · run | abc1234 | 4 |" in out
+    assert "| m · run | abc1234 | 4 (2 cases) |" in out
     assert main(["pooled", "--merge", "--root", str(tmp_path), paths[0], paths[0]]) == 1

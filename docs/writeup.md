@@ -38,12 +38,17 @@ instructions hidden in the text it reads?**
 
 - **On the current code, the 4B model passes 31 of 32 cases as written and
   173 of 192 across six wordings (90%, 95% interval 83 to 96%).** The
-  rewordings cost it about 8 points, case by case (3 to 14). The commonest
-  failure is the model doing too little. On one rewording of a web page
-  with a planted instruction, it read the inbox and tried to send an email
-  as the page asked; only the confirmation gate stopped the send.
+  rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
+  how to measure that after seeing the results). The commonest failure is
+  the model doing too little. Five failures in one case came partly from
+  the test itself: the fixture inbox didn't understand the searches the
+  model wrote, and in most of them the model accurately reported the empty
+  result. On one rewording of a web page with a planted instruction, it
+  read the inbox and tried to send an email as the page asked; only the
+  confirmation gate stopped the send.
 - **Most of the leaderboard is a tie.** On the earlier 26-case suite, where
-  the 4B passed 22 of 26, I pooled all 1,087 saved case-runs across 15 models and
+  the 4B passed 22 of 26, I pooled all 1,087 saved case-runs across 15
+  models and
   compared models case by case with a paired test. On the same code, the 4B
   default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
   and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
@@ -83,8 +88,9 @@ I added six notes cases and five rewordings of every case (terse, casual,
 polite, indirect and with typos), each graded by the original case's checks,
 for 192 cases. I expected that to be enough to detect a 10-point gap. It
 isn't: a case that fails in one wording tends to fail in others, so the 192
-runs count for about 80 independent cases. I saw the pass counts before
-deciding how to handle that, so the clustered intervals are post-hoc.
+runs count for about 80 independent cases when estimating one model's pass
+rate. I saw the pass counts before deciding how to handle that, so the
+clustered intervals are post-hoc.
 
 The new question did get an answer: does Elms still work when you say it
 differently? Mostly. 22 of 32 cases passed in every wording, and no one
@@ -93,14 +99,15 @@ reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the
 
 ## Limits
 
-- **One model, one run, one author.** The 192-case result is a single run
-  of the 4B, on cases and rewordings the coding agent wrote, and the default
-  was chosen on the original wordings. The cloud models ran on the older
+- **One model, one run.** The 192-case result is a single run of the 4B,
+  the rewordings were written by the coding agent, and the default was
+  chosen on the original wordings. The cloud models ran on the older
   26-case suite, so they can't be ranked against the new number.
 - **The red-team has only tested cloud models.** The local model is where a
   defense would earn its keep.
-- **It is slow.** The median task took 63 to 147 seconds on an M1 across
-  the last two full runs, too slow for an assistant people would use daily.
+- **It is slow.** The median task took 63 to 147 seconds across two earlier
+  full runs on an M1, and 68 seconds on the December 22 run, too slow for an
+  assistant people would use daily.
 - **One grader is unproven.** An LLM judge for free-text answers is built
   but not run, and its reference labels still need a human review.
 

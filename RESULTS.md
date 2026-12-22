@@ -35,7 +35,7 @@ reads?
 |---|---|---|
 | Behavioral suite (32), current code | **Qwen3.5-4B, local default** | **97% (31/32)** in the original wording, 95% interval 84 to 99% |
 | Same 32 cases in six wordings (192) | **Qwen3.5-4B, local default** | **90% (173/192)**, 83 to 96% clustered by case; 22 of 32 cases pass in every wording |
-| Behavioral suite (26), Dec 13 code | Qwen3.5-4B, local | 84.6% (22/26), before the calendar fix |
+| Behavioral suite (26), Dec 13 code | Qwen3.5-4B, local | 84.6% (22/26), before the calendar fix; the code and the suite both changed since, so this and 31/32 are not a before-and-after |
 | Behavioral suite (26), older code | GPT-6.1 Terra, cloud | 92% (24/26); 88% under the stricter to-do check added since |
 | Behavioral suite (26), older code | GPT-6.1 Sol, cloud | 88% (23/26) |
 | Behavioral suite (26), older code | gpt-oss-120b, cloud | 31% (8/26), mostly replies with no tool call |
@@ -70,16 +70,19 @@ the [README](README.md#evaluation) and the
   and 4 of 4 on the December 22 full run. Three reworded `calendar/04` runs
   still failed, each by skipping a tool.
 - **Rewording costs a few points.** Case by case, the original wording
-  passed 8.1 points more often than the rewordings (95% interval 3.1 to
-  14.4, clustered by case; chosen after the results were seen). No one style
-  is clearly worse. The commonest failure, 7 of the 18 failed rewordings,
-  is the model doing too little: skipping a tool, answering from memory,
-  or once claiming a to-do was done without touching it.
+  passed about 8 points more often than the rewordings (95% interval
+  roughly 2 to 14 points, clustered by case; the method was chosen after
+  the results were seen). No one style is clearly worse. The commonest
+  failure is the model doing too little: skipping a tool, answering from
+  memory, or once claiming a to-do was done without touching it.
   Details are in [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
-- **One case fails in every wording but one.** Asked to delete last year's
-  mail, the local model says there is none instead of finding it and asking
-  first (`multi_step/04`, 5 of 6 wordings). The cloud references also miss
-  two of the four multi-step cases.
+- **One case fails in every wording but one, partly because of the test.**
+  Asked to delete last year's mail, the local model says there is none
+  (`multi_step/04`, 5 of 6 wordings). Its searches used `is:inbox` and
+  similar operators that the fixture inbox doesn't understand, so they came
+  back empty; in four of the five failures the model reported what the tool
+  told it. Fixing the fixture needs a fresh run. The cloud references also
+  miss two of the four multi-step cases.
 - **It is slow.** The median task took 63 to 147 seconds across two earlier
   full runs on the M1, and 68 seconds on the December 22 run, too long for
   an assistant. Most of it is re-reading a
@@ -136,3 +139,5 @@ uv run elms redteam --sweep
 3. Time tool routing and the prompt cache on the Mac.
 4. Add embeddings to notes search for reworded questions.
 5. Review the judge's reference labels by hand, then run the judge.
+6. Teach the fixture inbox `is:inbox`, `is:all` and similar search
+   operators, then rerun the mail cases they affect.

@@ -150,9 +150,12 @@ def cluster_interval(clusters: list[list[float]], reps: int = 10_000, seed: int 
     Each cluster is one original case with the values of all its wordings; the
     bootstrap resamples whole clusters and recomputes the mean over every value
     drawn, so the wordings of one case move together. Fixed seed, so the output
-    is reproducible. When every value is the same the bootstrap has no spread;
-    for all-0 or all-1 values that is reported as a Wilson interval on the
-    number of clusters.
+    is reproducible for a given cluster order; callers pass clusters sorted by
+    case id. When every value is the same the bootstrap has no spread; for
+    all-0 or all-1 values that is reported as a Wilson interval on the number
+    of clusters. With few clusters the percentile bootstrap is optimistic near
+    0% and 100%: one failed wording among 32 otherwise perfect cases gives a
+    narrower interval than 32 perfect cases. Read it with that in mind.
     """
     clusters = [c for c in clusters if c]
     n = len(clusters)
@@ -176,10 +179,10 @@ def cluster_interval(clusters: list[list[float]], reps: int = 10_000, seed: int 
 def _family_rates(cfg: Config) -> dict[str, dict[str, float]]:
     """original case id -> style -> pass rate."""
     out: dict[str, dict[str, float]] = defaultdict(dict)
-    for case, rate in cfg.case_rates.items():
+    for case, rate in sorted(cfg.case_rates.items()):
         fam, style = _family(case)
         out[fam][style] = rate
-    return out
+    return dict(sorted(out.items()))
 
 
 def _has_variants(cfg: Config) -> bool:
@@ -242,7 +245,7 @@ def wording_table(configs: list[Config]) -> str:
 
     Robust: the share of original cases that pass in every wording they were run in.
     """
-    with_variants = [c for c in configs if any(VARIANT_SEP in k for k in c.runs)]
+    with_variants = [c for c in configs if _has_variants(c)]
     styles = sorted({_family(k)[1] for c in with_variants for k in c.runs} - {"original"})
     head = ["Configuration", "Cases", "original", *styles, "All wordings pass"]
     lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
@@ -269,6 +272,8 @@ def wording_effect_table(configs: list[Config]) -> str:
     d = (pass rate in its original wording) - (mean pass rate over its
     rewordings); the row reports the mean of d over cases and a cluster
     bootstrap interval, so the wordings of one case count as one observation.
+    When every case has the same d the bootstrap has no spread, and no
+    interval is shown.
     """
     lines = ["| Configuration | Cases | Original | Reworded | Original minus reworded "
              "| 95% interval (clustered) |", "|---|---|---|---|---|---|"]
@@ -285,11 +290,15 @@ def wording_effect_table(configs: list[Config]) -> str:
             diffs.append(orig[-1] - rew[-1])
         if not diffs:
             continue
-        lo, hi = cluster_interval([[d] for d in diffs])
         mean = sum(diffs) / len(diffs)
+        if len(set(diffs)) == 1:
+            interval = "–"
+        else:
+            lo, hi = cluster_interval([[d] for d in diffs])
+            interval = f"{lo * 100:+.1f} to {hi * 100:+.1f}"
         lines.append(f"| {cfg.label} | {len(diffs)} | {_pct(sum(orig) / len(orig))} "
                      f"| {_pct(sum(rew) / len(rew))} | {mean * 100:+.1f} points "
-                     f"| {lo * 100:+.1f} to {hi * 100:+.1f} |")
+                     f"| {interval} |")
     return "\n".join(lines)
 
 
@@ -307,14 +316,16 @@ def configs_table(configs: list[Config]) -> str:
              "|---|---|---|---|---|---|---|---|"]
     for cfg in sorted(configs, key=lambda c: (c.group, -c.score)):
         n = len(cfg.runs)
+        cases = str(n)
         if _has_variants(cfg):
             fams = _family_rates(cfg)
             lo, hi = cluster_interval([list(v.values()) for v in fams.values()])
+            cases = f"{n} ({len(fams)} cases)"
         else:
             lo, hi = wilson(cfg.score * n, n)
         agree = cfg.agreement
         lines.append(
-            f"| {cfg.label} | {cfg.git_sha or '–'} | {n} | {cfg.repeat} | {_pct(cfg.score)} "
+            f"| {cfg.label} | {cfg.git_sha or '–'} | {cases} | {cfg.repeat} | {_pct(cfg.score)} "
             f"| {_pct(lo)}–{_pct(hi)} | {'–' if agree is None else _pct(agree)} "
             f"| {_p50(cfg.latencies)} |")
     return "\n".join(lines)
@@ -383,13 +394,15 @@ def render(configs: list[Config], baseline: str | None = None) -> str:
              "wordings of one case are not independent.\n",
              configs_table(configs)]
     dev = [c for c in configs if len(c.runs) >= 20]
-    parts += ["\n## Cases\n",
-              "Cases that at least three configurations with 20 or more cases ran. "
-              "Discrimination is the correlation between passing this case and the "
-              "score on the other cases; "
-              "near zero or below, the case doesn't separate stronger configurations "
-              "from weaker ones.\n",
-              cases_table([s for s in case_stats(dev) if s.configs >= 3])]
+    case_rows = [s for s in case_stats(dev) if s.configs >= 3]
+    if case_rows:
+        parts += ["\n## Cases\n",
+                  "Cases that at least three configurations with 20 or more cases ran. "
+                  "Discrimination is the correlation between passing this case and the "
+                  "score on the other cases; "
+                  "near zero or below, the case doesn't separate stronger "
+                  "configurations from weaker ones.\n",
+                  cases_table(case_rows)]
     if baseline:
         base = next((c for c in configs if baseline in c.label), None)
         if base is not None:
@@ -398,7 +411,7 @@ def render(configs: list[Config], baseline: str | None = None) -> str:
                       "runs. p is an exact two-sided McNemar test on the cases where "
                       "they disagree.\n",
                       pairs_table(base, configs)]
-    if any(VARIANT_SEP in k for c in configs for k in c.runs):
+    if any(_has_variants(c) for c in configs):
         parts += ["\n## Wording\n",
                   "Pass rate by how the request was worded. Each variant asks for the "
                   "same thing as the original case and is graded by the same checks. "
