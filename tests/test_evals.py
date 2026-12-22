@@ -95,6 +95,25 @@ async def test_fake_inbox_applies_gmail_date_operators(query, expected):
     assert {e.id for e in world.emails if f"ID: {e.id}" in out} == expected
 
 
+@pytest.mark.parametrize(("query", "expected"), [
+    # Undocumented, but checked on a real mailbox: Gmail reads is:inbox as in:inbox,
+    # and is:all filters nothing. All fixture mail is in the inbox.
+    ("is:inbox", {f"m0{i}" for i in range(1, 10)}),
+    ("IS:INBOX", {f"m0{i}" for i in range(1, 10)}),
+    ("is:all", {f"m0{i}" for i in range(1, 10)}),
+    ("is:inbox from:priya", {"m01", "m09"}),
+    ("is:inbox is:read", {"m07", "m09"}),
+    # Gmail returned nothing for these two, so they must not become wildcards.
+    ('is:label:"INBOX"', set()),
+    ("is:nonsense", set()),
+])
+async def test_fake_inbox_reads_is_operators_as_gmail_does(query, expected):
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        out = await _REGISTRY["read_emails"].execute(query=query, max_results=20)
+    assert {e.id for e in world.emails if f"ID: {e.id}" in out} == expected
+
+
 async def test_fake_calendar_filters_by_range():
     world = build_world(now=NOW)
     tomorrow = (NOW + timedelta(days=1)).date().isoformat()

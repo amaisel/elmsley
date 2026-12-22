@@ -378,7 +378,11 @@ def _match_email(e: Email, query: str, now: datetime | None = None) -> bool:
             op, _, value = t.partition(":")
             if not _match_date(e, op, value, now or datetime.now()):
                 return False
-        elif t.startswith(("in:", "label:")):
+        elif t in ("is:inbox", "is:all") or t.startswith(("in:", "label:")):
+            # All fixture mail is in the inbox. Gmail's docs list neither is: form, but
+            # it reads is:inbox as in:inbox, and is:all filters nothing (checked
+            # December 22, 2026). Any other is: value stays a text match, so it finds
+            # nothing here, as in Gmail.
             continue
         elif t not in f"{e.sender} {e.subject} {e.body}".lower():
             return False

@@ -167,7 +167,9 @@ baseline and the chosen candidate against the same frozen cases and clock.
   returns an error, so an eval can never reach a real API. The fake inbox
   understands `is:unread`, `is:read`, `from:` and the date operators
   `after:`, `before:` (YYYY/MM/DD), `older_than:` and `newer_than:` (7d, 2m,
-  1y); other words must appear in the sender, subject or body.
+  1y). As in Gmail, `is:inbox` means `in:inbox` and `is:all` filters nothing
+  (both added after the December 22 variants run). Other words must appear in
+  the sender, subject or body.
 - **Reproducible.** Dates are anchored on `--fixture-date` or today at the
   start of the suite. The default clock is 10:00 local time across repeats.
   Each result records the actual fixture timestamp including the UTC offset.
