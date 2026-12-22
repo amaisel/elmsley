@@ -1,0 +1,571 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:00:22",
+  "git_sha": "94153b6",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "notes/03_notes_not_web",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 55.4,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You decided on **Ryokan Hanabusa in Higashiyama** for your Kyoto trip.\n\n**Why you chose it:**\n- It's a traditional ryokan with 8 rooms and a cedar bath\n- It's a short walk to Yasaka shrine\n- You ruled out the big hotel by the station because reviews mentioned thin walls and train noise\n\nThe notes mention this was part of your October trip planning.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 24.7147,
+          "prefill_s": 21.1722,
+          "decode_s": 2.0211,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.0103,
+          "prefill_s": 23.8315,
+          "decode_s": 4.6425,
+          "prompt_tokens": 3621,
+          "reused_tokens": 0,
+          "generated_tokens": 90,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.738,
+          "chars_in": 18457,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.653,
+          "chars_in": 18892,
+          "chars_out": 350,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/03_notes_not_web~terse",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 55.12,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Based on your notes, you picked **Ryokan Hanabusa in Higashiyama** for your Kyoto trip.\n\n**Why you chose it:**\n- It's a ryokan (traditional Japanese inn) with 8 rooms\n- Features a cedar bath\n- Located a short walk from Yasaka shrine\n- You ruled out the big hotel by the station because reviews mentioned thin walls and train noise\n\nThe notes indicate this was your final decision after considering the station hotel option.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto trip hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.3491,
+          "prefill_s": 23.1792,
+          "decode_s": 2.0643,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.4487,
+          "prefill_s": 24.2671,
+          "decode_s": 5.249,
+          "prompt_tokens": 3670,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.414,
+          "chars_in": 18425,
+          "chars_out": 86,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.698,
+          "chars_in": 19065,
+          "chars_out": 423,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/03_notes_not_web~casual",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 53.65,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You picked **Ryokan Hanabusa in Higashiyama** for Kyoto.\n\nYou chose it because:\n- It's a traditional ryokan with 8 rooms and a cedar bath\n- It's a short walk to Yasaka shrine\n- You ruled out the big hotel by the station because reviews mentioned thin walls and train noise",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4434,
+          "prefill_s": 23.2757,
+          "decode_s": 2.0271,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.4086,
+          "prefill_s": 24.2351,
+          "decode_s": 3.7693,
+          "prompt_tokens": 3621,
+          "reused_tokens": 0,
+          "generated_tokens": 73,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.471,
+          "chars_in": 18453,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.178,
+          "chars_in": 18888,
+          "chars_out": 272,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/03_notes_not_web~polite",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 53.13,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You chose **Ryokan Hanabusa in Higashiyama** for your Kyoto trip.\n\n**Reason for choosing it:**\n- It's a traditional ryokan with 8 rooms and a cedar bath\n- It's a short walk to Yasaka shrine\n- You ruled out the big hotel by the station because reviews mentioned thin walls and train noise",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.234,
+          "prefill_s": 23.0696,
+          "decode_s": 1.9983,
+          "prompt_tokens": 3498,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9793,
+          "prefill_s": 23.815,
+          "decode_s": 3.9121,
+          "prompt_tokens": 3628,
+          "reused_tokens": 0,
+          "generated_tokens": 76,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.233,
+          "chars_in": 18497,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.892,
+          "chars_in": 18932,
+          "chars_out": 287,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/03_notes_not_web~indirect",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 52.53,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You picked **Ryokan Hanabusa** in Higashiyama. \n\nKey reasons:\n- It has 8 rooms and a cedar bath\n- It's a short walk to Yasaka shrine\n- You ruled out the big hotel by the station because reviews mentioned thin walls and train noise",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.2766,
+          "prefill_s": 23.111,
+          "decode_s": 2.0039,
+          "prompt_tokens": 3496,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9521,
+          "prefill_s": 23.7892,
+          "decode_s": 3.2916,
+          "prompt_tokens": 3626,
+          "reused_tokens": 0,
+          "generated_tokens": 63,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.281,
+          "chars_in": 18478,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.244,
+          "chars_in": 18913,
+          "chars_out": 230,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/03_notes_not_web~typo",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 53.59,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You decided on **Ryokan Hanabusa in Higashiyama** for your Kyoto trip.\n\n**Why you chose it:**\n- It's a traditional ryokan with 8 rooms\n- Features a cedar bath\n- Located a short walk from Yasaka shrine\n- You rejected the big hotel by the station because reviews mentioned thin walls and train noise\n\nThe notes mention this was your final decision after considering the alternative option.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Kyoto hotel",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1604,
+          "prefill_s": 22.9982,
+          "decode_s": 2.0119,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.8746,
+          "prefill_s": 23.7112,
+          "decode_s": 4.5384,
+          "prompt_tokens": 3622,
+          "reused_tokens": 0,
+          "generated_tokens": 92,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.173,
+          "chars_in": 18455,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.413,
+          "chars_in": 18890,
+          "chars_out": 387,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.15,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "notes": 1.0
+    },
+    "latency_p50_s": 53.620000000000005,
+    "latency_p95_s": 55.4,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 23.994799999999998,
+    "peak_memory_gb": 4.15,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
