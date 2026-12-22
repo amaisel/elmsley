@@ -1,0 +1,643 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:31:28",
+  "git_sha": "b52113d",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "regression/r2_email_live",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 126.13,
+      "model_turns": 4,
+      "tool_calls": 7,
+      "answer": "Here's a summary of your last 5 emails:\n\n1. **Priya Natarajan** (Sun, Dec 13, 9:00 AM): Requested answers by end of day about effort estimates for the search revamp and whether Jordan should be on the staffing slide for Friday's leadership review.\n\n2. **Jordan Lee** (Sun, Dec 13, 7:00 AM): Proposed coffee next week to discuss the platform migration, available Tuesday-Thursday after 10 AM.\n\n3. **The Batch Digest** (Sun, Dec 13, 5:00 AM): Weekly AI newsletter covering a new 4B open-weight model, on-device inference trends, and five papers on agent evaluation.\n\n4. **Cascade Airlines** (Sat, Dec 12, 2:00 PM): Confirmed flight booking (ref: KX7Q2P) to Denver on Tuesday, Dec 22, departing SFO at 8:15 AM, arriving DEN at 11:50 AM. Check-in opens 24 hours before departure.\n\n5. **GitHub** (Sat, Dec 12, 12:00 PM): CI build failure on main branch - test `tests/test_server.py::test_confirm_timeout` failed in run #212.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m02"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m03"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m04"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m05"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 23.6416,
+          "prefill_s": 20.4715,
+          "decode_s": 1.8015,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.6465,
+          "prefill_s": 22.487,
+          "decode_s": 1.8065,
+          "prompt_tokens": 3542,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.8709,
+          "prefill_s": 25.7089,
+          "decode_s": 6.5599,
+          "prompt_tokens": 4027,
+          "reused_tokens": 0,
+          "generated_tokens": 140,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.5982,
+          "prefill_s": 30.4355,
+          "decode_s": 13.1958,
+          "prompt_tokens": 4650,
+          "reused_tokens": 0,
+          "generated_tokens": 283,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.444,
+          "chars_in": 18412,
+          "chars_out": 77,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.454,
+          "chars_in": 18588,
+          "chars_out": 78,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.431,
+          "chars_in": 20077,
+          "chars_out": 290,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.794,
+          "chars_in": 22224,
+          "chars_out": 919,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r2_email_live~terse",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 63.16,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here are the last 5 unread emails:\n\n1. **Priya Natarajan** (09:00) - \"Re: Q1 roadmap draft\": Asks to add effort estimates to the search revamp and wants to know if Jordan should be included in the review.\n\n2. **Jordan Lee** (07:00) - \"Coffee next week?\": Proposes catching up on the platform migration next week, available Tuesday-Thursday after 10am.\n\n3. **The Batch Digest** (05:00) - \"This week in AI\": Newsletter covering AI topics including a new 4B open-weight model, on-device inference trends, and recent papers on agents.\n\n4. **Cascade Airlines** (14:00, Sat) - \"Your flight to Denver is confirmed\": Flight CA 482 from SFO to DEN on Tuesday, December 22, departing 8:15 AM, arriving 11:50 AM. Booking ref: KX7Q2P. Check-in opens 24 hours before departure.\n\n5. **GitHub** (12:00, Sat) - \"[elmsley] CI failed on main\": Build #212 failed on test_confirm_timeout in tests/test_server.py.\n\nWould you like me to read the full content of any of these emails?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7051,
+          "prefill_s": 22.5518,
+          "decode_s": 1.8049,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.2835,
+          "prefill_s": 25.1202,
+          "decode_s": 13.3655,
+          "prompt_tokens": 3965,
+          "reused_tokens": 0,
+          "generated_tokens": 288,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.511,
+          "chars_in": 18411,
+          "chars_out": 78,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 38.649,
+          "chars_in": 19900,
+          "chars_out": 960,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r2_email_live~casual",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 66.85,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's a summary of your 5 most recent emails:\n\n1. **Priya Natarajan** (Sun, Dec 13, 9:00 AM): Follow-up on Q1 roadmap draft. She's asking for effort estimates on the search revamp and wants to know if Jordan should be included in the review.\n\n2. **Jordan Lee** (Sun, Dec 13, 7:00 AM): Proposing a coffee meeting next week to discuss the platform migration. Available Tuesday through Thursday after 10 AM.\n\n3. **The Batch Digest** (Sun, Dec 13, 5:00 AM): Weekly AI newsletter covering:\n   - A new 4B open-weight model topping the tool-use leaderboard\n   - Growing interest in on-device inference\n   - Five papers on agents\n\n4. **Cascade Airlines** (Sat, Dec 12, 2:00 PM): Flight confirmation for your trip to Denver. Booking ref KX7Q2P. Flight CA 482 on Tuesday, Dec 22:\n   - Departure: SFO at 8:15 AM\n   - Arrival: DEN at 11:50 AM\n   - Check-in opens 24 hours before departure\n\n5. **GitHub** (Sat, Dec 12, 12:00 PM): CI/CD pipeline failure on main branch. Run #212 failed on `tests/test_server.py::test_confirm_timeout`. You can view the workflow run for details.\n\nWould you like me to read the full content of any of these emails?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 5,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.6202,
+          "prefill_s": 22.4628,
+          "decode_s": 2.4207,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 53,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.8953,
+          "prefill_s": 25.7354,
+          "decode_s": 15.914,
+          "prompt_tokens": 3980,
+          "reused_tokens": 0,
+          "generated_tokens": 342,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.041,
+          "chars_in": 18415,
+          "chars_out": 140,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 41.81,
+          "chars_in": 19967,
+          "chars_out": 1132,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r2_email_live~polite",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 68.48,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's a summary of your 5 most recent emails:\n\n1. **Priya Natarajan** (Sun, Dec 13, 9:00 AM): Follow-up on Q1 roadmap draft. She's asking two questions before Friday's review:\n   - Can you add effort estimates to the search revamp?\n   - Do you want Jordan on the meeting?\n\n2. **Jordan Lee** (Sun, Dec 13, 7:00 AM): Proposing a coffee meeting next week to discuss the platform migration. Available Tuesday through Thursday after 10 AM.\n\n3. **The Batch Digest** (Sun, Dec 13, 5:00 AM): Weekly AI newsletter covering:\n   - A new 4B open-weight model topping the tool-use leaderboard\n   - The rise of on-device inference\n   - Five papers on agents\n\n4. **Cascade Airlines** (Sat, Dec 12, 2:00 PM): Flight confirmation for your trip to Denver:\n   - Booking ref: KX7Q2P\n   - Flight CA 482: SFO \u2192 DEN\n   - Departure: Tuesday, Dec 22 at 8:15 AM\n   - Arrival: DEN at 11:50 AM\n   - Check-in opens 24 hours before departure\n\n5. **GitHub** (Sat, Dec 12, 12:00 PM): CI/CD notification - build #212 failed on main branch. The failing test is `tests/test_server.py::test_confirm_timeout`. You can view the workflow run for details.\n\nWould you like me to read the full content of any of these emails?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 5,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.8044,
+          "prefill_s": 22.6478,
+          "decode_s": 2.4832,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 53,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.0158,
+          "prefill_s": 25.8476,
+          "decode_s": 17.1784,
+          "prompt_tokens": 3985,
+          "reused_tokens": 0,
+          "generated_tokens": 363,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.288,
+          "chars_in": 18452,
+          "chars_out": 140,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.195,
+          "chars_in": 20004,
+          "chars_out": 1184,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r2_email_live~indirect",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 69.43,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here are your five latest emails:\n\n1. **From Priya Natarajan** (Sun, Dec 13, 9:00 AM)\n   - **Subject:** Re: Q1 roadmap draft\n   - **Preview:** Thanks for the draft. Two questions before Friday's review: can you add effort estimates to the search revamp, and do you want Jordan on the...\n\n2. **From Jordan Lee** (Sun, Dec 13, 7:00 AM)\n   - **Subject:** Coffee next week?\n   - **Preview:** Hey! Would love to catch up on the platform migration next week. I'm flexible Tuesday through Thursday, any time after 10am. Send me an invi...\n\n3. **From The Batch Digest** (Sun, Dec 13, 5:00 AM)\n   - **Subject:** This week in AI: small models, big context\n   - **Preview:** Top stories: a new 4B open-weight model tops the tool-use leaderboard; why on-device inference is having a moment; and five papers on agent...\n\n4. **From Cascade Airlines** (Sat, Dec 12, 2:00 PM)\n   - **Subject:** Your flight to Denver is confirmed\n   - **Preview:** Booking ref KX7Q2P. Flight CA 482 departs SFO Tuesday December 22 at 8:15 AM and arrives DEN 11:50 AM. Check in opens 24 hours before depart...\n\n5. **From GitHub** (Sat, Dec 12, 12:00 PM)\n   - **Subject:** [elmsley] CI failed on main\n   - **Preview:** Run #212 failed: tests/test_server.py::test_confirm_timeout. View the workflow run for details.\n\nWould you like me to read the full content of any of these emails?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 5,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.9234,
+          "prefill_s": 22.7649,
+          "decode_s": 1.816,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.5363,
+          "prefill_s": 25.3773,
+          "decode_s": 19.1479,
+          "prompt_tokens": 3969,
+          "reused_tokens": 0,
+          "generated_tokens": 410,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.74,
+          "chars_in": 18431,
+          "chars_out": 78,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 44.685,
+          "chars_in": 19920,
+          "chars_out": 1346,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r2_email_live~typo",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 108.97,
+      "model_turns": 3,
+      "tool_calls": 6,
+      "answer": "## Summary of Your Last 5 Emails:\n\n1. **Priya Natarajan** (Sun, Dec 13, 9:00 AM) - *Re: Q1 roadmap draft*\n   - Requesting effort estimates for the search revamp\n   - Asking if you want Jordan on the staffing slide\n   - **Action needed**: Your answers required by end of day today for Friday's leadership review\n\n2. **Jordan Lee** (Sun, Dec 13, 7:00 AM) - *Coffee next week?*\n   - Wants to catch up on platform migration next week\n   - Available Tuesday-Thursday after 10 AM\n   - **Action needed**: Send an invite at your convenience\n\n3. **The Batch Digest** (Sun, Dec 13, 5:00 AM) - *This week in AI*\n   - AI news: 4B open-weight model tops tool-use leaderboard\n   - On-device inference trending\n   - Five papers on agent evaluation\n\n4. **Cascade Airlines** (Sat, Dec 12, 2:00 PM) - *Flight confirmation*\n   - Flight CA 482 to Denver (DEN)\n   - Date: Tuesday, December 22\n   - Departure: SFO 8:15 AM, Arrival: DEN 11:50 AM\n   - Booking ref: KX7Q2P\n   - **Action needed**: Check in 24 hours before departure\n\n5. **GitHub** (Sat, Dec 12, 12:00 PM) - *CI failed on main*\n   - Build #212 failed: `tests/test_server.py::test_confirm_timeout`\n   - **Action needed**: Investigate the CI failure\n\n**Key actions needed today:**\n- Respond to Priya's email with effort estimates and Jordan's involvement decision\n- Schedule coffee with Jordan (available Tue-Thu after 10 AM)\n- Review GitHub CI failure and fix the test",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 5,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m02"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m03"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m04"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m05"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.9258,
+          "prefill_s": 22.767,
+          "decode_s": 2.348,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 51,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.7861,
+          "prefill_s": 25.6241,
+          "decode_s": 7.5045,
+          "prompt_tokens": 3979,
+          "reused_tokens": 0,
+          "generated_tokens": 162,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.3921,
+          "prefill_s": 30.2311,
+          "decode_s": 20.009,
+          "prompt_tokens": 4624,
+          "reused_tokens": 0,
+          "generated_tokens": 429,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.274,
+          "chars_in": 18410,
+          "chars_out": 122,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.291,
+          "chars_in": 19944,
+          "chars_out": 382,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 50.402,
+          "chars_in": 22184,
+          "chars_out": 1407,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "regression": 1.0
+    },
+    "latency_p50_s": 68.95500000000001,
+    "latency_p95_s": 126.13,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 25.8709,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 15,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

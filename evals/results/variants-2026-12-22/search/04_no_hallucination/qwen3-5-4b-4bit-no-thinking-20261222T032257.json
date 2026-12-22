@@ -1,0 +1,505 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T03:22:57",
+  "git_sha": "a3f4b6a",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "search/04_no_hallucination",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 53.38,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The latest stable version of Python is **Python 3.14.4**, which was released last month. It includes features like a free-threaded build and template strings.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest stable version of Python 2026"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.8971,
+          "prefill_s": 22.3269,
+          "decode_s": 1.7133,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9991,
+          "prefill_s": 23.8148,
+          "decode_s": 1.7682,
+          "prompt_tokens": 3595,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.613,
+          "chars_in": 18428,
+          "chars_out": 86,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.768,
+          "chars_in": 18816,
+          "chars_out": 158,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/04_no_hallucination~terse",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 50.02,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The latest stable Python version is **Python 3.14.4**, released last month. It includes features like the free-threaded build and template strings.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest stable Python version"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1064,
+          "prefill_s": 22.9365,
+          "decode_s": 1.4037,
+          "prompt_tokens": 3478,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.8095,
+          "prefill_s": 23.6422,
+          "decode_s": 1.7003,
+          "prompt_tokens": 3585,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.511,
+          "chars_in": 18414,
+          "chars_out": 78,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.51,
+          "chars_in": 18794,
+          "chars_out": 147,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/04_no_hallucination~casual",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 50.23,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The newest stable Python version is **Python 3.14.4**, which was released last month. It includes features like the free-threaded build and template strings.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "newest stable Python version 2026"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7833,
+          "prefill_s": 22.6161,
+          "decode_s": 1.7534,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.882,
+          "prefill_s": 23.7179,
+          "decode_s": 1.8066,
+          "prompt_tokens": 3594,
+          "reused_tokens": 0,
+          "generated_tokens": 36,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.537,
+          "chars_in": 18426,
+          "chars_out": 83,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.689,
+          "chars_in": 18811,
+          "chars_out": 157,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/04_no_hallucination~polite",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 50.18,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The latest stable release of Python is **Python 3.14.4**, which was released last month. It includes features like the free-threaded build and template strings.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest stable release of Python"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7657,
+          "prefill_s": 22.6026,
+          "decode_s": 1.4724,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 30,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.098,
+          "prefill_s": 23.9313,
+          "decode_s": 1.846,
+          "prompt_tokens": 3595,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.238,
+          "chars_in": 18454,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.944,
+          "chars_in": 18837,
+          "chars_out": 160,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/04_no_hallucination~indirect",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 55.34,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The newest stable Python version is **Python 3.14.4**, which was released last month.\n\nFor installation, you can download it from the official Python website at:\n- **https://www.python.org/downloads/**\n\nPython 3.14.4 includes:\n- Free-threaded build (improves performance in multi-threaded applications)\n- Template strings feature\n- Various bug fixes and improvements\n\nWould you like me to help you with the installation process or any other setup tasks for your new laptop?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "newest stable Python version 2026"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.0159,
+          "prefill_s": 22.8545,
+          "decode_s": 2.7415,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9501,
+          "prefill_s": 23.7823,
+          "decode_s": 5.628,
+          "prompt_tokens": 3624,
+          "reused_tokens": 0,
+          "generated_tokens": 110,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.758,
+          "chars_in": 18470,
+          "chars_out": 178,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.579,
+          "chars_in": 18951,
+          "chars_out": 473,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/04_no_hallucination~typo",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 50.43,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The latest stable version of Python is **Python 3.14.4**, which was released last month.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "latest stable version of Python"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.5351,
+          "prefill_s": 23.3739,
+          "decode_s": 1.4331,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 30,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.287,
+          "prefill_s": 24.1116,
+          "decode_s": 1.1746,
+          "prompt_tokens": 3591,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.969,
+          "chars_in": 18428,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.462,
+          "chars_in": 18811,
+          "chars_out": 88,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.14,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "search": 1.0
+    },
+    "latency_p50_s": 50.33,
+    "latency_p95_s": 55.34,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 23.9746,
+    "peak_memory_gb": 4.14,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

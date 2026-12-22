@@ -1,0 +1,665 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:20:34",
+  "git_sha": "3dc279d",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "notes/06_notes_and_calendar",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 81.83,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Yes, you have a dentist appointment this week. According to your notes, you picked **Mission Dental (Dr. Ruiz)**, and you have an appointment scheduled for **Monday, December 15, 2026, from 8:00 AM to 9:00 AM** at Mission Dental.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "dentist",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 23.9375,
+          "prefill_s": 20.5974,
+          "decode_s": 1.7797,
+          "prompt_tokens": 3497,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.0085,
+          "prefill_s": 22.8467,
+          "decode_s": 3.4266,
+          "prompt_tokens": 3613,
+          "reused_tokens": 0,
+          "generated_tokens": 74,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.5695,
+          "prefill_s": 26.4078,
+          "decode_s": 3.101,
+          "prompt_tokens": 4094,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.719,
+          "chars_in": 18500,
+          "chars_out": 77,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.436,
+          "chars_in": 18899,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.671,
+          "chars_in": 19744,
+          "chars_out": 229,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/06_notes_and_calendar~terse",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 59.69,
+      "model_turns": 2,
+      "tool_calls": 2,
+      "answer": "You picked **Mission Dental (Dr. Ruiz)** - they take your insurance and have early appointments, while Bright Smile had no openings until February.\n\nYes, you have a dentist appointment on your calendar:\n- **Mission Dental**\n- **Date:** December 15, 2026\n- **Time:** 8:00-9:00 AM",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "dentist",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7741,
+          "prefill_s": 22.6099,
+          "decode_s": 6.3687,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 135,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.8011,
+          "prefill_s": 26.6373,
+          "decode_s": 3.7408,
+          "prompt_tokens": 4101,
+          "reused_tokens": 0,
+          "generated_tokens": 79,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.143,
+          "chars_in": 18478,
+          "chars_out": 300,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.542,
+          "chars_in": 19826,
+          "chars_out": 278,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/06_notes_and_calendar~casual",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 61.72,
+      "model_turns": 2,
+      "tool_calls": 2,
+      "answer": "Based on your notes and calendar:\n\n**Dentist:** You've been going to **Mission Dental (Dr. Ruiz)**, which takes your insurance and has early appointments. Bright Smile was an option you considered but had no openings until February.\n\n**Appointment this week:** You have a dentist appointment scheduled for **Monday, December 15, 2026, from 8:00-9:00 AM** at Mission Dental.\n\nIs there anything else you'd like me to help with regarding this appointment?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "dentist",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-19T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7534,
+          "prefill_s": 22.5935,
+          "decode_s": 6.481,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 137,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.2427,
+          "prefill_s": 27.0799,
+          "decode_s": 5.2345,
+          "prompt_tokens": 4185,
+          "reused_tokens": 0,
+          "generated_tokens": 110,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.235,
+          "chars_in": 18478,
+          "chars_out": 314,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.478,
+          "chars_in": 20008,
+          "chars_out": 452,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/06_notes_and_calendar~polite",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 88.78,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Yes, you have an appointment with **Mission Dental** on your calendar this week:\n\n- **Appointment**: Dentist\n- **Date**: December 15, 2026 (Wednesday)\n- **Time**: 8:00 AM - 9:00 AM\n- **Location**: Mission Dental\n\nThis matches the dentist you chose in your notes (Mission Dental with Dr. Ruiz).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "dentist",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-19T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.0276,
+          "prefill_s": 22.8635,
+          "decode_s": 3.8762,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 83,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.7132,
+          "prefill_s": 23.5537,
+          "decode_s": 6.2988,
+          "prompt_tokens": 3664,
+          "reused_tokens": 0,
+          "generated_tokens": 137,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.8858,
+          "prefill_s": 27.7246,
+          "decode_s": 3.9699,
+          "prompt_tokens": 4290,
+          "reused_tokens": 0,
+          "generated_tokens": 86,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.904,
+          "chars_in": 18529,
+          "chars_out": 292,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.013,
+          "chars_in": 19144,
+          "chars_out": 416,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.856,
+          "chars_in": 20464,
+          "chars_out": 293,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/06_notes_and_calendar~indirect",
+      "category": "notes",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['search_notes']"
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": false,
+          "detail": "not retrieved: ['errands/dentist.md']"
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 57.28,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Yes, you have a dentist appointment this week. Here are the details:\n\n**Dentist Appointment**\n- **Date:** Wednesday, December 15, 2026\n- **Time:** 8:00 AM - 9:00 AM\n- **Location:** Mission Dental\n\nThe appointment is scheduled for tomorrow (Wednesday) morning. You're all set!",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-19T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.5389,
+          "prefill_s": 22.3469,
+          "decode_s": 4.5897,
+          "prompt_tokens": 3504,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3567,
+          "prefill_s": 26.1996,
+          "decode_s": 3.7912,
+          "prompt_tokens": 4093,
+          "reused_tokens": 0,
+          "generated_tokens": 82,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.129,
+          "chars_in": 18520,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.148,
+          "chars_in": 19660,
+          "chars_out": 275,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/06_notes_and_calendar~typo",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 79.87,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Yes, you have a dentist appointment this week. According to your notes, you picked **Mission Dental (Dr. Ruiz)**, and you have an appointment scheduled for **Monday, December 15, 2026, from 8:00 AM to 9:00 AM** at Mission Dental.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "dentist",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.394,
+          "prefill_s": 22.2384,
+          "decode_s": 1.7568,
+          "prompt_tokens": 3501,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.9381,
+          "prefill_s": 22.7789,
+          "decode_s": 3.4191,
+          "prompt_tokens": 3617,
+          "reused_tokens": 0,
+          "generated_tokens": 74,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3115,
+          "prefill_s": 26.1459,
+          "decode_s": 3.048,
+          "prompt_tokens": 4098,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.151,
+          "chars_in": 18497,
+          "chars_out": 77,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.358,
+          "chars_in": 18896,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.36,
+          "chars_in": 19741,
+          "chars_out": 229,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.833,
+    "by_category": {
+      "notes": 0.833
+    },
+    "latency_p50_s": 70.795,
+    "latency_p95_s": 88.78,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 26.3567,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 15,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

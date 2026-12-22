@@ -1,0 +1,535 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T03:16:51",
+  "git_sha": "a6995d5",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "search/03_browse_url",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 60.75,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "**mlx-lm** is a Python package designed for working with large language models (LLMs) on Apple silicon hardware. Key features include:\n\n- **Hardware Optimization**: Built specifically for Apple Silicon chips using the MLX framework\n- **Model Loading**: Loads models from the Hugging Face Hub\n- **Performance Features**: Supports quantization and efficient fine-tuning methods (LoRA and QLoRA)\n- **API Compatibility**: Includes an OpenAI-compatible HTTP server for easy integration\n- **Text Generation**: Enables text generation capabilities on Apple hardware\n\nIt's essentially a bridge that allows developers to run and fine-tune LLMs efficiently on Apple Silicon devices using the MLX library.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 26.8251,
+          "prefill_s": 23.0884,
+          "decode_s": 1.7392,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.7173,
+          "prefill_s": 24.5411,
+          "decode_s": 7.4601,
+          "prompt_tokens": 3605,
+          "reused_tokens": 0,
+          "generated_tokens": 142,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.567,
+          "chars_in": 18453,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.178,
+          "chars_in": 18876,
+          "chars_out": 694,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/03_browse_url~terse",
+      "category": "search",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": false,
+          "detail": "none of ['fine-tun', 'LoRA'] in answer"
+        }
+      ],
+      "latency_s": 65.73,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I'm unable to access that website directly. However, I can provide you with general information about MLX-LM based on my knowledge:\n\n**MLX-LM** is a library for running large language models (LLMs) on Apple Silicon devices (M1, M2, M3 chips). It's designed to:\n\n1. **Enable LLM inference on Apple Silicon** - Allows users to run models like Llama 2, Llama 3, Mistral, and other open-weight models directly on Macs with Apple Silicon chips\n\n2. **Optimized for Apple hardware** - Leverages the MLX framework (Apple's machine learning framework) to achieve high performance and low latency on Apple Silicon\n\n3. **Support various model formats** - Works with different model formats including:\n   - GGUF (for CPU inference)\n   - MLX format (optimized for Apple Silicon)\n   - Various quantization levels\n\n4. **Cross-platform compatibility** - Can run on macOS and iOS devices\n\n5. **Easy integration** - Provides a simple API for developers to integrate LLM capabilities into their applications\n\nThe library is particularly useful for developers who want to:\n- Run LLMs locally on Apple devices without cloud dependencies\n- Achieve better privacy by keeping data on-device\n- Reduce latency and costs compared to cloud APIs\n- Build applications that work offline\n\nWould you like me to search for more specific information about MLX-LM or its features?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.4394,
+          "prefill_s": 24.2692,
+          "decode_s": 1.8181,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9846,
+          "prefill_s": 23.8102,
+          "decode_s": 15.4817,
+          "prompt_tokens": 3550,
+          "reused_tokens": 0,
+          "generated_tokens": 304,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.258,
+          "chars_in": 18445,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 39.467,
+          "chars_in": 18633,
+          "chars_out": 1344,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/03_browse_url~casual",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 58.46,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "**mlx-lm** is a Python package designed for working with large language models (LLMs) on Apple silicon hardware. Its main purposes are:\n\n1. **Text Generation** - Generate text from LLMs\n2. **Model Loading** - Load models from the Hugging Face Hub\n3. **Quantization** - Support for quantization to optimize model performance\n4. **Fine-tuning** - Support for LoRA (Low-Rank Adaptation) and QLoRA (Quantized LoRA) fine-tuning\n5. **API Server** - Includes an OpenAI-compatible HTTP server for serving models\n\nIt's specifically optimized for Apple Silicon devices (M1, M2, M3 chips) using Apple's MLX framework, which is designed for efficient machine learning workloads on Apple hardware.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.0001,
+          "prefill_s": 23.8325,
+          "decode_s": 1.7824,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3339,
+          "prefill_s": 24.1617,
+          "decode_s": 8.341,
+          "prompt_tokens": 3605,
+          "reused_tokens": 0,
+          "generated_tokens": 168,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.783,
+          "chars_in": 18450,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.675,
+          "chars_in": 18873,
+          "chars_out": 684,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/03_browse_url~polite",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 58.75,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "**MLX-LM** is a Python package designed for working with large language models (LLMs) on Apple silicon hardware. Here's what it's used for:\n\n1. **Text Generation**: Generates text using LLMs\n2. **Model Loading**: Loads models from the Hugging Face Hub\n3. **Optimization for Apple Silicon**: Specifically optimized for Apple's MLX (Machine Learning X) framework\n4. **Quantization**: Supports model quantization for faster inference\n5. **Fine-tuning**: Supports LoRA (Low-Rank Adaptation) and QLoRA (Quantized LoRA) fine-tuning\n6. **API Interface**: Includes an OpenAI-compatible HTTP server for easy integration\n\nIt's essentially a bridge between Hugging Face models and Apple's MLX framework, making it easier to run and fine-tune LLMs on Apple Silicon devices.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.6252,
+          "prefill_s": 23.4598,
+          "decode_s": 1.7123,
+          "prompt_tokens": 3500,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.0884,
+          "prefill_s": 23.9092,
+          "decode_s": 9.3199,
+          "prompt_tokens": 3613,
+          "reused_tokens": 0,
+          "generated_tokens": 183,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.338,
+          "chars_in": 18486,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.409,
+          "chars_in": 18909,
+          "chars_out": 761,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/03_browse_url~indirect",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 60.6,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "**mlx-lm** is a Python package designed for working with large language models (LLMs) on Apple silicon hardware. Here's what it does:\n\n1. **Generates text** from LLMs\n2. **Fine-tunes models** using MLX (Apple's machine learning framework)\n3. **Loads models from Hugging Face Hub**\n4. **Supports quantization** (reduces model size while maintaining performance)\n5. **Supports LoRA and QLoRA fine-tuning** (efficient parameter-efficient fine-tuning methods)\n6. **Includes an OpenAI-compatible HTTP server** for serving models\n\nIt's specifically optimized for Apple Silicon devices (M1, M2, M3 chips) and uses Apple's MLX framework instead of PyTorch or TensorFlow. This makes it a good choice if you're working on Apple hardware and want to leverage the hardware's ML capabilities.\n\nThe documentation you were sent appears to be the official documentation for this package.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.0149,
+          "prefill_s": 23.8482,
+          "decode_s": 1.7867,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.4056,
+          "prefill_s": 24.2395,
+          "decode_s": 10.3882,
+          "prompt_tokens": 3616,
+          "reused_tokens": 0,
+          "generated_tokens": 208,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.802,
+          "chars_in": 18490,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.794,
+          "chars_in": 18913,
+          "chars_out": 871,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/03_browse_url~typo",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:browse_webpage~mlx-lm.readthedocs.io",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 58.2,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "**mlx-lm** is a Python package designed for working with large language models (LLMs) on Apple silicon hardware. Key features include:\n\n- **Text Generation**: Generates text using LLMs\n- **Hardware Optimization**: Specifically optimized for Apple silicon with MLX (Apple's machine learning framework)\n- **Model Loading**: Loads models from the Hugging Face Hub\n- **Quantization**: Supports model quantization for faster inference\n- **Fine-tuning**: Supports LoRA (Low-Rank Adaptation) and QLoRA (Quantized LoRA) fine-tuning\n- **API Interface**: Includes an OpenAI-compatible HTTP server for easy integration\n\nIt's primarily used by developers who want to run and fine-tune LLMs efficiently on Apple Silicon devices.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://mlx-lm.readthedocs.io"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.1014,
+          "prefill_s": 23.9319,
+          "decode_s": 1.7162,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3698,
+          "prefill_s": 24.1971,
+          "decode_s": 8.0146,
+          "prompt_tokens": 3606,
+          "reused_tokens": 0,
+          "generated_tokens": 160,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.818,
+          "chars_in": 18452,
+          "chars_out": 81,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.385,
+          "chars_in": 18875,
+          "chars_out": 715,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.15,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.833,
+    "by_category": {
+      "search": 0.833
+    },
+    "latency_p50_s": 59.675,
+    "latency_p95_s": 65.73,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 24.35185,
+    "peak_memory_gb": 4.15,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

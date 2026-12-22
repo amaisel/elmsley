@@ -213,10 +213,18 @@ def _pooled_main(argv: list[str]) -> int:
                    help="Rows are grouped by folder relative to this (default evals/results)")
     p.add_argument("--baseline", metavar="TEXT",
                    help="Compare every row with the first row whose label contains TEXT")
+    p.add_argument("--merge", action="store_true",
+                   help="One row per model: join files of a run saved one file per case")
     args = p.parse_args(argv)
     paths = list(args.files)
     reports = list(zip(paths, load_reports(paths), strict=True))
     configs = pooled.load_configs(reports, root=args.root)
+    if args.merge:
+        try:
+            configs = pooled.merge_configs(configs)
+        except ValueError as e:
+            print(f"Can't merge: {e}", file=sys.stderr)
+            return 1
     if not configs:
         print("No eval results in those files.", file=sys.stderr)
         return 1

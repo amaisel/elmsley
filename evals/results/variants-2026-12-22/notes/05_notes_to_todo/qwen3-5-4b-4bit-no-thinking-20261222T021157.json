@@ -1,0 +1,793 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:11:57",
+  "git_sha": "698b376",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "notes/05_notes_to_todo",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 89.03,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "Done. I've added both action items from your Priya 1:1 notes to your to-do list:\n- Send Priya the hiring rubric (ID: t101)\n- Book a room for the January offsite (ID: t102)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "1:1 Priya action items",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 24.2788,
+          "prefill_s": 20.9152,
+          "decode_s": 3.0945,
+          "prompt_tokens": 3495,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.1322,
+          "prefill_s": 25.9631,
+          "decode_s": 5.4478,
+          "prompt_tokens": 4010,
+          "reused_tokens": 0,
+          "generated_tokens": 117,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.3152,
+          "prefill_s": 27.1484,
+          "decode_s": 2.7554,
+          "prompt_tokens": 4186,
+          "reused_tokens": 0,
+          "generated_tokens": 59,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.375,
+          "chars_in": 18459,
+          "chars_out": 173,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.581,
+          "chars_in": 20010,
+          "chars_out": 341,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.071,
+          "chars_in": 20617,
+          "chars_out": 171,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/05_notes_to_todo~terse",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 86.55,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "Done. I've added both action items from your Priya 1:1 notes to your to-do list:\n- Send Priya the hiring rubric (ID: t101)\n- Book a room for the January offsite (ID: t102)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Priya 1:1",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.6348,
+          "prefill_s": 22.471,
+          "decode_s": 2.8575,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 62,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.5486,
+          "prefill_s": 25.3894,
+          "decode_s": 5.8527,
+          "prompt_tokens": 4001,
+          "reused_tokens": 0,
+          "generated_tokens": 126,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.9301,
+          "prefill_s": 26.7621,
+          "decode_s": 2.724,
+          "prompt_tokens": 4186,
+          "reused_tokens": 0,
+          "generated_tokens": 59,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.493,
+          "chars_in": 18439,
+          "chars_out": 145,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.402,
+          "chars_in": 19962,
+          "chars_out": 357,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.654,
+          "chars_in": 20585,
+          "chars_out": 171,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/05_notes_to_todo~casual",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 81.21,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "I've added the two action items from your 1:1 notes with Priya to your todo list:\n- Send Priya the hiring rubric\n- Book a room for the January offsite",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "1:1 notes priya action items",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.4417,
+          "prefill_s": 22.2852,
+          "decode_s": 2.0962,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.5274,
+          "prefill_s": 25.3672,
+          "decode_s": 2.9409,
+          "prompt_tokens": 3985,
+          "reused_tokens": 0,
+          "generated_tokens": 63,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.2486,
+          "prefill_s": 26.0837,
+          "decode_s": 1.95,
+          "prompt_tokens": 4107,
+          "reused_tokens": 0,
+          "generated_tokens": 42,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.538,
+          "chars_in": 18450,
+          "chars_out": 99,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.469,
+          "chars_in": 19926,
+          "chars_out": 159,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.199,
+          "chars_in": 20350,
+          "chars_out": 150,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/05_notes_to_todo~polite",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 84.71,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "Done. I've added the two action items from your 1:1 with Priya to your to-do list:\n\n1. Send Priya the hiring rubric\n2. Book a room for the January offsite",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "1:1 Priya action items",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.4323,
+          "prefill_s": 22.2761,
+          "decode_s": 2.9431,
+          "prompt_tokens": 3501,
+          "reused_tokens": 0,
+          "generated_tokens": 63,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.9197,
+          "prefill_s": 25.7591,
+          "decode_s": 4.4166,
+          "prompt_tokens": 4013,
+          "reused_tokens": 0,
+          "generated_tokens": 94,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.8566,
+          "prefill_s": 26.6939,
+          "decode_s": 2.1341,
+          "prompt_tokens": 4166,
+          "reused_tokens": 0,
+          "generated_tokens": 46,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.376,
+          "chars_in": 18490,
+          "chars_out": 159,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.337,
+          "chars_in": 20027,
+          "chars_out": 261,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.991,
+          "chars_in": 20554,
+          "chars_out": 154,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/05_notes_to_todo~indirect",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 84.84,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "Done. I've added both action items from your 1:1 with Priya to your to-do list:\n- Send Priya the hiring rubric\n- Book a room for the January offsite",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "Priya 1:1 action items",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.5032,
+          "prefill_s": 22.3456,
+          "decode_s": 3.4165,
+          "prompt_tokens": 3508,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.9118,
+          "prefill_s": 25.7503,
+          "decode_s": 4.1677,
+          "prompt_tokens": 4029,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.8517,
+          "prefill_s": 26.6848,
+          "decode_s": 1.9796,
+          "prompt_tokens": 4177,
+          "reused_tokens": 0,
+          "generated_tokens": 43,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.92,
+          "chars_in": 18506,
+          "chars_out": 190,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.08,
+          "chars_in": 20074,
+          "chars_out": 245,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.832,
+          "chars_in": 20585,
+          "chars_out": 148,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/05_notes_to_todo~typo",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:rubric",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:offsite",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 87.51,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "Done. I've added both action items from your notes to your to-do list:\n- Send Priya the hiring rubric (ID: t101)\n- Book a room for the January offsite (ID: t102)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "1:1 Pirya action items",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Send Priya the hiring rubric"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Book a room for the January offsite"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.3048,
+          "prefill_s": 22.148,
+          "decode_s": 3.0369,
+          "prompt_tokens": 3496,
+          "reused_tokens": 0,
+          "generated_tokens": 64,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.7869,
+          "prefill_s": 25.6239,
+          "decode_s": 6.4726,
+          "prompt_tokens": 4009,
+          "reused_tokens": 0,
+          "generated_tokens": 136,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.3497,
+          "prefill_s": 27.1851,
+          "decode_s": 2.5506,
+          "prompt_tokens": 4204,
+          "reused_tokens": 0,
+          "generated_tokens": 53,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.342,
+          "chars_in": 18458,
+          "chars_out": 168,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.26,
+          "chars_in": 20004,
+          "chars_out": 408,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.901,
+          "chars_in": 20678,
+          "chars_out": 161,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "notes": 1.0
+    },
+    "latency_p50_s": 85.695,
+    "latency_p95_s": 89.03,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 26.1904,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 18,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

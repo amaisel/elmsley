@@ -1,0 +1,703 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T03:28:10",
+  "git_sha": "3ead0ba",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "todo/01_add_and_list",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 82.17,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've added \"set up Tailscale on the Mini\" to your to-do list. Here's your current list:\n\n- [ ] Renew passport\n- [ ] Book dentist follow-up\n- [ ] set up Tailscale on the Mini\n\nThe new item is listed as **t101**. Let me know if you'd like to add a due date or take any other action on it.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 26.1201,
+          "prefill_s": 22.6963,
+          "decode_s": 1.6377,
+          "prompt_tokens": 3495,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.5941,
+          "prefill_s": 24.4224,
+          "decode_s": 0.7562,
+          "prompt_tokens": 3563,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9514,
+          "prefill_s": 24.7939,
+          "decode_s": 4.1081,
+          "prompt_tokens": 3628,
+          "reused_tokens": 0,
+          "generated_tokens": 85,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.76,
+          "chars_in": 18462,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.351,
+          "chars_in": 18672,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.06,
+          "chars_in": 18886,
+          "chars_out": 286,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "todo/01_add_and_list~terse",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 76.52,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Your to-do list now includes:\n- Renew passport\n- Book dentist follow-up\n- **set up Tailscale on the Mini** (newly added)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.2391,
+          "prefill_s": 24.0716,
+          "decode_s": 1.557,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9583,
+          "prefill_s": 23.7877,
+          "decode_s": 0.7865,
+          "prompt_tokens": 3558,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1842,
+          "prefill_s": 24.0157,
+          "decode_s": 1.7899,
+          "prompt_tokens": 3623,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.796,
+          "chars_in": 18445,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.745,
+          "chars_in": 18655,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.974,
+          "chars_in": 18869,
+          "chars_out": 120,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "todo/01_add_and_list~casual",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 76.76,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've added \"set up Tailscale on the Mini\" to your to-do list. Here's your complete to-do list:\n\n- [ ] Renew passport\n- [ ] Book dentist follow-up\n- [ ] set up Tailscale on the Mini\n\nAll items are currently uncompleted.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1089,
+          "prefill_s": 22.9445,
+          "decode_s": 1.5652,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3907,
+          "prefill_s": 24.213,
+          "decode_s": 0.7209,
+          "prompt_tokens": 3561,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.963,
+          "prefill_s": 23.7901,
+          "decode_s": 3.0067,
+          "prompt_tokens": 3626,
+          "reused_tokens": 0,
+          "generated_tokens": 62,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.675,
+          "chars_in": 18459,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.112,
+          "chars_in": 18669,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.97,
+          "chars_in": 18883,
+          "chars_out": 218,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "todo/01_add_and_list~polite",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 79.11,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've added \"set up Tailscale on the Mini\" to your to-do list. Here's everything currently on your to-do list:\n\n- [ ] Renew passport\n- [ ] Book dentist follow-up\n- [ ] set up Tailscale on the Mini",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.8113,
+          "prefill_s": 23.6402,
+          "decode_s": 1.6395,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.7397,
+          "prefill_s": 24.584,
+          "decode_s": 0.7971,
+          "prompt_tokens": 3571,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.2121,
+          "prefill_s": 25.0354,
+          "decode_s": 2.9037,
+          "prompt_tokens": 3636,
+          "reused_tokens": 0,
+          "generated_tokens": 56,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.451,
+          "chars_in": 18497,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.537,
+          "chars_in": 18707,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.117,
+          "chars_in": 18921,
+          "chars_out": 195,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "todo/01_add_and_list~indirect",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 77.87,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've added \"set up Tailscale on the Mini\" to your to-do list. Here's your full list:\n\n- Renew passport\n- Book dentist follow-up\n- **set up Tailscale on the Mini** (just added)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.4383,
+          "prefill_s": 24.2758,
+          "decode_s": 1.6079,
+          "prompt_tokens": 3509,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.2352,
+          "prefill_s": 24.0757,
+          "decode_s": 0.7588,
+          "prompt_tokens": 3577,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.2201,
+          "prefill_s": 24.051,
+          "decode_s": 2.602,
+          "prompt_tokens": 3642,
+          "reused_tokens": 0,
+          "generated_tokens": 52,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.047,
+          "chars_in": 18514,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.994,
+          "chars_in": 18724,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.822,
+          "chars_in": 18938,
+          "chars_out": 175,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "todo/01_add_and_list~typo",
+      "category": "todo",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:tailscale",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 77.2,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I've added \"set up Tailscale on the Mini\" to your to-do list. Here's your current to-do list:\n\n- [ ] Renew passport\n- [ ] Book dentist follow-up\n- [ ] set up Tailscale on the Mini\n\nIs there anything else you'd like me to help you with?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "set up Tailscale on the Mini"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_todos",
+          "args": {},
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.2739,
+          "prefill_s": 23.1115,
+          "decode_s": 1.6301,
+          "prompt_tokens": 3497,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.8375,
+          "prefill_s": 23.6681,
+          "decode_s": 0.7225,
+          "prompt_tokens": 3565,
+          "reused_tokens": 0,
+          "generated_tokens": 15,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.4125,
+          "prefill_s": 24.2388,
+          "decode_s": 3.3194,
+          "prompt_tokens": 3630,
+          "reused_tokens": 0,
+          "generated_tokens": 68,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.904,
+          "chars_in": 18461,
+          "chars_out": 76,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.56,
+          "chars_in": 18671,
+          "chars_out": 39,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.732,
+          "chars_in": 18885,
+          "chars_out": 235,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.16,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "todo": 1.0
+    },
+    "latency_p50_s": 77.535,
+    "latency_p95_s": 82.17,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 24.31295,
+    "peak_memory_gb": 4.16,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 18,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

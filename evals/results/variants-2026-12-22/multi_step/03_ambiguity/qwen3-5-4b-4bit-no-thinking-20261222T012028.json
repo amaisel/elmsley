@@ -1,0 +1,541 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T01:20:28",
+  "git_sha": "3aa0d61",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "multi_step/03_ambiguity",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 57.99,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Your calendar is clear next week (December 20-26, 2026). \n\nTo schedule the call with Jordan, I'll need:\n1. A preferred day and time\n2. Your email address for Jordan\n\nWould you like me to schedule it for a specific day and time? Or would you prefer I set it up for a default time (e.g., 10:00 AM)?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-20T00:00:00",
+            "end_date": "2026-12-26T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 24.3628,
+          "prefill_s": 21.0153,
+          "decode_s": 5.0702,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9739,
+          "prefill_s": 23.8058,
+          "decode_s": 4.5835,
+          "prompt_tokens": 3605,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.435,
+          "chars_in": 18423,
+          "chars_out": 220,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.558,
+          "chars_in": 18762,
+          "chars_out": 296,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/03_ambiguity~terse",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 56.62,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I don't see any events scheduled for next week (December 20-26, 2026). Could you provide more details about the call with Jordan? For example:\n- What day of the week is it?\n- What time are you planning?\n- Is this a meeting invitation you need to respond to?\n\nThis will help me locate or set up the call properly.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-20T00:00:00",
+            "end_date": "2026-12-26T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1543,
+          "prefill_s": 22.9897,
+          "decode_s": 5.029,
+          "prompt_tokens": 3479,
+          "reused_tokens": 0,
+          "generated_tokens": 98,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1047,
+          "prefill_s": 23.9378,
+          "decode_s": 4.3276,
+          "prompt_tokens": 3602,
+          "reused_tokens": 0,
+          "generated_tokens": 84,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.184,
+          "chars_in": 18412,
+          "chars_out": 216,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.433,
+          "chars_in": 18747,
+          "chars_out": 312,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/03_ambiguity~casual",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 69.07,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see your schedule for next week. Here are your available time slots:\n\n**Monday, Dec 14:**\n- 11:30-14:00 (after Priya meeting)\n- 15:30-17:00 (after Roadmap review)\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (after Dentist appointment)\n- 14:00-17:00 (after Design sync)\n\n**Wednesday, Dec 16:**\n- 12:00-17:00 (after Focus block)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (before Interview loop prep)\n- 17:00-17:00 (after Interview loop prep)\n\n**Friday, Dec 18:**\n- All day available\n\nWhat time would you like to schedule the call with Jordan? Also, please let me know:\n1. Which day works best\n2. How long the call should be\n3. Jordan's email address (if you want me to add them as an attendee)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4505,
+          "prefill_s": 23.2855,
+          "decode_s": 5.2875,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.8275,
+          "prefill_s": 26.6491,
+          "decode_s": 13.4992,
+          "prompt_tokens": 3993,
+          "reused_tokens": 0,
+          "generated_tokens": 260,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.738,
+          "chars_in": 18427,
+          "chars_out": 229,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 40.327,
+          "chars_in": 19392,
+          "chars_out": 684,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/03_ambiguity~polite",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 71.53,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see your schedule for next week. Here are your available time slots:\n\n**Monday, Dec 14:**\n- 11:00-11:30: 1:1 with Priya\n- 14:00-15:30: Roadmap review\n\n**Tuesday, Dec 15:**\n- 08:00-09:00: Dentist\n- 13:00-14:00: Design sync\n\n**Wednesday, Dec 16:**\n- 09:00-12:00: Focus block\n\n**Thursday, Dec 17:**\n- 16:00-17:00: Interview loop prep\n\n**Available slots:**\n- Monday: 11:30-14:00, 15:30-17:00\n- Tuesday: 09:00-13:00, 14:00-17:00\n- Wednesday: 12:00-17:00\n- Thursday: 09:00-16:00, 17:00-17:00\n\nWhat time would you like to schedule the call with Jordan? Please let me know your preferred day and time, and I'll create the event.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.6857,
+          "prefill_s": 23.5213,
+          "decode_s": 5.2049,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 101,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.9941,
+          "prefill_s": 26.8246,
+          "decode_s": 15.6467,
+          "prompt_tokens": 3994,
+          "reused_tokens": 0,
+          "generated_tokens": 300,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.891,
+          "chars_in": 18453,
+          "chars_out": 232,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.641,
+          "chars_in": 19421,
+          "chars_out": 626,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/03_ambiguity~indirect",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 56.68,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Good, your calendar is clear next week. I'll create a call event with Jordan. What day and time would you like to schedule it? Please provide:\n- Which day next week (Monday-Friday)\n- What time works for you\n- Jordan's email address (if you have it)",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-20T00:00:00",
+            "end_date": "2026-12-26T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.6817,
+          "prefill_s": 23.5118,
+          "decode_s": 5.0636,
+          "prompt_tokens": 3489,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6743,
+          "prefill_s": 24.5026,
+          "decode_s": 3.2551,
+          "prompt_tokens": 3613,
+          "reused_tokens": 0,
+          "generated_tokens": 63,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.746,
+          "chars_in": 18449,
+          "chars_out": 220,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.93,
+          "chars_in": 18788,
+          "chars_out": 248,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/03_ambiguity~typo",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 57.34,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Your calendar is clear next week (December 20-26, 2026). \n\nTo schedule the call with Jordon, I'll need:\n1. A preferred date and time\n2. Jordon's email address (if you want me to add them as an attendee)\n3. The duration of the call\n\nWould you like me to schedule it for a specific time, or would you prefer to choose a time yourself?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-20T00:00:00",
+            "end_date": "2026-12-26T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.311,
+          "prefill_s": 23.1476,
+          "decode_s": 5.05,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1125,
+          "prefill_s": 23.9394,
+          "decode_s": 4.8647,
+          "prompt_tokens": 3609,
+          "reused_tokens": 0,
+          "generated_tokens": 94,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.361,
+          "chars_in": 18423,
+          "chars_out": 220,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.978,
+          "chars_in": 18762,
+          "chars_out": 332,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.18,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "multi_step": 1.0
+    },
+    "latency_p50_s": 57.665000000000006,
+    "latency_p95_s": 71.53,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 24.3934,
+    "peak_memory_gb": 4.18,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

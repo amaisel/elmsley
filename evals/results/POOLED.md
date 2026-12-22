@@ -7,6 +7,12 @@ uv run elms eval pooled $(find evals/results -name '*.json' | sort) \
   --baseline 'no thinking) · round3'
 ```
 
+The December 22 reworded-variants run was saved one file per case and is
+read separately with `--merge`: see
+[`variants-2026-12-22/POOLED.md`](variants-2026-12-22/POOLED.md). Leave its
+folder out (`-not -path '*/variants-2026-12-22/*'`) when regenerating this
+file.
+
 Rows in different folders ran on different code and, in places, different
 versions of the same cases. What these tables mean is in
 [`../ANALYSIS.md`](../ANALYSIS.md).
