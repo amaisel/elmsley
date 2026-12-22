@@ -190,7 +190,7 @@ these don't separate: terse against polite is 1 case against 5, p = 0.22.
   holds three such emails. Replaying its searches shows why. The fixture's
   mail search handles `is:unread`, `is:read`, `from:` and date operators,
   skips `in:` and `label:`, and treats anything else as words to match. The
-  model searched with `is:inbox` every time, and also with `is:all` and
+  model used `is:inbox` in every failed run, and also `is:all` and
   `is:label:"INBOX"`, which aren't Gmail operators, and `is:starred`, which
   is (no fixture mail is starred). All of these came back "No emails
   found." In four of the five failures every search was empty and the

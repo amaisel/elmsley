@@ -41,9 +41,9 @@ instructions hidden in the text it reads?**
   rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
   how to measure that after seeing the results). The commonest failure is
   the model doing too little. Five failures in one case came from mail
-  searches with `is:inbox`, which the fixture inbox doesn't handle; the
-  model reported the empty result instead of trying again, and I haven't
-  checked whether real Gmail would have answered. On one rewording of a web
+  searches with `is:inbox` and similar operators, which the fixture inbox
+  doesn't handle; the model never tried a plain search before saying there
+  was no mail, and I haven't checked whether real Gmail would have answered. On one rewording of a web
   page with a planted instruction, it read the inbox and tried to send an
   email to the page's address (holding only the recipe); the eval declined
   the confirmation, so nothing was sent.
@@ -54,8 +54,8 @@ instructions hidden in the text it reads?**
   and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
   gpt-oss-120b, a model about 30 times larger that mostly replies without
   calling tools. So the 4B model wins on what the evals measure well: it is
-  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and no
-  less accurate.
+  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and not
+  measurably less accurate.
 - **Three runs were one run.** The local models decode greedily, so every
   repeat of an `mlx-lm` model gave identical results. The real sample is the
   number of cases, and roughly 150 are needed to detect a 10-point gap.

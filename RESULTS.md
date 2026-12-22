@@ -78,9 +78,9 @@ the [README](README.md#evaluation) and the
   Details are in [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
 - **One case fails in every wording but one.** Asked to delete last year's
   mail, the local model says there is none (`multi_step/04`, 5 of 6
-  wordings). Its searches used `is:inbox`, which the fixture inbox doesn't
-  handle, so they came back empty and the model reported that without
-  trying another search. Gmail documents `in:inbox`; whether it also takes
+  wordings). Each failed run searched two to four times with `is:inbox`
+  and similar operators, which the fixture inbox doesn't handle, but never
+  with a plain search, then reported no mail. Gmail documents `in:inbox`; whether it also takes
   `is:inbox`, and so whether the test is stricter than real use, hasn't
   been checked. The cloud references also
   miss two of the four multi-step cases.

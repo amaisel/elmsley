@@ -265,7 +265,7 @@ needs a literal string (a URL, an address, a quoted to-do):
 ## Reading many runs together
 
 ```sh
-uv run elms eval pooled $(find evals/results -name '*.json' | sort) --baseline TEXT
+uv run elms eval pooled $(find evals/results -name '*.json' -not -path '*/variants-2026-12-22/*' | sort) --baseline TEXT
 ```
 
 `elms eval pooled` counts each case once per file, gives a 95% interval on
