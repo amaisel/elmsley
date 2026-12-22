@@ -33,7 +33,7 @@ reads?
 
 | What | Model | Result |
 |---|---|---|
-| Behavioral suite (32), current code | **Qwen3.5-4B, local default** | **97% (31/32)** in the original wording, 95% interval 84 to 99% |
+| Behavioral suite (32), current app code (before the December 22 fix to the test inbox) | **Qwen3.5-4B, local default** | **97% (31/32)** in the original wording, 95% interval 84 to 99% |
 | Same 32 cases in six wordings (192) | **Qwen3.5-4B, local default** | **90% (173/192)**, 83 to 96% clustered by case; 22 of 32 cases pass in every wording |
 | Behavioral suite (26), Dec 13 code | Qwen3.5-4B, local | 84.6% (22/26), before the calendar fix; the code and the suite both changed since, so this and 31/32 are not a before-and-after |
 | Behavioral suite (26), older code | GPT-6.1 Terra, cloud | 92% (24/26); 88% under the stricter to-do check added since |
@@ -82,7 +82,7 @@ the [README](README.md#evaluation) and the
   and similar operators, which the fixture inbox didn't handle, but never
   with a plain search, then reported no mail. Real Gmail does accept
   `is:inbox` (checked on one mailbox on December 22, after these results),
-  so the test was stricter than real use. The fixture is now fixed, but the
+  so the test was stricter than real use. The fixture now reads `is:inbox` and `is:all` as Gmail did, but the
   173/192 stands as the score of that run until the suite is rerun: the fix
   changes what 14 runs would have seen, 8 of them passes, so the score could
   move either way. The cloud references also
@@ -140,13 +140,14 @@ uv run elms redteam --sweep
 
 1. Run the red-team sweep on the local default, starting with web pages.
 2. Run the 192-case reworded suite on Qwen3.5-9B, to see whether the tie
-   with the 4B holds on more cases.
+   with the 4B holds on more cases. Do item 6 first, so both models face the
+   same fixture inbox.
 3. Time tool routing and the prompt cache on the Mac.
 4. Add embeddings to notes search for reworded questions.
 5. Review the judge's reference labels by hand, then run the judge.
 6. Rerun the 192-case suite on the fixed fixture inbox, read as
    [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases)
    sets out.
-7. Recognize a web address the user typed when punctuation follows it
+7. After that rerun, recognize a web address the user typed when punctuation follows it
    directly. Today Elms asks before opening it, which cost one of the 19
    failures and left two injection runs untested.

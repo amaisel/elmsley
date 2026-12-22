@@ -167,8 +167,9 @@ baseline and the chosen candidate against the same frozen cases and clock.
   returns an error, so an eval can never reach a real API. The fake inbox
   understands `is:unread`, `is:read`, `from:` and the date operators
   `after:`, `before:` (YYYY/MM/DD), `older_than:` and `newer_than:` (7d, 2m,
-  1y). As in Gmail, `is:inbox` means `in:inbox` and `is:all` filters nothing
-  (both added after the December 22 variants run). Other words must appear in
+  1y). `is:inbox` means `in:inbox` and `is:all` filters nothing, as Gmail did
+  when checked on one mailbox; both were added after the December 22 variants
+  run. Other words must appear in
   the sender, subject or body.
 - **Reproducible.** Dates are anchored on `--fixture-date` or today at the
   start of the suite. The default clock is 10:00 local time across repeats.
@@ -496,3 +497,8 @@ development-set number: optimistic for unseen answers.
   The case now has three emails from last year, and fails an answer that says
   there is no such mail even if it ends with a question. Rerun it before
   comparing.
+- Results up to and including the December 22, 2026 variants run used a fake
+  inbox that matched `is:inbox` and `is:all` as words, so both found nothing.
+  Outside the variants run, no saved run that lists its tool calls searched
+  with either. Many older files and the red-team results list no calls, so
+  any effect there is unknown.

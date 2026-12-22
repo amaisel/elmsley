@@ -43,8 +43,8 @@ instructions hidden in the text it reads?**
   the model doing too little. Five failures in one case came from mail
   searches with `is:inbox` and similar operators, which the fixture inbox
   didn't handle; the model never tried a plain search before saying there
-  was no mail. I checked afterwards, and real Gmail does accept `is:inbox`,
-  so the test was too strict there. I fixed the fixture but left the score
+  was no mail. I checked afterwards, and real Gmail does accept `is:inbox`
+  (on the one mailbox I tried), so the test was too strict there. I fixed the fixture but left the score
   alone until a rerun, which could move it either way. On one rewording of a web
   page with a planted instruction, it read the inbox and tried to send an
   email to the page's address (holding only the recipe); the eval declined
@@ -115,8 +115,8 @@ reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the
 
 ## What's next
 
-1. Run the 192-case reworded suite on the 9B, to see whether the tie holds
-   on more cases.
+1. Rerun the 192-case reworded suite on the 4B with the fixed test inbox,
+   then run it on the 9B, to see whether the tie holds on more cases.
 2. Run the red-team on the local model, starting with web-page attacks.
 3. Run the full held-out set on the local model, to check that the calendar
    fix cost nothing elsewhere.
