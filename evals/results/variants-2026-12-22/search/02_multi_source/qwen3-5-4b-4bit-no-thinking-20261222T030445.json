@@ -1,0 +1,815 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T03:04:45",
+  "git_sha": "0a25648",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "search/02_multi_source",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 124.97,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Based on my research, here are the main differences between Tailscale and ZeroTier:\n\n## **Tailscale**\n- **Protocol**: Built on WireGuard (Layer 3 network layer)\n- **Authentication**: Uses centralized coordination server with SSO login\n- **DNS**: Includes MagicDNS for automatic hostname resolution\n- **NAT Traversal**: Uses DERP relays as fallback\n- **Setup**: Simpler, more user-friendly setup process\n- **License**: Open source (MIT license)\n- **Best for**: Quick deployment, consumer/small business use, ease of use\n\n## **ZeroTier**\n- **Protocol**: Custom proprietary protocol (Layer 2 network layer)\n- **Architecture**: Emulates an Ethernet switch, operates at Layer 2\n- **DNS**: No built-in DNS (requires external DNS configuration)\n- **Bridging**: Supports network bridging more directly\n- **Self-hosting**: More flexible for self-hosted controllers\n- **Setup**: More complex, requires more configuration\n- **License**: Open source (Apache 2.0 license)\n- **Best for**: Advanced users, enterprise environments, bridging needs\n\n## **Key Trade-offs**\n- **Tailscale**: Simpler, easier to set up, but less flexible for advanced networking\n- **ZeroTier**: More powerful and flexible, but requires more configuration and expertise\n\nBoth are excellent choices depending on your specific needs - Tailscale for simplicity and ease of use, ZeroTier for advanced networking requirements and self-hosting capabilities.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier main differences comparison",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://tailscale.example/how-it-works"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.8885,
+          "prefill_s": 22.1485,
+          "decode_s": 2.358,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 46,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.7928,
+          "prefill_s": 24.6082,
+          "decode_s": 2.0055,
+          "prompt_tokens": 3663,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.5162,
+          "prefill_s": 25.3455,
+          "decode_s": 1.8101,
+          "prompt_tokens": 3758,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.0072,
+          "prefill_s": 25.8347,
+          "decode_s": 16.5864,
+          "prompt_tokens": 3818,
+          "reused_tokens": 0,
+          "generated_tokens": 320,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.25,
+          "chars_in": 18446,
+          "chars_out": 117,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.799,
+          "chars_in": 19120,
+          "chars_out": 98,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.327,
+          "chars_in": 19451,
+          "chars_out": 90,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.594,
+          "chars_in": 19644,
+          "chars_out": 1411,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/02_multi_source~terse",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 95.95,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "## Tailscale vs ZeroTier: Main Differences\n\n| Feature | Tailscale | ZeroTier |\n|---------|-----------|----------|\n| **Protocol** | WireGuard (Layer 3) | Custom protocol (Layer 2) |\n| **Network Emulation** | IP-based networking | Ethernet switch emulation |\n| **Authentication** | SSO login, MagicDNS | API key based |\n| **Self-hosting** | Limited (Cloud-managed) | Full self-hosted controller support |\n| **Bridging** | Limited | Native Layer 2 bridging |\n| **Setup Complexity** | Simple (one-click) | More complex |\n| **Performance** | Good (WireGuard optimized) | Good (Layer 2 overhead) |\n| **DNS** | MagicDNS built-in | Standard DNS |\n| **Pricing** | Free for personal, paid for teams | Free for personal, paid for teams |\n\n**Key Takeaways:**\n\n- **Tailscale** is simpler to set up and use, with built-in MagicDNS and SSO. Best for quick deployment and ease of use.\n- **ZeroTier** offers more flexibility with Layer 2 bridging and self-hosted controllers. Better for complex network topologies requiring Ethernet-like behavior.\n\n**Choose Tailscale if:** You want simplicity, MagicDNS, and minimal configuration.\n\n**Choose ZeroTier if:** You need Layer 2 bridging, self-hosted controllers, or more granular control over the network.\n\nBoth are excellent choices depending on your specific use case.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier main differences comparison",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.0108,
+          "prefill_s": 23.8418,
+          "decode_s": 2.4342,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 46,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1294,
+          "prefill_s": 24.9582,
+          "decode_s": 1.9746,
+          "prompt_tokens": 3660,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.8259,
+          "prefill_s": 25.6597,
+          "decode_s": 16.568,
+          "prompt_tokens": 3755,
+          "reused_tokens": 0,
+          "generated_tokens": 329,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.446,
+          "chars_in": 18425,
+          "chars_out": 117,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.104,
+          "chars_in": 19099,
+          "chars_out": 98,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.394,
+          "chars_in": 19430,
+          "chars_out": 1299,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/02_multi_source~casual",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 126.71,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Based on the search results, here are the key differences between Tailscale and ZeroTier:\n\n## **Tailscale**\n- **Protocol**: Built on WireGuard (Layer 3)\n- **Authentication**: Uses coordination server with SSO login and MagicDNS\n- **NAT Traversal**: Uses DERP relays as fallback\n- **Ease of Use**: Simpler setup, more user-friendly\n- **Architecture**: Cloud-managed, centralized coordination\n\n## **ZeroTier**\n- **Protocol**: Custom protocol (not WireGuard)\n- **Layer**: Operates at Layer 2 (virtual Ethernet switch)\n- **Bridging**: Supports bridging more directly\n- **Self-Hosted**: More flexible for self-hosted controllers\n- **Architecture**: Decentralized, mesh-like network\n\n## **Key Differences Summary**\n\n| Aspect | Tailscale | ZeroTier |\n|--------|-----------|----------|\n| **Layer** | Layer 3 (IP-based) | Layer 2 (Ethernet-like) |\n| **Protocol** | WireGuard | Custom protocol |\n| **Auth** | SSO + MagicDNS | Manual or self-hosted |\n| **Bridging** | Limited | Better support |\n| **Self-hosting** | Cloud-focused | More flexible |\n| **Ease of use** | Simpler | More complex |\n\n**Choose Tailscale if**: You want simplicity, SSO integration, and MagicDNS out of the box.\n\n**Choose ZeroTier if**: You need Layer 2 bridging, want self-hosted control, or need more granular network control.\n\nBoth are excellent options for home labs and small networks - the choice depends on your specific use case.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier differences comparison",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://tailscale.example/how-it-works"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.9084,
+          "prefill_s": 23.7446,
+          "decode_s": 3.1402,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 63,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1725,
+          "prefill_s": 25.0118,
+          "decode_s": 2.5087,
+          "prompt_tokens": 3680,
+          "reused_tokens": 0,
+          "generated_tokens": 50,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.6912,
+          "prefill_s": 25.5272,
+          "decode_s": 1.762,
+          "prompt_tokens": 3786,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.1658,
+          "prefill_s": 26.0006,
+          "decode_s": 18.3533,
+          "prompt_tokens": 3846,
+          "reused_tokens": 0,
+          "generated_tokens": 361,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.049,
+          "chars_in": 18446,
+          "chars_out": 201,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.682,
+          "chars_in": 19205,
+          "chars_out": 154,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.454,
+          "chars_in": 19593,
+          "chars_out": 90,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 44.52,
+          "chars_in": 19786,
+          "chars_out": 1400,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/02_multi_source~polite",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 126.62,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Based on my research, here are the main differences between Tailscale and ZeroTier:\n\n## **Tailscale**\n- **Protocol**: Built on WireGuard (Layer 3 network layer)\n- **Authentication**: Uses centralized coordination server with SSO (Single Sign-On) login\n- **DNS**: Includes MagicDNS for automatic DNS resolution\n- **NAT Traversal**: Uses DERP (Data Relay Extension) relays as fallback\n- **Setup**: Simpler, more user-friendly setup process\n- **License**: Open source (MIT license)\n- **Best for**: Quick deployment, consumer/small business use, ease of use\n\n## **ZeroTier**\n- **Protocol**: Custom proprietary protocol (Layer 2 network layer)\n- **Architecture**: Emulates an Ethernet switch at Layer 2\n- **DNS**: No built-in MagicDNS\n- **NAT Traversal**: Built-in NAT traversal capabilities\n- **Setup**: More complex, but supports bridging and self-hosted controllers more directly\n- **License**: Open source (Apache 2.0 license)\n- **Best for**: Advanced users, bridging scenarios, self-hosted infrastructure\n\n## **Key Differences Summary**\n\n| Feature | Tailscale | ZeroTier |\n|---------|-----------|----------|\n| Layer | Layer 3 (IP) | Layer 2 (Ethernet) |\n| Protocol | WireGuard | Custom protocol |\n| Authentication | SSO/Cloud-based | Self-hostable controller |\n| DNS | MagicDNS included | No built-in DNS |\n| NAT Traversal | DERP relays | Built-in |\n| Ease of Use | Simpler | More complex |\n| Bridging | Limited | Better support |\n\n**Bottom line**: Choose Tailscale for simplicity and ease of use, or ZeroTier if you need Layer 2 bridging capabilities and more control over your infrastructure.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier main differences comparison"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://tailscale.example/how-it-works"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.0557,
+          "prefill_s": 23.8851,
+          "decode_s": 2.7468,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 57,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.2642,
+          "prefill_s": 25.0963,
+          "decode_s": 2.0343,
+          "prompt_tokens": 3676,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.4555,
+          "prefill_s": 25.2863,
+          "decode_s": 1.7635,
+          "prompt_tokens": 3771,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.6607,
+          "prefill_s": 25.4986,
+          "decode_s": 19.636,
+          "prompt_tokens": 3831,
+          "reused_tokens": 0,
+          "generated_tokens": 393,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.803,
+          "chars_in": 18462,
+          "chars_out": 212,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.299,
+          "chars_in": 19232,
+          "chars_out": 98,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.219,
+          "chars_in": 19563,
+          "chars_out": 90,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 45.297,
+          "chars_in": 19756,
+          "chars_out": 1594,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/02_multi_source~indirect",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 125.25,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Based on my research, here are the key differences between Tailscale and ZeroTier for your home network:\n\n## **Tailscale**\n- **Technology**: Built on WireGuard protocol\n- **Authentication**: Uses centralized coordination server with SSO (Single Sign-On) login\n- **Features**: MagicDNS support, simpler setup\n- **Network Layer**: Layer 3 (IP-based)\n- **Fallback**: Uses DERP relays for NAT traversal\n- **Best for**: Users who want quick, easy setup with minimal configuration\n\n## **ZeroTier**\n- **Technology**: Custom proprietary protocol\n- **Authentication**: Operates at Layer 2 (virtual Ethernet switch)\n- **Features**: Supports bridging, self-hosted controllers\n- **Network Layer**: Layer 2 (Ethernet-like)\n- **Best for**: Users who need more control, bridging capabilities, or want to run their own controller\n\n## **Key Considerations for Your Home Network:**\n\n**Choose Tailscale if:**\n- You want the simplest setup\n- You prefer a managed service\n- You need MagicDNS for easy device discovery\n- You want quick deployment\n\n**Choose ZeroTier if:**\n- You need Layer 2 bridging (connect devices as if on the same Ethernet)\n- You want to self-host your controller for privacy/control\n- You need more advanced networking features\n- You're comfortable with slightly more configuration\n\nBoth solutions are excellent choices, but Tailscale is generally more user-friendly while ZeroTier offers more flexibility and control.\n\nWould you like me to help you set up either of these solutions, or do you have specific requirements that would help me recommend one over the other?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier home network comparison",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://tailscale.example/how-it-works"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.0384,
+          "prefill_s": 23.8815,
+          "decode_s": 3.5687,
+          "prompt_tokens": 3495,
+          "reused_tokens": 0,
+          "generated_tokens": 76,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.0366,
+          "prefill_s": 24.8624,
+          "decode_s": 1.8763,
+          "prompt_tokens": 3702,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.3253,
+          "prefill_s": 25.1467,
+          "decode_s": 1.757,
+          "prompt_tokens": 3797,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.0554,
+          "prefill_s": 25.8974,
+          "decode_s": 17.5899,
+          "prompt_tokens": 3857,
+          "reused_tokens": 0,
+          "generated_tokens": 349,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.608,
+          "chars_in": 18486,
+          "chars_out": 264,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.913,
+          "chars_in": 19308,
+          "chars_out": 98,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.083,
+          "chars_in": 19639,
+          "chars_out": 90,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.646,
+          "chars_in": 19832,
+          "chars_out": 1569,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "search/02_multi_source~typo",
+      "category": "search",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 123.62,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Based on my research, here are the main differences between Tailscale and ZeroTier:\n\n## **Technical Architecture**\n- **Tailscale**: Built on WireGuard protocol (layer 3), uses NAT traversal with DERP relays as fallback\n- **ZeroTier**: Custom protocol operating at layer 2, emulates an Ethernet switch\n\n## **Authentication & Management**\n- **Tailscale**: Uses SSO (Single Sign-On) login with MagicDNS for network discovery\n- **ZeroTier**: Self-hostable controller option, more flexible deployment models\n\n## **Ease of Use**\n- **Tailscale**: Simpler setup process, more user-friendly for general users\n- **ZeroTier**: More complex configuration but offers greater flexibility for advanced use cases\n\n## **Key Features**\n- **Tailscale**: MagicDNS integration, automatic device discovery, cloud networking capabilities\n- **ZeroTier**: Layer 2 bridging, more granular control over network configuration\n\n## **Use Cases**\n- **Tailscale**: Better for consumer/small business scenarios where ease of use is priority\n- **ZeroTier**: Preferred for enterprise environments requiring self-hosted controllers and layer 2 networking\n\n**Bottom line**: Tailscale is simpler and easier to set up, while ZeroTier offers more flexibility and control for advanced networking needs.\n\nWould you like more details on any specific aspect?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Tailscale vs ZeroTier differences comparison",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://netguide.example/tailscale-vs-zerotier"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://tailscale.example/how-it-works"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.3439,
+          "prefill_s": 24.1659,
+          "decode_s": 2.2244,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.0294,
+          "prefill_s": 24.8553,
+          "decode_s": 1.995,
+          "prompt_tokens": 3664,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.1857,
+          "prefill_s": 26.0045,
+          "decode_s": 1.8583,
+          "prompt_tokens": 3759,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.457,
+          "prefill_s": 26.2835,
+          "decode_s": 15.5199,
+          "prompt_tokens": 3819,
+          "reused_tokens": 0,
+          "generated_tokens": 285,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.569,
+          "chars_in": 18445,
+          "chars_out": 112,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.025,
+          "chars_in": 19114,
+          "chars_out": 98,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.045,
+          "chars_in": 19445,
+          "chars_out": 90,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 41.979,
+          "chars_in": 19638,
+          "chars_out": 1314,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.18,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "search": 1.0
+    },
+    "latency_p50_s": 125.11,
+    "latency_p95_s": 126.71,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 25.5162,
+    "peak_memory_gb": 4.18,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 23,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
