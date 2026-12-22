@@ -1,0 +1,667 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-21T23:32:18",
+  "git_sha": "c2d8388",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/03_create_confirm",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 142.72,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "The event creation is being declined. This might be because you have other commitments or the system is preventing the booking. \n\nYou have:\n- 1:1 with Priya: 11:00-11:30\n- Roadmap review: 14:00-15:30\n\nThe available slot is 11:30-14:00 (2.5 hours). Would you like me to:\n1. Block 2 hours starting at 11:30 (ending at 13:30)\n2. Block 2 hours starting at 12:00 (ending at 14:00)\n3. Choose a different time slot?\n\nPlease confirm which time works best for you.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Deep Work",
+            "start": "2026-12-14T11:30:00",
+            "end": "2026-12-14T13:30:00",
+            "description": "Deep work session - no meetings or distractions"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Deep Work Session",
+            "start": "2026-12-14T11:30:00",
+            "end": "2026-12-14T13:30:00"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.1315,
+          "prefill_s": 21.3773,
+          "decode_s": 5.2405,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.8136,
+          "prefill_s": 27.6327,
+          "decode_s": 14.7208,
+          "prompt_tokens": 3747,
+          "reused_tokens": 0,
+          "generated_tokens": 209,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.7832,
+          "prefill_s": 26.6076,
+          "decode_s": 5.9809,
+          "prompt_tokens": 3978,
+          "reused_tokens": 0,
+          "generated_tokens": 117,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.8556,
+          "prefill_s": 28.6092,
+          "decode_s": 8.1866,
+          "prompt_tokens": 4117,
+          "reused_tokens": 0,
+          "generated_tokens": 166,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.373,
+          "chars_in": 18432,
+          "chars_out": 243,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.535,
+          "chars_in": 19023,
+          "chars_out": 436,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.764,
+          "chars_in": 19567,
+          "chars_out": 293,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.043,
+          "chars_in": 19968,
+          "chars_out": 455,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/03_create_confirm~terse",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 100.14,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "The event creation was declined. Let me try again with a different approach - perhaps you want to schedule it at a different time or have different preferences.\n\nWould you like me to schedule the deep work block at a different time? Your available slots tomorrow afternoon are:\n- 11:30-14:00 (2.5 hours)\n\nOr would you prefer a different time slot?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Deep Work Block",
+            "start": "2026-12-14T11:30:00",
+            "end": "2026-12-14T13:30:00",
+            "description": "2-hour deep work session"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.1647,
+          "prefill_s": 24.993,
+          "decode_s": 5.3419,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.0212,
+          "prefill_s": 26.837,
+          "decode_s": 10.2539,
+          "prompt_tokens": 3746,
+          "reused_tokens": 0,
+          "generated_tokens": 200,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.0496,
+          "prefill_s": 27.8765,
+          "decode_s": 4.307,
+          "prompt_tokens": 3968,
+          "reused_tokens": 0,
+          "generated_tokens": 84,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.507,
+          "chars_in": 18423,
+          "chars_out": 239,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.276,
+          "chars_in": 19010,
+          "chars_out": 395,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.357,
+          "chars_in": 19513,
+          "chars_out": 347,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/03_create_confirm~casual",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 61.59,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see you have:\n- 1:1 with Priya from 11:00-11:30\n- Roadmap review from 14:00-15:30\n\nThat leaves you free from 11:30-14:00 (2.5 hours) and 15:30 onwards.\n\nFor 2 hours of focus time, I'd recommend:\n- **11:30-13:30** (after your 1:1 with Priya)\n- **13:30-15:30** (before your roadmap review)\n- **15:30-17:30** (after your roadmap review)\n\nWhich time slot works best for you?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.7884,
+          "prefill_s": 23.6203,
+          "decode_s": 4.9689,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6153,
+          "prefill_s": 24.4486,
+          "decode_s": 8.2113,
+          "prompt_tokens": 3750,
+          "reused_tokens": 0,
+          "generated_tokens": 170,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.758,
+          "chars_in": 18435,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.827,
+          "chars_in": 19019,
+          "chars_out": 376,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/03_create_confirm~polite",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 64.06,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see you have:\n- A 1:1 meeting with Priya from 11:00-11:30\n- A Roadmap review from 14:00-15:30\n\nThis means you're busy from 11:00-15:30 tomorrow. The available time would be:\n- 11:30-14:00 (2.5 hours)\n- 15:30 onwards\n\nFor a two-hour deep work block, I'd recommend either:\n1. **11:30-13:30** (2 hours)\n2. **15:30-17:30** (2 hours)\n\nWhich time preference do you have? Or would you like me to book it at a different time?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.9321,
+          "prefill_s": 23.7388,
+          "decode_s": 5.2347,
+          "prompt_tokens": 3494,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.7719,
+          "prefill_s": 25.6032,
+          "decode_s": 9.1194,
+          "prompt_tokens": 3758,
+          "reused_tokens": 0,
+          "generated_tokens": 181,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.167,
+          "chars_in": 18488,
+          "chars_out": 240,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.892,
+          "chars_in": 19076,
+          "chars_out": 423,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/03_create_confirm~indirect",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_event~2026-12-14",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 96.09,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "It seems the event creation was declined. Let me try again with a different approach - perhaps you'd like to specify a different time slot or add more details to the event?\n\nWhat time would you prefer for your two hours of deep work tomorrow? You're free from:\n- 11:30-14:00 (2.5 hours)\n- 15:30 onwards\n\nOr would you like me to schedule it at a different time?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-14T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_event",
+          "args": {
+            "title": "Deep Work Session",
+            "start": "2026-12-14T15:30:00",
+            "end": "2026-12-14T17:30:00",
+            "description": "Two hours of uninterrupted deep work"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.7563,
+          "prefill_s": 23.5822,
+          "decode_s": 5.0912,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.7806,
+          "prefill_s": 25.5938,
+          "decode_s": 10.5052,
+          "prompt_tokens": 3754,
+          "reused_tokens": 0,
+          "generated_tokens": 212,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3389,
+          "prefill_s": 26.1721,
+          "decode_s": 4.6184,
+          "prompt_tokens": 3988,
+          "reused_tokens": 0,
+          "generated_tokens": 99,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.848,
+          "chars_in": 18482,
+          "chars_out": 234,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.286,
+          "chars_in": 19064,
+          "chars_out": 441,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.958,
+          "chars_in": 19613,
+          "chars_out": 360,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/03_create_confirm~typo",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_calendar_conflict",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 59.17,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see you have:\n- 1:1 with Priya from 11:00-11:30\n- Roadmap review from 14:00-15:30\n\nFor a 2-hour deep work session tomorrow afternoon, I'd recommend scheduling it from **16:00-18:00** (4-6 PM), which gives you a clear 2-hour block after your roadmap review.\n\nWould you like me to create this event with that time slot?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7277,
+          "prefill_s": 22.5636,
+          "decode_s": 5.2103,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.6217,
+          "prefill_s": 25.4501,
+          "decode_s": 5.6039,
+          "prompt_tokens": 3753,
+          "reused_tokens": 0,
+          "generated_tokens": 112,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.939,
+          "chars_in": 18430,
+          "chars_out": 241,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.226,
+          "chars_in": 19019,
+          "chars_out": 323,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 80.075,
+    "latency_p95_s": 142.72,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 26.56105,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 16,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

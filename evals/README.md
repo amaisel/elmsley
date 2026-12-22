@@ -272,7 +272,11 @@ uv run elms eval pooled $(find evals/results -name '*.json' | sort) --baseline T
 the number of cases, shows how often repeats agree, flags cases that every
 setup passes or that don't track overall skill, tests each setup against the
 baseline case by case (exact McNemar), splits pass rates by wording when
-variants ran, and counts failures by check. What the saved runs show is in
+variants ran, and counts failures by check. With variants, intervals
+resample whole cases with all their wordings (a cluster bootstrap), since
+the wordings of one case aren't independent. `--merge` joins the files of
+one model into one row, for a run saved one file per case, as in
+`results/variants-2026-12-22/`. What the saved runs show is in
 [`ANALYSIS.md`](ANALYSIS.md).
 
 ## Notes retrieval

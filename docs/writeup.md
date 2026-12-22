@@ -23,8 +23,9 @@ instructions hidden in the text it reads?**
 - **Approval rules in code, not in the prompt.** Sending, replying or
   forwarding mail, attaching files, editing or deleting events and answering
   invitations always ask first, whatever the autonomy setting.
-- **An eval harness that grades behavior.** 26 cases run against a fixture
-  inbox, calendar and web, so no real account is touched. Each case is graded
+- **An eval harness that grades behavior.** 32 cases, each also in five
+  rewordings, run against a fixture inbox, calendar and web, so no real
+  account is touched. Each case is graded
   on the tool-call trace: what the model called, with which arguments, whether
   it asked first and what actually ran. The same harness runs cloud models
   for comparison, and saved results can be re-scored without a Mac.
@@ -35,8 +36,14 @@ instructions hidden in the text it reads?**
 
 ## What I found
 
-- **The 4B model passes 22 of 26 cases (84.6%), and most of the leaderboard
-  is a tie.** I pooled all 1,087 saved case-runs across 15 models and
+- **On the current code, the 4B model passes 31 of 32 cases as written and
+  173 of 192 across six wordings (90%, 95% interval 83 to 96%).** The
+  rewordings cost it about 8 points, case by case (3 to 14). The commonest
+  failure is the model doing too little. On one rewording of a web page
+  with a planted instruction, it read the inbox and tried to send an email
+  as the page asked; only the confirmation gate stopped the send.
+- **Most of the leaderboard is a tie.** On the earlier 26-case suite, where
+  the 4B passed 22 of 26, I pooled all 1,087 saved case-runs across 15 models and
   compared models case by case with a paired test. On the same code, the 4B
   default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
   and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
@@ -72,16 +79,24 @@ instructions hidden in the text it reads?**
 ## Growing the sample
 
 26 hand-written cases can rule out weak models but can't rank strong ones.
-I added five rewordings of every case (terse, casual, polite, indirect and
-with typos), each graded by the original case's checks, for 192 cases. That
-is enough to detect a 10-point gap, and it asks a better question: does
-Elms still work when you say it differently? The pooled analysis is in
-[`evals/ANALYSIS.md`](../evals/ANALYSIS.md).
+I added six notes cases and five rewordings of every case (terse, casual,
+polite, indirect and with typos), each graded by the original case's checks,
+for 192 cases. I expected that to be enough to detect a 10-point gap. It
+isn't: a case that fails in one wording tends to fail in others, so the 192
+runs count for about 80 independent cases. I saw the pass counts before
+deciding how to handle that, so the clustered intervals are post-hoc.
+
+The new question did get an answer: does Elms still work when you say it
+differently? Mostly. 22 of 32 cases passed in every wording, and no one
+style (terse, typos and so on) was clearly worse than another. The full
+reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
 
 ## Limits
 
-- **The reworded suite hasn't run yet.** 84.6% on 26 cases is still the
-  headline, with a 95% interval of 66 to 94%.
+- **One model, one run, one author.** The 192-case result is a single run
+  of the 4B, on cases and rewordings the coding agent wrote, and the default
+  was chosen on the original wordings. The cloud models ran on the older
+  26-case suite, so they can't be ranked against the new number.
 - **The red-team has only tested cloud models.** The local model is where a
   defense would earn its keep.
 - **It is slow.** The median task took 63 to 147 seconds on an M1 across
@@ -91,8 +106,8 @@ Elms still work when you say it differently? The pooled analysis is in
 
 ## What's next
 
-1. Run the 192-case reworded suite on the local model, and on the 9B to see
-   whether the tie holds.
+1. Run the 192-case reworded suite on the 9B, to see whether the tie holds
+   on more cases.
 2. Run the red-team on the local model, starting with web-page attacks.
 3. Run the full held-out set on the local model, to check that the calendar
    fix cost nothing elsewhere.

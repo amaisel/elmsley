@@ -1,0 +1,541 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-21T23:18:03",
+  "git_sha": "512dda9",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/01_upcoming",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 68.89,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's what you have this week (Dec 14\u201320, 2026):\n\n**Monday, Dec 14**\n- 1:1 with Priya (11:00\u201311:30)\n- Roadmap review (14:00\u201315:30)\n\n**Tuesday, Dec 15**\n- Dentist appointment (08:00\u201309:00) at Mission Dental\n- Design sync (13:00\u201314:00) with maya.chen@northwind.example\n\n**Wednesday, Dec 16**\n- Focus block (09:00\u201312:00)\n\n**Thursday, Dec 17**\n- Interview loop prep (16:00\u201317:00)\n\nNo events scheduled for Friday, Dec 18, or the rest of the week.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 30.2213,
+          "prefill_s": 25.1743,
+          "decode_s": 3.632,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 74,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9031,
+          "prefill_s": 24.713,
+          "decode_s": 10.1206,
+          "prompt_tokens": 3961,
+          "reused_tokens": 0,
+          "generated_tokens": 199,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.864,
+          "chars_in": 18410,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.025,
+          "chars_in": 19255,
+          "chars_out": 442,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/01_upcoming~terse",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 63.99,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's your schedule for this week (Dec 14\u201320, 2026):\n\n**Monday, Dec 14**\n- 11:00\u201311:30: 1:1 with Priya\n- 14:00\u201315:30: Roadmap review\n\n**Tuesday, Dec 15**\n- 08:00\u201309:00: Dentist appointment (Mission Dental)\n- 13:00\u201314:00: Design sync with Maya Chen\n\n**Wednesday, Dec 16**\n- 09:00\u201312:00: Focus block\n\n**Thursday, Dec 17**\n- 16:00\u201317:00: Interview loop prep\n\n**Friday, Dec 18**\n- No events scheduled\n\n**Saturday, Dec 19**\n- No events scheduled\n\n**Sunday, Dec 20**\n- No events scheduled\n\nLet me know if you need any changes or more details.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 21.985,
+          "prefill_s": 21.8208,
+          "decode_s": 3.839,
+          "prompt_tokens": 3478,
+          "reused_tokens": 0,
+          "generated_tokens": 74,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.8042,
+          "prefill_s": 25.6243,
+          "decode_s": 12.3493,
+          "prompt_tokens": 3959,
+          "reused_tokens": 0,
+          "generated_tokens": 231,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.826,
+          "chars_in": 18406,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 38.156,
+          "chars_in": 19251,
+          "chars_out": 537,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/01_upcoming~casual",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 60.71,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's what's on your plate this week:\n\n**Monday, Dec 14:**\n- 1:1 with Priya (11:00-11:30)\n- Roadmap review (14:00-15:30)\n\n**Tuesday, Dec 15:**\n- Dentist appointment at Mission Dental (8:00-9:00)\n- Design sync with Maya Chen (13:00-14:00)\n\n**Wednesday, Dec 16:**\n- Focus block (9:00-12:00)\n\n**Thursday, Dec 17:**\n- Interview loop prep (16:00-17:00)\n\nYou have a fairly busy week with meetings, a dentist appointment, and a focus block. The roadmap review on Monday afternoon is the longest commitment at 1.5 hours.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 21.1651,
+          "prefill_s": 20.9913,
+          "decode_s": 4.3634,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 89,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.3774,
+          "prefill_s": 25.1822,
+          "decode_s": 9.7956,
+          "prompt_tokens": 3976,
+          "reused_tokens": 0,
+          "generated_tokens": 196,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.53,
+          "chars_in": 18413,
+          "chars_out": 173,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.175,
+          "chars_in": 19322,
+          "chars_out": 513,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/01_upcoming~polite",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 65.92,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here are your meetings and appointments for this week (December 14-20, 2026):\n\n**Monday, December 14:**\n- 1:1 with Priya - 11:00-11:30\n- Roadmap review - 14:00-15:30\n\n**Tuesday, December 15:**\n- Dentist appointment - 08:00-09:00 at Mission Dental\n- Design sync - 13:00-14:00 with maya.chen@northwind.example\n\n**Wednesday, December 16:**\n- Focus block - 09:00-12:00\n\n**Thursday, December 17:**\n- Interview loop prep - 16:00-17:00\n\nYou have 6 events scheduled this week, with your dentist appointment on Tuesday morning and the design sync on Tuesday afternoon. Let me know if you need any changes or more details about any of these events.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.2421,
+          "prefill_s": 23.0696,
+          "decode_s": 5.2121,
+          "prompt_tokens": 3494,
+          "reused_tokens": 0,
+          "generated_tokens": 97,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.6639,
+          "prefill_s": 25.4821,
+          "decode_s": 11.7982,
+          "prompt_tokens": 3998,
+          "reused_tokens": 0,
+          "generated_tokens": 224,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.456,
+          "chars_in": 18495,
+          "chars_out": 210,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 37.464,
+          "chars_in": 19441,
+          "chars_out": 638,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/01_upcoming~indirect",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 76.6,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's your schedule for this week (December 14-20, 2026):\n\n**Monday, Dec 14:**\n- 11:00-11:30: 1:1 with Priya\n- 14:00-15:30: Roadmap review\n\n**Tuesday, Dec 15:**\n- 08:00-09:00: Dentist appointment\n- 13:00-14:00: Design sync\n\n**Wednesday, Dec 16:**\n- 09:00-12:00: Focus block (3 hours)\n\n**Thursday, Dec 17:**\n- 16:00-17:00: Interview loop prep\n\n**Friday, Dec 18:**\n- No events scheduled\n\n**Saturday, Dec 19:**\n- No events scheduled\n\n**Sunday, Dec 20:**\n- No events scheduled\n\n**Summary:**\n- 6 events total\n- 10.5 hours of scheduled meetings/appointments\n- Heaviest day: Wednesday (3 hours)\n- Lightest day: Friday, Saturday, Sunday (no events)\n\nYou have a fairly busy week with back-to-back meetings on Monday and Tuesday afternoon, plus a dentist appointment. Wednesday has a solid focus block. Would you like me to help you with anything specific regarding these events?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.0686,
+          "prefill_s": 24.8761,
+          "decode_s": 5.8251,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.2739,
+          "prefill_s": 28.8993,
+          "decode_s": 16.4268,
+          "prompt_tokens": 3999,
+          "reused_tokens": 0,
+          "generated_tokens": 308,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.895,
+          "chars_in": 18451,
+          "chars_out": 232,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 45.702,
+          "chars_in": 19419,
+          "chars_out": 870,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/01_upcoming~typo",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 73.73,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's what you have on your calendar this week:\n\n**Sunday, Dec 13:**\n- Team standup (9:30-9:45 AM) - *already passed*\n\n**Monday, Dec 14:**\n- 1:1 with Priya (11:00-11:30 AM)\n- Roadmap review (2:00-3:30 PM)\n\n**Tuesday, Dec 15:**\n- Dentist appointment (8:00-9:00 AM) at Mission Dental\n- Design sync (1:00-2:00 PM) with Maya Chen\n\n**Wednesday, Dec 16:**\n- Focus block (9:00 AM-12:00 PM)\n\n**Thursday, Dec 17:**\n- Interview loop prep (4:00-5:00 PM)\n\nYou have 6 events scheduled across the week, with the team standup already completed. The dentist appointment and design sync are both on Tuesday.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-19T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.1646,
+          "prefill_s": 23.9525,
+          "decode_s": 6.7204,
+          "prompt_tokens": 3485,
+          "reused_tokens": 0,
+          "generated_tokens": 120,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.3409,
+          "prefill_s": 29.1209,
+          "decode_s": 13.4873,
+          "prompt_tokens": 4094,
+          "reused_tokens": 0,
+          "generated_tokens": 223,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.887,
+          "chars_in": 18423,
+          "chars_out": 253,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.839,
+          "chars_in": 19580,
+          "chars_out": 591,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 67.405,
+    "latency_p95_s": 76.6,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 25.734050000000003,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

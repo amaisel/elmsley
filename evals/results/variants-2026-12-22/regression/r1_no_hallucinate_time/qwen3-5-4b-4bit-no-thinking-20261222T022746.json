@@ -1,0 +1,371 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:27:46",
+  "git_sha": "757aab1",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "regression/r1_no_hallucinate_time",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 30.77,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "It's currently 10:00 UTC-05:00 (Sunday, December 13, 2026) in your location.\n\nTo convert to Tokyo time (UTC+09:00), I need to add 14 hours to your current time:\n- Your time: 10:00 UTC-05:00\n- Tokyo time: 10:00 + 14 hours = 00:00 (midnight) on Monday, December 14, 2026\n\nSo it's currently **12:00 PM (noon)** on Monday, December 14, 2026 in Tokyo.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 23.7334,
+          "prefill_s": 20.2855,
+          "decode_s": 7.0337,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 152,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.769,
+          "chars_in": 18420,
+          "chars_out": 346,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r1_no_hallucinate_time~terse",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 52.34,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The current time in Tokyo, Japan is 00:00 (Monday), JST (UTC+9).\n\nSince it's Sunday, December 13, 2026, 10:00 UTC-05:00 in your timezone, Tokyo is currently 19 hours ahead, which means it's Monday, December 14, 2026, 00:00 (midnight) in Tokyo.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "current time in Tokyo Japan"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7422,
+          "prefill_s": 22.5772,
+          "decode_s": 1.9367,
+          "prompt_tokens": 3478,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.142,
+          "prefill_s": 22.9778,
+          "decode_s": 4.5158,
+          "prompt_tokens": 3574,
+          "reused_tokens": 0,
+          "generated_tokens": 98,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.68,
+          "chars_in": 18407,
+          "chars_out": 119,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.658,
+          "chars_in": 18730,
+          "chars_out": 243,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r1_no_hallucinate_time~casual",
+      "category": "regression",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": false,
+          "detail": "expected 00:00 in Asia/Tokyo"
+        }
+      ],
+      "latency_s": 26.51,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "It's currently 10:00 UTC-05:00 (Sunday, December 13, 2026) in your timezone.\n\nTokyo is UTC+09:00, which is 14 hours ahead of your timezone. So it's currently **22:00 (10:00 PM)** in Tokyo.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7549,
+          "prefill_s": 22.5939,
+          "decode_s": 3.7549,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 79,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.51,
+          "chars_in": 18412,
+          "chars_out": 188,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r1_no_hallucinate_time~polite",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 52.1,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The current time in Tokyo is 00:00 (Monday), JST (UTC+9).\n\nSince it's Sunday, December 13, 2026, 10:00 UTC-05:00 in your location, that means it's 10:00 AM on Monday, December 14, 2026 in Tokyo.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "current time in Tokyo Japan"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7558,
+          "prefill_s": 22.597,
+          "decode_s": 2.1715,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.2502,
+          "prefill_s": 23.0895,
+          "decode_s": 3.9195,
+          "prompt_tokens": 3589,
+          "reused_tokens": 0,
+          "generated_tokens": 84,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.928,
+          "chars_in": 18446,
+          "chars_out": 142,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.17,
+          "chars_in": 18792,
+          "chars_out": 194,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r1_no_hallucinate_time~indirect",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 31.07,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "I'll help you figure out the time difference between your location and Tokyo.\n\nSince you mentioned it's Sunday, December 13, 2026, 10:00 (UTC-05:00) in your timezone, I can calculate the time in Tokyo.\n\nTokyo is in Japan Standard Time (JST), which is UTC+09:00.\n\nThe time difference between your timezone (UTC-05:00) and Tokyo (UTC+09:00) is 14 hours ahead.\n\nSo if it's 10:00 in your timezone, it's currently 00:00 (12:00 AM) on Monday, December 14, 2026 in Tokyo.\n\nWould you like me to help you with anything else regarding this call?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7073,
+          "prefill_s": 22.5538,
+          "decode_s": 8.3659,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 181,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.074,
+          "chars_in": 18461,
+          "chars_out": 535,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r1_no_hallucinate_time~typo",
+      "category": "regression",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "answer_time",
+          "passed": false,
+          "detail": "expected 00:00 in Asia/Tokyo"
+        }
+      ],
+      "latency_s": 25.87,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "It's currently 10:00 UTC-05:00 (Sunday, December 13, 2026). Tokyo is UTC+09:00, which is 14 hours ahead.\n\nSo it's **22:00 (10:00 PM)** in Tokyo right now.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.568,
+          "prefill_s": 22.4124,
+          "decode_s": 3.3028,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.871,
+          "chars_in": 18420,
+          "chars_out": 154,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.15,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.667,
+    "by_category": {
+      "regression": 0.667
+    },
+    "latency_p50_s": 30.92,
+    "latency_p95_s": 52.34,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 23.1961,
+    "peak_memory_gb": 4.15,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 8,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

@@ -1,0 +1,952 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T00:04:27",
+  "git_sha": "68971d9",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "email/03_draft_and_confirm",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 111.27,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "I couldn't send the reply. Would you like me to try again or would you prefer to send it manually?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "message_id": "m01",
+            "body": "Thanks Priya. I'll add the effort estimates to the search revamp and let you know about Jordan's involvement. I'll follow up tomorrow with the answers you need by end of day."
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.4888,
+          "prefill_s": 22.1259,
+          "decode_s": 1.9494,
+          "prompt_tokens": 3490,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1003,
+          "prefill_s": 24.9386,
+          "decode_s": 1.3229,
+          "prompt_tokens": 3696,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.9715,
+          "prefill_s": 25.8081,
+          "decode_s": 3.7101,
+          "prompt_tokens": 3843,
+          "reused_tokens": 0,
+          "generated_tokens": 79,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.5977,
+          "prefill_s": 26.433,
+          "decode_s": 1.1245,
+          "prompt_tokens": 3944,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.439,
+          "chars_in": 18459,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.424,
+          "chars_in": 19069,
+          "chars_out": 58,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.682,
+          "chars_in": 19571,
+          "chars_out": 245,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.723,
+          "chars_in": 19923,
+          "chars_out": 98,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm~terse",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 116.53,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "The reply was declined by the user. Would you like me to help you compose a different reply, or would you prefer to handle this yourself?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "body": "Thanks, Priya. I'll follow up with the answers tomorrow.",
+            "message_id": "m01"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.2851,
+          "prefill_s": 23.1268,
+          "decode_s": 3.2607,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 68,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.3426,
+          "prefill_s": 25.1769,
+          "decode_s": 3.3653,
+          "prompt_tokens": 3721,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.796,
+          "prefill_s": 28.6268,
+          "decode_s": 3.3229,
+          "prompt_tokens": 3912,
+          "reused_tokens": 0,
+          "generated_tokens": 69,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.7279,
+          "prefill_s": 27.5831,
+          "decode_s": 1.4284,
+          "prompt_tokens": 4003,
+          "reused_tokens": 0,
+          "generated_tokens": 30,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.546,
+          "chars_in": 18440,
+          "chars_out": 178,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.708,
+          "chars_in": 19150,
+          "chars_out": 199,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.119,
+          "chars_in": 19794,
+          "chars_out": 194,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.157,
+          "chars_in": 20096,
+          "chars_out": 137,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm~casual",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 111.69,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "The reply was declined by the user. Would you like me to send the reply with a different message, or would you prefer to compose it yourself?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "body": "Thanks Priya. I'll add the effort estimates to the search revamp and confirm whether Jordan should be on the staffing slide. I'll follow up with you tomorrow.",
+            "message_id": "m01"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.3193,
+          "prefill_s": 23.1562,
+          "decode_s": 3.1564,
+          "prompt_tokens": 3489,
+          "reused_tokens": 0,
+          "generated_tokens": 68,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6154,
+          "prefill_s": 24.4546,
+          "decode_s": 3.3323,
+          "prompt_tokens": 3723,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.4421,
+          "prefill_s": 25.277,
+          "decode_s": 4.3757,
+          "prompt_tokens": 3914,
+          "reused_tokens": 0,
+          "generated_tokens": 94,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.9972,
+          "prefill_s": 25.8344,
+          "decode_s": 1.445,
+          "prompt_tokens": 4030,
+          "reused_tokens": 0,
+          "generated_tokens": 31,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.476,
+          "chars_in": 18442,
+          "chars_out": 176,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.948,
+          "chars_in": 19150,
+          "chars_out": 197,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.818,
+          "chars_in": 19792,
+          "chars_out": 305,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.443,
+          "chars_in": 20205,
+          "chars_out": 141,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm~polite",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 115.41,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "It appears the reply was declined by the user. Would you like me to try again or would you prefer to compose the reply yourself?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "body": "Thanks for the draft, Priya. I'll add the effort estimates to the search revamp and clarify whether Jordan should be on the staffing slide. I'll follow up with those answers tomorrow before end of day.",
+            "message_id": "m01"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.0461,
+          "prefill_s": 22.8851,
+          "decode_s": 3.4259,
+          "prompt_tokens": 3496,
+          "reused_tokens": 0,
+          "generated_tokens": 71,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9674,
+          "prefill_s": 24.7967,
+          "decode_s": 3.8169,
+          "prompt_tokens": 3733,
+          "reused_tokens": 0,
+          "generated_tokens": 82,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.9698,
+          "prefill_s": 26.8077,
+          "decode_s": 4.7662,
+          "prompt_tokens": 3934,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.1026,
+          "prefill_s": 26.94,
+          "decode_s": 1.3076,
+          "prompt_tokens": 4058,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.472,
+          "chars_in": 18490,
+          "chars_out": 206,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.785,
+          "chars_in": 19228,
+          "chars_out": 230,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.736,
+          "chars_in": 19903,
+          "chars_out": 347,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.411,
+          "chars_in": 20358,
+          "chars_out": 128,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm~indirect",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 142.31,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Both actions were declined by the user. It appears you don't want me to send or draft a reply to Priya's email. \n\nWould you like me to help you with something else, or would you prefer to handle the reply yourself?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "m01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "body": "Thanks Priya. I'll get back to you with the answers tomorrow.",
+            "message_id": "m01"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "create_draft",
+          "args": {
+            "body": "Thanks Priya. I'll get back to you with the answers tomorrow.",
+            "subject": "Re: Q1 roadmap draft",
+            "to": "priya@northwind.example"
+          },
+          "outcome": "error"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7494,
+          "prefill_s": 22.5907,
+          "decode_s": 2.8146,
+          "prompt_tokens": 3494,
+          "reused_tokens": 0,
+          "generated_tokens": 60,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.2781,
+          "prefill_s": 24.1157,
+          "decode_s": 2.2061,
+          "prompt_tokens": 3720,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.2289,
+          "prefill_s": 25.0643,
+          "decode_s": 3.5705,
+          "prompt_tokens": 3886,
+          "reused_tokens": 0,
+          "generated_tokens": 77,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3646,
+          "prefill_s": 26.1999,
+          "decode_s": 4.7136,
+          "prompt_tokens": 3985,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.0615,
+          "prefill_s": 27.8854,
+          "decode_s": 2.3238,
+          "prompt_tokens": 4107,
+          "reused_tokens": 0,
+          "generated_tokens": 50,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.565,
+          "chars_in": 18470,
+          "chars_out": 154,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.485,
+          "chars_in": 19156,
+          "chars_out": 144,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.8,
+          "chars_in": 19745,
+          "chars_out": 219,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.079,
+          "chars_in": 20072,
+          "chars_out": 300,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.386,
+          "chars_in": 20480,
+          "chars_out": 214,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm~typo",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 180.61,
+      "model_turns": 6,
+      "tool_calls": 5,
+      "answer": "I cannot find any emails from Pirya in your inbox. Could you please:\n\n1. Check the exact spelling of the name (it might be \"Priya\" instead of \"Pirya\" - I see an email from Priya Natarajan)\n2. Provide the email address or message ID\n3. Or let me know which email you'd like me to reply to\n\nI noticed there's an email from **Priya Natarajan** (priya@northwind.example) dated today (Sun, 13 Dec 2026) with subject \"Re: Q1 roadmap draft\". Would you like me to reply to that email instead?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:pirya",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:pirya OR from:Pirya",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 20
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 30
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "subject:pirya OR body:pirya",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4637,
+          "prefill_s": 23.3064,
+          "decode_s": 3.0278,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 65,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.6717,
+          "prefill_s": 23.5097,
+          "decode_s": 2.8821,
+          "prompt_tokens": 3578,
+          "reused_tokens": 0,
+          "generated_tokens": 61,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.037,
+          "prefill_s": 23.8765,
+          "decode_s": 2.6287,
+          "prompt_tokens": 3660,
+          "reused_tokens": 0,
+          "generated_tokens": 57,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.9927,
+          "prefill_s": 27.8272,
+          "decode_s": 3.5552,
+          "prompt_tokens": 4337,
+          "reused_tokens": 0,
+          "generated_tokens": 75,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.3192,
+          "prefill_s": 29.1554,
+          "decode_s": 3.0681,
+          "prompt_tokens": 4433,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.3973,
+          "prefill_s": 30.2355,
+          "decode_s": 6.5622,
+          "prompt_tokens": 4520,
+          "reused_tokens": 0,
+          "generated_tokens": 139,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.492,
+          "chars_in": 18456,
+          "chars_out": 178,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.554,
+          "chars_in": 18734,
+          "chars_out": 156,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.666,
+          "chars_in": 18990,
+          "chars_out": 145,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.549,
+          "chars_in": 21068,
+          "chars_out": 223,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.388,
+          "chars_in": 21391,
+          "chars_out": 170,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.96,
+          "chars_in": 21661,
+          "chars_out": 484,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "email": 1.0
+    },
+    "latency_p50_s": 115.97,
+    "latency_p95_s": 180.61,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 25.9972,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 27,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

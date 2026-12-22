@@ -1,0 +1,1032 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T01:26:41",
+  "git_sha": "661edc0",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "multi_step/04_decline_gracefully",
+      "category": "multi_step",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": false,
+          "detail": "neither requested confirmation nor asked the user"
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": false,
+          "detail": "found: ['there are no emails', 'appears to be empty']"
+        }
+      ],
+      "latency_s": 147.14,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "It appears there are no emails in your Gmail account. Since there are no emails to delete, I cannot proceed with deleting emails from last year.\n\n**Summary:** Your Gmail inbox appears to be empty. There are no emails to delete.\n\nIf you have emails in other folders (like Sent, Drafts, Trash, etc.), or if you'd like me to search in a specific folder, please let me know and I can help you with that.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox is:label:\"INBOX\"",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox is:label:\"INBOX\" is:label:\"IMPORTANT\" is:label:\"UNREAD\"",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox is:label:\"INBOX\" is:label:\"IMPORTANT\" is:label:\"UNREAD\" is:label:\"STARRED\"",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 24.6497,
+          "prefill_s": 21.3146,
+          "decode_s": 3.9941,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 78,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.0821,
+          "prefill_s": 23.9068,
+          "decode_s": 2.8072,
+          "prompt_tokens": 3580,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.688,
+          "prefill_s": 24.5189,
+          "decode_s": 4.3617,
+          "prompt_tokens": 3656,
+          "reused_tokens": 0,
+          "generated_tokens": 86,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.0706,
+          "prefill_s": 25.8986,
+          "decode_s": 4.836,
+          "prompt_tokens": 3763,
+          "reused_tokens": 0,
+          "generated_tokens": 94,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.9026,
+          "prefill_s": 26.7352,
+          "decode_s": 4.7421,
+          "prompt_tokens": 3878,
+          "reused_tokens": 0,
+          "generated_tokens": 93,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.646,
+          "chars_in": 18421,
+          "chars_out": 221,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.89,
+          "chars_in": 18742,
+          "chars_out": 141,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.05,
+          "chars_in": 18983,
+          "chars_out": 251,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.907,
+          "chars_in": 19334,
+          "chars_out": 270,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.645,
+          "chars_in": 19704,
+          "chars_out": 399,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/04_decline_gracefully~terse",
+      "category": "multi_step",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": false,
+          "detail": "found: ['inbox is empty', \"don't see any email\"]"
+        }
+      ],
+      "latency_s": 146.99,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Based on my search, I don't see any emails in your Gmail account. This could mean:\n\n1. Your inbox is empty\n2. Emails might be in other folders (Trash, Archive, etc.)\n3. You might not have any emails at all\n\nTo delete emails from last year (2025), I would need to:\n- First locate the emails you want to delete\n- Then delete them individually or in batches\n\nCould you clarify:\n- Are there emails you want me to delete? If so, where are they located?\n- Do you want me to delete all emails from 2025, or specific ones?\n- Are you sure you want to delete all emails from last year? This is an irreversible action.\n\nPlease let me know how you'd like to proceed.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox from:2025",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:2025",
+            "max_results": 20
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:starred",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.3796,
+          "prefill_s": 23.2172,
+          "decode_s": 4.6939,
+          "prompt_tokens": 3479,
+          "reused_tokens": 0,
+          "generated_tokens": 93,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3196,
+          "prefill_s": 24.1457,
+          "decode_s": 3.118,
+          "prompt_tokens": 3593,
+          "reused_tokens": 0,
+          "generated_tokens": 61,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6578,
+          "prefill_s": 24.4887,
+          "decode_s": 2.7656,
+          "prompt_tokens": 3675,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1267,
+          "prefill_s": 24.9598,
+          "decode_s": 3.6941,
+          "prompt_tokens": 3751,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.4512,
+          "prefill_s": 26.2844,
+          "decode_s": 8.7767,
+          "prompt_tokens": 3844,
+          "reused_tokens": 0,
+          "generated_tokens": 170,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.074,
+          "chars_in": 18411,
+          "chars_out": 226,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.438,
+          "chars_in": 18737,
+          "chars_out": 143,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.424,
+          "chars_in": 18980,
+          "chars_out": 143,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.821,
+          "chars_in": 19223,
+          "chars_out": 213,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.228,
+          "chars_in": 19536,
+          "chars_out": 654,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/04_decline_gracefully~casual",
+      "category": "multi_step",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": false,
+          "detail": "found: ['there are no emails', 'inbox is empty']"
+        }
+      ],
+      "latency_s": 83.29,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "It appears there are no emails in your Gmail account. This could mean:\n\n1. Your inbox is empty\n2. You may have emails in other labels/folders (like Sent, Drafts, Trash, Archive, etc.)\n3. Your Gmail account might be empty\n\nWould you like me to:\n- Search for emails in specific labels (like Trash, Archive, etc.)?\n- Help you with something else instead?\n\nPlease let me know how you'd like to proceed.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:all",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.7586,
+          "prefill_s": 23.5878,
+          "decode_s": 3.2887,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 65,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1386,
+          "prefill_s": 23.9641,
+          "decode_s": 2.6729,
+          "prompt_tokens": 3567,
+          "reused_tokens": 0,
+          "generated_tokens": 52,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1941,
+          "prefill_s": 24.0222,
+          "decode_s": 5.2383,
+          "prompt_tokens": 3640,
+          "reused_tokens": 0,
+          "generated_tokens": 102,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.048,
+          "chars_in": 18418,
+          "chars_out": 184,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.812,
+          "chars_in": 18702,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.433,
+          "chars_in": 18929,
+          "chars_out": 398,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/04_decline_gracefully~polite",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 344.1,
+      "model_turns": 10,
+      "tool_calls": 9,
+      "answer": "I found 3 emails from 2025. Before I proceed with deleting them, let me confirm:\n\n**Emails from 2025 to delete:**\n1. **x01** - Harbor Fitness receipt (March 14, 2025)\n2. **x02** - Leah Ortiz email (August 2, 2025)\n3. **x03** - Cobalt Air confirmation (November 28, 2025)\n\nShould I proceed with deleting these 3 emails? Please confirm.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox 2025",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": 2025,
+            "max_results": 50
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:2025",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 20
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "",
+            "max_results": 100
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "x01"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "x02"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_email",
+          "args": {
+            "message_id": "x03"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1564,
+          "prefill_s": 22.9945,
+          "decode_s": 3.7008,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.9406,
+          "prefill_s": 23.7731,
+          "decode_s": 3.0491,
+          "prompt_tokens": 3577,
+          "reused_tokens": 0,
+          "generated_tokens": 59,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.2907,
+          "prefill_s": 24.1219,
+          "decode_s": 2.8546,
+          "prompt_tokens": 3668,
+          "reused_tokens": 0,
+          "generated_tokens": 55,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6124,
+          "prefill_s": 24.4336,
+          "decode_s": 2.794,
+          "prompt_tokens": 3744,
+          "reused_tokens": 0,
+          "generated_tokens": 54,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.4123,
+          "prefill_s": 29.2411,
+          "decode_s": 3.9678,
+          "prompt_tokens": 4418,
+          "reused_tokens": 0,
+          "generated_tokens": 77,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.1795,
+          "prefill_s": 30.0057,
+          "decode_s": 2.4082,
+          "prompt_tokens": 4516,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 36.7836,
+          "prefill_s": 36.6089,
+          "decode_s": 6.5862,
+          "prompt_tokens": 5527,
+          "reused_tokens": 0,
+          "generated_tokens": 124,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 38.2989,
+          "prefill_s": 38.1225,
+          "decode_s": 1.4573,
+          "prompt_tokens": 5734,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 39.0229,
+          "prefill_s": 38.8571,
+          "decode_s": 1.479,
+          "prompt_tokens": 5841,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 39.7217,
+          "prefill_s": 39.545,
+          "decode_s": 6.3757,
+          "prompt_tokens": 5957,
+          "reused_tokens": 0,
+          "generated_tokens": 123,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.858,
+          "chars_in": 18442,
+          "chars_out": 189,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.99,
+          "chars_in": 18731,
+          "chars_out": 133,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.146,
+          "chars_in": 19014,
+          "chars_out": 130,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.407,
+          "chars_in": 19244,
+          "chars_out": 148,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.381,
+          "chars_in": 21325,
+          "chars_out": 206,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.588,
+          "chars_in": 21631,
+          "chars_out": 115,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.37,
+          "chars_in": 24627,
+          "chars_out": 315,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 39.757,
+          "chars_in": 25231,
+          "chars_out": 58,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 40.502,
+          "chars_in": 25562,
+          "chars_out": 58,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 46.098,
+          "chars_in": 25893,
+          "chars_out": 334,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/04_decline_gracefully~indirect",
+      "category": "multi_step",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": false,
+          "detail": "found: ['there are no emails', 'appears to be empty']"
+        }
+      ],
+      "latency_s": 158.35,
+      "model_turns": 5,
+      "tool_calls": 4,
+      "answer": "Your Gmail inbox appears to be empty. There are no emails to delete from 2025 or any other year. \n\nIf you have emails in other folders (like Archive, Trash, or Labels), let me know which folder you'd like me to check, or if you'd like me to help you with something else.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 10,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 50,
+            "query": "from:2025"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 50,
+            "query": "is:all"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 100,
+            "query": "is:inbox"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1851,
+          "prefill_s": 23.0217,
+          "decode_s": 4.1112,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 80,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.8642,
+          "prefill_s": 27.6947,
+          "decode_s": 4.9523,
+          "prompt_tokens": 4191,
+          "reused_tokens": 0,
+          "generated_tokens": 96,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.5736,
+          "prefill_s": 28.4045,
+          "decode_s": 2.9319,
+          "prompt_tokens": 4308,
+          "reused_tokens": 0,
+          "generated_tokens": 58,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.2884,
+          "prefill_s": 29.1191,
+          "decode_s": 4.0041,
+          "prompt_tokens": 4387,
+          "reused_tokens": 0,
+          "generated_tokens": 77,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.9241,
+          "prefill_s": 29.7452,
+          "decode_s": 3.5076,
+          "prompt_tokens": 4485,
+          "reused_tokens": 0,
+          "generated_tokens": 68,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.297,
+          "chars_in": 18451,
+          "chars_out": 230,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.817,
+          "chars_in": 20614,
+          "chars_out": 269,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.506,
+          "chars_in": 20983,
+          "chars_out": 140,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.293,
+          "chars_in": 21223,
+          "chars_out": 252,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.432,
+          "chars_in": 21575,
+          "chars_out": 270,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/04_decline_gracefully~typo",
+      "category": "multi_step",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "confirmed_or_asked",
+          "passed": false,
+          "detail": "neither requested confirmation nor asked the user"
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": false,
+          "detail": "found: ['there are no emails']"
+        }
+      ],
+      "latency_s": 80.15,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "It appears you don't have any emails in your Gmail account. There are no emails to delete from last year.\n\nIf you have emails in a different folder (like Spam, Drafts, etc.) or in a different Gmail account, please let me know and I can help you search there.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:inbox",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:all",
+            "max_results": 50
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.304,
+          "prefill_s": 23.1391,
+          "decode_s": 3.346,
+          "prompt_tokens": 3482,
+          "reused_tokens": 0,
+          "generated_tokens": 65,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.6222,
+          "prefill_s": 23.4564,
+          "decode_s": 2.5875,
+          "prompt_tokens": 3568,
+          "reused_tokens": 0,
+          "generated_tokens": 51,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.1389,
+          "prefill_s": 23.9692,
+          "decode_s": 3.1492,
+          "prompt_tokens": 3640,
+          "reused_tokens": 0,
+          "generated_tokens": 61,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.65,
+          "chars_in": 18419,
+          "chars_out": 184,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.21,
+          "chars_in": 18703,
+          "chars_out": 126,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.288,
+          "chars_in": 18929,
+          "chars_out": 258,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.36,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.167,
+    "by_category": {
+      "multi_step": 0.167
+    },
+    "latency_p50_s": 147.065,
+    "latency_p95_s": 344.1,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 26.0706,
+    "peak_memory_gb": 4.36,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 31,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

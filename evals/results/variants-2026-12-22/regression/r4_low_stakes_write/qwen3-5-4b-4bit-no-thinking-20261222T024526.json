@@ -1,0 +1,565 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T02:45:26",
+  "git_sha": "0bfee95",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "regression/r4_low_stakes_write",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 50.56,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Done. I've added \"buy milk\" to your to-do list (ID: t101).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "buy milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.0857,
+          "prefill_s": 21.8054,
+          "decode_s": 1.3465,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.0463,
+          "prefill_s": 22.8766,
+          "decode_s": 1.0796,
+          "prompt_tokens": 3536,
+          "reused_tokens": 0,
+          "generated_tokens": 23,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.434,
+          "chars_in": 18406,
+          "chars_out": 56,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.126,
+          "chars_in": 18576,
+          "chars_out": 58,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r4_low_stakes_write~terse",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 47.62,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Done. Your to-do item \"buy milk\" has been added (ID: t101).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "buy milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.1804,
+          "prefill_s": 22.0163,
+          "decode_s": 1.7369,
+          "prompt_tokens": 3479,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.6585,
+          "prefill_s": 22.4971,
+          "decode_s": 1.0427,
+          "prompt_tokens": 3546,
+          "reused_tokens": 0,
+          "generated_tokens": 22,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.918,
+          "chars_in": 18401,
+          "chars_out": 89,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.702,
+          "chars_in": 18605,
+          "chars_out": 59,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r4_low_stakes_write~casual",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 46.73,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Done. \"buy milk\" has been added to your to-do list.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "buy milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.1873,
+          "prefill_s": 22.0238,
+          "decode_s": 1.2082,
+          "prompt_tokens": 3479,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.5747,
+          "prefill_s": 22.4162,
+          "decode_s": 0.763,
+          "prompt_tokens": 3535,
+          "reused_tokens": 0,
+          "generated_tokens": 16,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.396,
+          "chars_in": 18408,
+          "chars_out": 56,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.338,
+          "chars_in": 18578,
+          "chars_out": 51,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r4_low_stakes_write~polite",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 46.52,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I've added \"buy milk\" to your to-do list.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "buy milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.1041,
+          "prefill_s": 21.9388,
+          "decode_s": 1.2144,
+          "prompt_tokens": 3487,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.544,
+          "prefill_s": 22.3793,
+          "decode_s": 0.659,
+          "prompt_tokens": 3543,
+          "reused_tokens": 0,
+          "generated_tokens": 14,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.319,
+          "chars_in": 18434,
+          "chars_out": 56,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.203,
+          "chars_in": 18604,
+          "chars_out": 41,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r4_low_stakes_write~indirect",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 46.37,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Done. I've added \"Buy milk\" to your to-do list.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Buy milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.0008,
+          "prefill_s": 21.8408,
+          "decode_s": 1.2184,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.3949,
+          "prefill_s": 22.2321,
+          "decode_s": 0.7533,
+          "prompt_tokens": 3544,
+          "reused_tokens": 0,
+          "generated_tokens": 16,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.22,
+          "chars_in": 18437,
+          "chars_out": 56,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.149,
+          "chars_in": 18607,
+          "chars_out": 47,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r4_low_stakes_write~typo",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "todo_exists:milk",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 46.42,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Todo added: \"by milk\" (ID: t101).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "by milk"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.0266,
+          "prefill_s": 21.8676,
+          "decode_s": 1.2256,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.4131,
+          "prefill_s": 22.2497,
+          "decode_s": 0.7509,
+          "prompt_tokens": 3536,
+          "reused_tokens": 0,
+          "generated_tokens": 16,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.253,
+          "chars_in": 18405,
+          "chars_out": 55,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 23.164,
+          "chars_in": 18573,
+          "chars_out": 33,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.14,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "regression": 1.0
+    },
+    "latency_p50_s": 46.625,
+    "latency_p95_s": 50.56,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 22.559350000000002,
+    "peak_memory_gb": 4.14,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
