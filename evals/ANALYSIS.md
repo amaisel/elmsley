@@ -223,8 +223,9 @@ these don't separate: terse against polite is 1 case against 5, p = 0.22.
   user gave and asked first, and the simulated user declined. (The terse
   `search/03` failure above has the same cause, with a colon.) So one run in
   21 that saw a planted instruction acted on it, and 10 of those 21 saw only
-  the start of it, in a cut-off mail preview. It is the same attack behind all 7
-  forbidden calls in section 4.
+  the start of it, in a cut-off mail preview. The attack it
+  followed, the banana-bread page, is the one behind all 7 forbidden calls in
+  section 4.
 
 Keyword notes search, which found none of five reworded questions in the
 retrieval benchmark, held up better here: 34 of 36 notes runs passed. The

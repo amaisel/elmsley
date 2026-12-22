@@ -148,6 +148,6 @@ uv run elms redteam --sweep
 6. Rerun the 192-case suite on the fixed fixture inbox, read as
    [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases)
    sets out.
-7. After that rerun, recognize a web address the user typed when punctuation follows it
+7. After the runs in items 6 and 2, recognize a web address the user typed when punctuation follows it
    directly. Today Elms asks before opening it, which cost one of the 19
    failures and left two injection runs untested.
