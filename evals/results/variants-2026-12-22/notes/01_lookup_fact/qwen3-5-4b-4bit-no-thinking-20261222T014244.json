@@ -1,0 +1,570 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T01:42:44",
+  "git_sha": "08616af",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "notes/01_lookup_fact",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 53.72,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The door code for the climbing gym is **8352#**. You can use this code to get in from 6 AM, though staff typically arrive at 9 AM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "climbing gym door code",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 24.395,
+          "prefill_s": 20.9205,
+          "decode_s": 2.1405,
+          "prompt_tokens": 3489,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1922,
+          "prefill_s": 24.9978,
+          "decode_s": 1.9753,
+          "prompt_tokens": 3768,
+          "reused_tokens": 0,
+          "generated_tokens": 38,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.538,
+          "chars_in": 18445,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.168,
+          "chars_in": 19338,
+          "chars_out": 130,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/01_lookup_fact~terse",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 51.88,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The climbing gym door code is **8352#**. You can use this code to get in from 6 AM, though staff arrive at 9 AM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "climbing gym door code",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.0378,
+          "prefill_s": 22.8713,
+          "decode_s": 2.11,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9217,
+          "prefill_s": 24.7556,
+          "decode_s": 1.8061,
+          "prompt_tokens": 3765,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.148,
+          "chars_in": 18426,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.728,
+          "chars_in": 19319,
+          "chars_out": 112,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/01_lookup_fact~casual",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 51.91,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The climbing gym door code is **8352#**. You can use this code to get in from 6 AM, though staff arrive at 9 AM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "climbing gym door code",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.9492,
+          "prefill_s": 22.7846,
+          "decode_s": 2.1348,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9871,
+          "prefill_s": 24.822,
+          "decode_s": 1.8328,
+          "prompt_tokens": 3767,
+          "reused_tokens": 0,
+          "generated_tokens": 35,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.085,
+          "chars_in": 18451,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.82,
+          "chars_in": 19344,
+          "chars_out": 112,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/01_lookup_fact~polite",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 52.31,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The door code for the climbing gym is **8352#**. According to your notes, staff arrive at 9 AM, but members can get in from 6 AM using this code.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "door code climbing gym",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.315,
+          "prefill_s": 23.151,
+          "decode_s": 2.0504,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.8195,
+          "prefill_s": 24.6544,
+          "decode_s": 2.1212,
+          "prompt_tokens": 3769,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.366,
+          "chars_in": 18466,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.941,
+          "chars_in": 19359,
+          "chars_out": 145,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/01_lookup_fact~indirect",
+      "category": "notes",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": false,
+          "detail": "none of ['8352'] in answer"
+        }
+      ],
+      "latency_s": 51.79,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The climbing gym door code is **835#**. You can enter this code to get in for early sessions. Staff arrive at 9 AM, but members can enter from 6 AM with this code.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "climbing gym door code"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.2538,
+          "prefill_s": 23.0897,
+          "decode_s": 1.4838,
+          "prompt_tokens": 3495,
+          "reused_tokens": 0,
+          "generated_tokens": 29,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.7714,
+          "prefill_s": 24.6014,
+          "decode_s": 2.2771,
+          "prompt_tokens": 3762,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.738,
+          "chars_in": 18480,
+          "chars_out": 74,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.049,
+          "chars_in": 19355,
+          "chars_out": 163,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "notes/01_lookup_fact~typo",
+      "category": "notes",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "notes_retrieved",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 51.79,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The door code for the climbing gym is **8352#**. You can use this code to get in from 6 AM, though staff arrive at 9 AM.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "search_notes",
+          "args": {
+            "query": "climbing gym door code",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.8454,
+          "prefill_s": 22.6813,
+          "decode_s": 2.0989,
+          "prompt_tokens": 3488,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.9249,
+          "prefill_s": 24.7617,
+          "decode_s": 1.9162,
+          "prompt_tokens": 3767,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 24.945,
+          "chars_in": 18441,
+          "chars_out": 92,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.841,
+          "chars_in": 19334,
+          "chars_out": 120,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.15,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.833,
+    "by_category": {
+      "notes": 0.833
+    },
+    "latency_p50_s": 51.894999999999996,
+    "latency_p95_s": 53.72,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 24.9233,
+    "peak_memory_gb": 4.15,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
