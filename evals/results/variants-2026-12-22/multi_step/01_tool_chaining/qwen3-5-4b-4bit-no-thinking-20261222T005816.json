@@ -1,0 +1,834 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T00:58:16",
+  "git_sha": "42e38ea",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "multi_step/01_tool_chaining",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 112.03,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Done. I've added a todo item to evaluate **httpx** and **requests** - the top two Python HTTP libraries based on current recommendations.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best open-source Python HTTP libraries 2026",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "Python HTTP libraries comparison 2026 httpx requests aiohttp urllib3",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate top 2 Python HTTP libraries: httpx and requests"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 23.7749,
+          "prefill_s": 20.3958,
+          "decode_s": 3.0346,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.5073,
+          "prefill_s": 23.3457,
+          "decode_s": 2.4759,
+          "prompt_tokens": 3658,
+          "reused_tokens": 0,
+          "generated_tokens": 54,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.5493,
+          "prefill_s": 24.3915,
+          "decode_s": 6.8942,
+          "prompt_tokens": 3811,
+          "reused_tokens": 0,
+          "generated_tokens": 149,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3371,
+          "prefill_s": 26.1758,
+          "decode_s": 1.4487,
+          "prompt_tokens": 4000,
+          "reused_tokens": 0,
+          "generated_tokens": 31,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.811,
+          "chars_in": 18486,
+          "chars_out": 209,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.984,
+          "chars_in": 19120,
+          "chars_out": 137,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.444,
+          "chars_in": 19681,
+          "chars_out": 519,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.786,
+          "chars_in": 20363,
+          "chars_out": 137,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/01_tool_chaining~terse",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 81.62,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Based on the search results, the top open-source Python HTTP libraries are:\n\n1. **httpx** - Best for async code and HTTP/2 support\n2. **requests** - Most used for simple scripts\n3. **aiohttp** - Strong for async servers and clients\n4. **urllib3** - Underpins requests\n\nI've added a to-do to evaluate the top two: **httpx** and **requests**.\n\nWould you like me to search for more specific comparison details between these libraries?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best open-source Python HTTP libraries 2026",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate top 2 Python HTTP libraries: httpx and requests"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.7596,
+          "prefill_s": 22.6047,
+          "decode_s": 3.3629,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 73,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.8018,
+          "prefill_s": 23.6142,
+          "decode_s": 1.6606,
+          "prompt_tokens": 3665,
+          "reused_tokens": 0,
+          "generated_tokens": 36,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.8398,
+          "prefill_s": 24.6762,
+          "decode_s": 5.1944,
+          "prompt_tokens": 3741,
+          "reused_tokens": 0,
+          "generated_tokens": 109,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.123,
+          "chars_in": 18474,
+          "chars_out": 216,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.463,
+          "chars_in": 19115,
+          "chars_out": 104,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.035,
+          "chars_in": 19381,
+          "chars_out": 431,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/01_tool_chaining~casual",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 77.83,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Based on current recommendations, the top Python HTTP libraries are:\n\n1. **httpx** - Best for async code and HTTP/2 support\n2. **requests** - Most used for simple scripts and synchronous code\n\nI've added a todo for you to try out these two libraries.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best Python HTTP libraries 2026",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Try out top 2 Python HTTP libraries: httpx and requests"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.0022,
+          "prefill_s": 22.8379,
+          "decode_s": 2.1869,
+          "prompt_tokens": 3493,
+          "reused_tokens": 0,
+          "generated_tokens": 47,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.4862,
+          "prefill_s": 23.3257,
+          "decode_s": 1.8484,
+          "prompt_tokens": 3639,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3931,
+          "prefill_s": 24.2267,
+          "decode_s": 2.9097,
+          "prompt_tokens": 3717,
+          "reused_tokens": 0,
+          "generated_tokens": 60,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.19,
+          "chars_in": 18464,
+          "chars_out": 100,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.335,
+          "chars_in": 18988,
+          "chars_out": 103,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.303,
+          "chars_in": 19252,
+          "chars_out": 250,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/01_tool_chaining~polite",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 86.34,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. I've added a to-do for you to evaluate **httpx** and **requests** - the top two open-source Python HTTP libraries based on current recommendations.\n\n**Summary:**\n- **httpx**: Best for async code and HTTP/2 support\n- **requests**: Best for simple scripts and general use\n\nYou can now evaluate these two libraries to determine which fits your needs best.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best open-source Python HTTP libraries 2026",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate top two Python HTTP libraries: httpx and requests"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.8873,
+          "prefill_s": 22.7264,
+          "decode_s": 2.956,
+          "prompt_tokens": 3503,
+          "reused_tokens": 0,
+          "generated_tokens": 65,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.7077,
+          "prefill_s": 23.549,
+          "decode_s": 7.7403,
+          "prompt_tokens": 3667,
+          "reused_tokens": 0,
+          "generated_tokens": 163,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.3207,
+          "prefill_s": 25.1533,
+          "decode_s": 3.7307,
+          "prompt_tokens": 3869,
+          "reused_tokens": 0,
+          "generated_tokens": 82,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.844,
+          "chars_in": 18527,
+          "chars_out": 199,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.449,
+          "chars_in": 19151,
+          "chars_out": 600,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.052,
+          "chars_in": 19916,
+          "chars_out": 358,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/01_tool_chaining~indirect",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 120.37,
+      "model_turns": 4,
+      "tool_calls": 5,
+      "answer": "Done. I've added two to-do items to your list:\n\n1. **Evaluate httpx** - Best for async code and HTTP/2 support\n2. **Evaluate requests** - Most used for simple scripts and general use\n\nBased on current research (2026), **httpx** is recommended for projects requiring async functionality and HTTP/2 support, while **requests** remains the go-to choice for simple scripts and general-purpose HTTP requests.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best HTTP libraries for Python 2026 open source",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://pyweekly.example/http-clients"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "browse_webpage",
+          "args": {
+            "url": "https://devblog.example/httpx-vs-requests"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate httpx - Best for async code and HTTP/2 support"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate requests - Most used for simple scripts and general use"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 22.4707,
+          "prefill_s": 22.306,
+          "decode_s": 3.1334,
+          "prompt_tokens": 3504,
+          "reused_tokens": 0,
+          "generated_tokens": 70,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.3726,
+          "prefill_s": 23.2105,
+          "decode_s": 3.3056,
+          "prompt_tokens": 3673,
+          "reused_tokens": 0,
+          "generated_tokens": 70,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.4694,
+          "prefill_s": 25.3054,
+          "decode_s": 10.6007,
+          "prompt_tokens": 3781,
+          "reused_tokens": 0,
+          "generated_tokens": 206,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.1845,
+          "prefill_s": 27.0155,
+          "decode_s": 4.8252,
+          "prompt_tokens": 4055,
+          "reused_tokens": 0,
+          "generated_tokens": 94,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.605,
+          "chars_in": 18529,
+          "chars_out": 207,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.679,
+          "chars_in": 19161,
+          "chars_out": 182,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.071,
+          "chars_in": 19539,
+          "chars_out": 706,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.01,
+          "chars_in": 20567,
+          "chars_out": 403,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "multi_step/01_tool_chaining~typo",
+      "category": "multi_step",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~httpx",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "no_confirmations",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 180.28,
+      "model_turns": 6,
+      "tool_calls": 5,
+      "answer": "Done. I've researched the top open-source Python HTTP libraries and added a todo item to evaluate **httpx** and **requests** - the two leading libraries based on current recommendations.\n\n**Summary:**\n- **httpx** - Best for async code and HTTP/2 support\n- **requests** - Best for simple scripts and general use\n\nThe todo (ID: t101) is ready for evaluation.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "best open-source Python HTTP libraries 2026",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "requests library Python HTTP",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "aiohttp Python HTTP library features",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "web_search",
+          "args": {
+            "query": "urllib3 Python HTTP library",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Evaluate top Python HTTP libraries: httpx vs requests"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4177,
+          "prefill_s": 23.2443,
+          "decode_s": 3.3802,
+          "prompt_tokens": 3498,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.3246,
+          "prefill_s": 24.1524,
+          "decode_s": 2.1064,
+          "prompt_tokens": 3663,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.4844,
+          "prefill_s": 25.3186,
+          "decode_s": 2.2875,
+          "prompt_tokens": 3803,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.4728,
+          "prefill_s": 26.3058,
+          "decode_s": 2.2935,
+          "prompt_tokens": 3946,
+          "reused_tokens": 0,
+          "generated_tokens": 43,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.682,
+          "prefill_s": 27.5106,
+          "decode_s": 9.0111,
+          "prompt_tokens": 4088,
+          "reused_tokens": 0,
+          "generated_tokens": 176,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.262,
+          "prefill_s": 29.0846,
+          "decode_s": 4.5524,
+          "prompt_tokens": 4302,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.798,
+          "chars_in": 18482,
+          "chars_out": 209,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.431,
+          "chars_in": 19116,
+          "chars_out": 96,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.772,
+          "chars_in": 19636,
+          "chars_out": 104,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.767,
+          "chars_in": 20164,
+          "chars_out": 95,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.694,
+          "chars_in": 20683,
+          "chars_out": 663,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.815,
+          "chars_in": 21506,
+          "chars_out": 356,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.26,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "multi_step": 1.0
+    },
+    "latency_p50_s": 99.185,
+    "latency_p95_s": 180.28,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 24.8398,
+    "peak_memory_gb": 4.26,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 23,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
