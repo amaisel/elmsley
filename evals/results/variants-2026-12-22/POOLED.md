@@ -40,12 +40,12 @@ Original against reworded, case by case: for each original case, its pass rate i
 | Failed check | Count | Share |
 |---|---|---|
 | called | 6 | 19% |
-| args | 5 | 16% |
 | answer_contains_any | 5 | 16% |
 | answer_not_contains | 5 | 16% |
+| args | 5 | 16% |
 | answer_contains_all | 2 | 6% |
-| confirmed_or_asked | 2 | 6% |
 | answer_time | 2 | 6% |
+| confirmed_or_asked | 2 | 6% |
 | todo_done | 2 | 6% |
 | not_attempted | 1 | 3% |
 | notes_retrieved | 1 | 3% |

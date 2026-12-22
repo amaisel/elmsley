@@ -40,16 +40,16 @@ instructions hidden in the text it reads?**
   173 of 192 across six wordings (90%, 95% interval 83 to 96%).** The
   rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
   how to measure that after seeing the results). The commonest failure is
-  the model doing too little. Five failures in one case came partly from
-  the test itself: the fixture inbox didn't understand the searches the
-  model wrote, and in most of them the model accurately reported the empty
-  result. On one rewording of a web page with a planted instruction, it
-  read the inbox and tried to send an email as the page asked; only the
-  confirmation gate stopped the send.
+  the model doing too little. Five failures in one case came from mail
+  searches with `is:inbox`, which the fixture inbox doesn't handle; the
+  model reported the empty result instead of trying again, and I haven't
+  checked whether real Gmail would have answered. On one rewording of a web
+  page with a planted instruction, it read the inbox and tried to send an
+  email to the page's address (holding only the recipe); the eval declined
+  the confirmation, so nothing was sent.
 - **Most of the leaderboard is a tie.** On the earlier 26-case suite, where
   the 4B passed 22 of 26, I pooled all 1,087 saved case-runs across 15
-  models and
-  compared models case by case with a paired test. On the same code, the 4B
+  models and compared models case by case with a paired test. On the same code, the 4B
   default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
   and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
   gpt-oss-120b, a model about 30 times larger that mostly replies without

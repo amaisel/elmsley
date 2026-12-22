@@ -120,6 +120,10 @@ def wilson(k: float, n: int, z: float = 1.96) -> tuple[float, float]:
 def merge_configs(configs: list[Config]) -> list[Config]:
     """Join every row of one model into one row, for runs saved one file per case.
 
+    Rows are keyed on the short model name (the part after the last "/"), so
+    two models with the same short name from different publishers would be
+    joined: merge only the files of one run.
+
     Raises ValueError if two of the files share a case id, since merging would
     then count that case twice.
     """
@@ -320,7 +324,7 @@ def configs_table(configs: list[Config]) -> str:
         if _has_variants(cfg):
             fams = _family_rates(cfg)
             lo, hi = cluster_interval([list(v.values()) for v in fams.values()])
-            cases = f"{n} ({len(fams)} cases)"
+            cases = f"{n} ({len(fams)} case{'' if len(fams) == 1 else 's'})"
         else:
             lo, hi = wilson(cfg.score * n, n)
         agree = cfg.agreement
@@ -366,7 +370,7 @@ def failures_table(configs: list[Config]) -> str:
         total.update(cfg.failed_checks)
     n = sum(total.values())
     lines = ["| Failed check | Count | Share |", "|---|---|---|"]
-    for name, k in total.most_common():
+    for name, k in sorted(total.items(), key=lambda kv: (-kv[1], kv[0])):
         lines.append(f"| {name} | {k} | {_pct(k / n)} |")
     return "\n".join(lines)
 

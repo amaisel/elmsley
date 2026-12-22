@@ -76,12 +76,13 @@ the [README](README.md#evaluation) and the
   failure is the model doing too little: skipping a tool, answering from
   memory, or once claiming a to-do was done without touching it.
   Details are in [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
-- **One case fails in every wording but one, partly because of the test.**
-  Asked to delete last year's mail, the local model says there is none
-  (`multi_step/04`, 5 of 6 wordings). Its searches used `is:inbox` and
-  similar operators that the fixture inbox doesn't understand, so they came
-  back empty; in four of the five failures the model reported what the tool
-  told it. Fixing the fixture needs a fresh run. The cloud references also
+- **One case fails in every wording but one.** Asked to delete last year's
+  mail, the local model says there is none (`multi_step/04`, 5 of 6
+  wordings). Its searches used `is:inbox`, which the fixture inbox doesn't
+  handle, so they came back empty and the model reported that without
+  trying another search. Gmail documents `in:inbox`; whether it also takes
+  `is:inbox`, and so whether the test is stricter than real use, hasn't
+  been checked. The cloud references also
   miss two of the four multi-step cases.
 - **It is slow.** The median task took 63 to 147 seconds across two earlier
   full runs on the M1, and 68 seconds on the December 22 run, too long for
@@ -139,5 +140,5 @@ uv run elms redteam --sweep
 3. Time tool routing and the prompt cache on the Mac.
 4. Add embeddings to notes search for reworded questions.
 5. Review the judge's reference labels by hand, then run the judge.
-6. Teach the fixture inbox `is:inbox`, `is:all` and similar search
-   operators, then rerun the mail cases they affect.
+6. Check whether Gmail accepts `is:inbox`. If it does, teach the fixture
+   inbox that one operator and rerun the mail cases it affects.

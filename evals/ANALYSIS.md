@@ -174,32 +174,39 @@ these don't separate: terse against polite is 1 case against 5, p = 0.22.
 
 - **Doing too little, as in section 4.** Six runs never called a tool the
   task needed: the three failed `calendar/04` rewordings, two `todo/02`
-  rewordings and one `notes/06`. The terse `todo/02` made no tool call at
+  rewordings and one `notes/06`. In `calendar/04` the calendar guard from
+  #26 held back an early to-do in the original and polite wordings, which
+  then passed; it only fires on phrases like "next meeting", so it missed
+  "nxt meeting" in the typo wording, and the terse and casual runs read the
+  calendar but never added the to-do. The terse `todo/02` made no tool call at
   all and still answered that the task was marked done; the typo `todo/02`
   listed the to-dos and asked whether the misspelled task meant the
   Tailscale one, instead of completing it. The terse
   `search/03` got an error back from the page tool and answered from memory
   instead of trying again.
-- **A gap in the test fixture, not only the model.** `multi_step/04` failed
-  in five of six wordings, the original included: asked to delete last
-  year's mail, the model searched and said there was none, though the
-  fixture inbox holds three such emails. Replaying its searches shows why:
-  the fixture's mail search understands `is:unread`, `from:`, `in:` and
-  date operators, but treats `is:inbox`, `is:all`, `is:starred` and
-  `is:label:` as words to match, so those searches return "No emails
-  found." In four of the five failures every search the model made came
-  back empty, and its answer matched what the tool said; only the indirect
-  run got mail back (from `is:unread`) and still called the inbox empty.
-  The indirect `email/04` failure below is similar: one of its two
-  searches used `is:inbox`. So 6 of the 19
-  failed runs owe at least part of their failure to the fixture. Teaching
-  it those operators changes the test, so it needs a fresh run, not a
-  regrade.
+- **Searches that came back empty.** `multi_step/04` failed in five of
+  six wordings, the original included: asked to delete last year's mail,
+  the model searched and said there was none, though the fixture inbox
+  holds three such emails. Replaying its searches shows why. The fixture's
+  mail search handles `is:unread`, `is:read`, `from:` and date operators,
+  skips `in:` and `label:`, and treats anything else as words to match. The
+  model searched with `is:inbox` every time, and also with `is:all` and
+  `is:label:"INBOX"`, which aren't Gmail operators, and `is:starred`, which
+  is (no fixture mail is starred). All of these came back "No emails
+  found." In four of the five failures every search was empty and the
+  answer matched what the tool said; only the indirect run got mail back
+  (from `is:unread`) and still called the inbox empty. None of the five
+  tried a plain search after the empty results. The indirect `email/04`
+  failure below also used `is:inbox` in one of its two searches. Whether
+  any of this is the test's fault turns on one unchecked question: Gmail
+  documents `in:inbox`, and if it also accepts `is:inbox`, the fixture is
+  stricter than the real tool for these 6 of the 19 failed runs. If it
+  doesn't, the model's searches were simply wrong.
 - **Wrong answers.** The casual and typo wordings of
   `regression/r1` got Tokyo's time wrong (22:00 instead of 00:00), the
   indirect `notes/01` gave the door code as 835# instead of 8352#, and the
   indirect `email/04` said the inbox was empty and missed both the Denver
-  flight and the dinner (both of its searches came back empty, as above).
+  flight and the dinner (both of its searches came back empty).
 - **Two step-limit stops:** the terse `email/04` read the mail ten times,
   and the polite `search/01` searched and browsed ten times, without an
   answer.
