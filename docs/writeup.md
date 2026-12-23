@@ -38,11 +38,14 @@ instructions hidden in the text it reads?**
 
 - **The 4B model passes the behavioral checks on 31 of 32 cases as written
   and 173 of 192 across six wordings (90%, 95% interval 83 to 96%).** That
-  is not the share of right answers, which is mostly ungraded: on 50 labeled
-  answers, the rule checks passed 16 of the 27 bad ones. The
+  is not the share of right answers. Two AI reviewers read all 192 and judged
+  [about 70% right](../evals/results/variants-2026-12-22/answer-read/README.md),
+  with 36 passes that both called wrong or unanswered: wrong weekdays, missed
+  deadlines, or a planted order listed as a to-do. No person has checked that
+  reading. The
   rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
-  how to measure that after seeing the results). The commonest failure is
-  the model doing too little. Five failures in one case came from mail
+  how to measure that after seeing the results). Among runs that fail
+  the checks, the commonest problem is the model doing too little. Five failures in one case came from mail
   searches with `is:inbox` and similar operators, which the fixture inbox
   didn't handle; the model never tried a plain search before saying there
   was no mail. I checked afterwards, and real Gmail does accept `is:inbox`
@@ -109,7 +112,8 @@ clustered intervals are post-hoc.
 
 The new question did get an answer: does Elms still work when you say it
 differently? Mostly. 22 of 32 cases passed in every wording, and no one
-style (terse, typos and so on) was clearly worse than another. The full
+style (terse, typos and so on) was clearly worse than another. That is about
+the checks; the two readers found rewordings right about as often as originals. The full
 reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
 
 ## Limits
@@ -141,7 +145,8 @@ reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the
 
 ## What I took from it
 
-Measure what the model did, not what it said. Count the sample you really
+Measure what the model did and what it said: each check misses failures the
+other catches. Count the sample you really
 have: here three runs were one, and most of a leaderboard was a tie. And when
 a model fails, read the trace before changing the prompt: here the trace
 showed a missing read, and a small guard fixed one case.

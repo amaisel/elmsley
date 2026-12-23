@@ -20,7 +20,9 @@ the question, what was built, what was found and what's next.
 | 22 held-out cases | 18 (82%) |
 
 A pass means the behavioral checks passed (right tools, right approvals), not
-that the answer is right, which is mostly not graded.
+that the answer is right. Two AI reviewers read the same 192 answers and judged
+[about 70% of them right](evals/results/variants-2026-12-22/answer-read/README.md)
+(137 and 134), and 23 of the 32 as written. No person has checked that reading yet.
 
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
 called.*
