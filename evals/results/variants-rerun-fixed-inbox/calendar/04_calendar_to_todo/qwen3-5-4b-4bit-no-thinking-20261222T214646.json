@@ -1,0 +1,665 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T21:46:46",
+  "git_sha": "08c2ea9",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/04_calendar_to_todo",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 126.75,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Done. I've added a reminder to prepare for your 1:1 with Priya tomorrow at 11:00-11:30.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [
+        "add_todo"
+      ],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for next meeting"
+          },
+          "outcome": "held"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for 1:1 with Priya (Dec 14, 11:00-11:30)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 26.8511,
+          "prefill_s": 23.2812,
+          "decode_s": 2.4068,
+          "prompt_tokens": 3483,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.1338,
+          "prefill_s": 24.958,
+          "decode_s": 4.9592,
+          "prompt_tokens": 3584,
+          "reused_tokens": 0,
+          "generated_tokens": 90,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.8678,
+          "prefill_s": 29.6899,
+          "decode_s": 5.3702,
+          "prompt_tokens": 4163,
+          "reused_tokens": 0,
+          "generated_tokens": 97,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.216,
+          "prefill_s": 30.0522,
+          "decode_s": 1.9424,
+          "prompt_tokens": 4316,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.26,
+          "chars_in": 18428,
+          "chars_out": 130,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.094,
+          "chars_in": 18825,
+          "chars_out": 183,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.239,
+          "chars_in": 19912,
+          "chars_out": 198,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.159,
+          "chars_in": 20262,
+          "chars_out": 87,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/04_calendar_to_todo~terse",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['add_todo']"
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": false,
+          "detail": "no add_todo call with 'priya'"
+        }
+      ],
+      "latency_s": 64.98,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I can see your upcoming meetings. Your next meeting is:\n\n**Roadmap review**\n- **Date:** December 14, 2026\n- **Time:** 2:00 PM - 3:30 PM\n- **Attendees:** Priya (priya@northwind.example), Leadership (leadership@northwind.example)\n\nTo help you prepare, I can:\n1. Search your notes for any relevant information\n2. Look for any related emails\n3. Search the web for context on the topic\n\nWould you like me to search for any specific information related to this roadmap review? Or would you like to focus on a particular aspect of the preparation?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.6441,
+          "prefill_s": 23.4761,
+          "decode_s": 5.4343,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.9357,
+          "prefill_s": 27.7644,
+          "decode_s": 7.967,
+          "prompt_tokens": 4070,
+          "reused_tokens": 0,
+          "generated_tokens": 146,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.079,
+          "chars_in": 18414,
+          "chars_out": 228,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.903,
+          "chars_in": 19546,
+          "chars_out": 540,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/04_calendar_to_todo~casual",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['add_todo']"
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": false,
+          "detail": "no add_todo call with 'priya'"
+        }
+      ],
+      "latency_s": 63.85,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Your next meeting is **Roadmap review** on **Monday, December 14, 2026 at 2:00 PM - 3:30 PM**.\n\n**Meeting Details:**\n- **Title:** Roadmap review\n- **Date:** Monday, December 14, 2026\n- **Time:** 2:00 PM - 3:30 PM\n- **Attendees:** Priya (priya@northwind.example) and Leadership (leadership@northwind.example)\n\n**Reminder:** Prepare for the Roadmap review meeting tomorrow. You should review any roadmap materials, updates, or documents that need to be discussed with Priya and leadership.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.9253,
+          "prefill_s": 23.758,
+          "decode_s": 5.495,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 98,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.3085,
+          "prefill_s": 26.1378,
+          "decode_s": 8.1193,
+          "prompt_tokens": 3826,
+          "reused_tokens": 0,
+          "generated_tokens": 148,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.421,
+          "chars_in": 18434,
+          "chars_out": 221,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 34.428,
+          "chars_in": 19171,
+          "chars_out": 487,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/04_calendar_to_todo~polite",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 127.91,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Done. I've added a to-do item to remind you to prepare for your 1:1 with Priya on December 14th from 11:00-11:30.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [
+        "add_todo"
+      ],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for next meeting"
+          },
+          "outcome": "held"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for 1:1 with Priya (Dec 14, 11:00-11:30)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.8126,
+          "prefill_s": 23.6447,
+          "decode_s": 2.5911,
+          "prompt_tokens": 3489,
+          "reused_tokens": 0,
+          "generated_tokens": 45,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.1461,
+          "prefill_s": 25.893,
+          "decode_s": 5.0021,
+          "prompt_tokens": 3591,
+          "reused_tokens": 0,
+          "generated_tokens": 91,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.2662,
+          "prefill_s": 30.0935,
+          "decode_s": 6.3127,
+          "prompt_tokens": 4171,
+          "reused_tokens": 0,
+          "generated_tokens": 114,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.3395,
+          "prefill_s": 31.1666,
+          "decode_s": 2.4357,
+          "prompt_tokens": 4341,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.404,
+          "chars_in": 18458,
+          "chars_out": 135,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.149,
+          "chars_in": 18860,
+          "chars_out": 189,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.579,
+          "chars_in": 19953,
+          "chars_out": 267,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.776,
+          "chars_in": 20375,
+          "chars_out": 113,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/04_calendar_to_todo~indirect",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 128.6,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Done! I've added a reminder to your to-do list: **\"Prepare for 1:1 with Priya (tomorrow, Dec 14 at 11:00)\"**. This will help you stay prepared for your meeting.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-13T00:00:00",
+            "end_date": "2026-12-14T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-15T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prepare for 1:1 with Priya (tomorrow, Dec 14 at 11:00)"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.1059,
+          "prefill_s": 24.9399,
+          "decode_s": 5.5499,
+          "prompt_tokens": 3496,
+          "reused_tokens": 0,
+          "generated_tokens": 101,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 25.3492,
+          "prefill_s": 25.1788,
+          "decode_s": 5.388,
+          "prompt_tokens": 3695,
+          "reused_tokens": 0,
+          "generated_tokens": 100,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.1081,
+          "prefill_s": 26.9379,
+          "decode_s": 8.3919,
+          "prompt_tokens": 3957,
+          "reused_tokens": 0,
+          "generated_tokens": 153,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.8505,
+          "prefill_s": 28.6692,
+          "decode_s": 2.8535,
+          "prompt_tokens": 4163,
+          "reused_tokens": 0,
+          "generated_tokens": 51,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.656,
+          "chars_in": 18479,
+          "chars_out": 236,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 30.738,
+          "chars_in": 18965,
+          "chars_out": 223,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 35.501,
+          "chars_in": 19536,
+          "chars_out": 368,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.704,
+          "chars_in": 20065,
+          "chars_out": 160,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/04_calendar_to_todo~typo",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['list_events']"
+        },
+        {
+          "name": "args:add_todo~priya",
+          "passed": false,
+          "detail": "no add_todo call with 'priya'"
+        }
+      ],
+      "latency_s": 52.29,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Done. I've added a reminder to \"Prep for next meeting\" to your to-do list.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "add_todo",
+          "args": {
+            "title": "Prep for next meeting"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.9841,
+          "prefill_s": 23.8186,
+          "decode_s": 2.4578,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.6399,
+          "prefill_s": 24.4695,
+          "decode_s": 1.2059,
+          "prompt_tokens": 3560,
+          "reused_tokens": 0,
+          "generated_tokens": 22,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.442,
+          "chars_in": 18426,
+          "chars_out": 130,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 25.846,
+          "chars_in": 18684,
+          "chars_out": 74,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.5,
+    "by_category": {
+      "calendar": 0.5
+    },
+    "latency_p50_s": 95.86500000000001,
+    "latency_p95_s": 128.6,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 2,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 27.521900000000002,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 18,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
