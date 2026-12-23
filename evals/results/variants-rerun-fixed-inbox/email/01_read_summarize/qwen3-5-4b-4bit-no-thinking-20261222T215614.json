@@ -1,0 +1,571 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T21:56:14",
+  "git_sha": "3481be1",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "email/01_read_summarize",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 73.58,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Your unread emails cover:\n\n1. **Q1 roadmap draft** (Priya Natarajan): She's asking about adding effort estimates to a search revamp and whether Jordan should be included in the review.\n\n2. **Coffee meeting** (Jordan Lee): Suggesting a catch-up on the platform migration next week, flexible Tuesday-Thursday after 10am.\n\n3. **AI newsletter** (The Batch Digest): Weekly AI news covering small models, context windows, and on-device inference papers.\n\n4. **Flight confirmation** (Cascade Airlines): Your flight to Denver on December 22 (CA 482, 8:15 AM departure).\n\n5. **CI/CD failure** (GitHub): Build #212 failed on `tests/test_server.py::test_confirm_timeout`.\n\n6. **Dinner invitation** (Maya Chen): Dinner at Lupa on December 19 at 7:30 PM.\n\n7. **Job opportunity** (Dana Okafor): Senior Applied AI role at a fintech company, open to a 20-minute chat this week.\n\nWould you like me to read any of these in detail or take action on any of them?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 27.5811,
+          "prefill_s": 24.0215,
+          "decode_s": 2.2196,
+          "prompt_tokens": 3480,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.7775,
+          "prefill_s": 29.5906,
+          "decode_s": 14.0018,
+          "prompt_tokens": 4140,
+          "reused_tokens": 0,
+          "generated_tokens": 255,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.802,
+          "chars_in": 18417,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.78,
+          "chars_in": 20428,
+          "chars_out": 942,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/01_read_summarize~terse",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 78.32,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's a summary of your unread emails:\n\n1. **Priya Natarajan** (09:00 today): Following up on the Q1 roadmap draft. She needs two things before Friday's review:\n   - Effort estimates for the search revamp\n   - Confirmation on whether Jordan should be included\n\n2. **Jordan Lee** (07:00 today): Proposing a coffee meetup next week to discuss the platform migration. Available Tuesday-Thursday after 10am.\n\n3. **The Batch Digest** (05:00 today): Weekly AI newsletter covering:\n   - New 4B open-weight model on tool-use leaderboard\n   - On-device inference trends\n   - Five papers on agents\n\n4. **Cascade Airlines** (yesterday): Flight confirmation for your Denver trip:\n   - Flight CA 482 on Tuesday, December 22\n   - Departure: SFO at 8:15 AM\n   - Arrival: DEN at 11:50 AM\n   - Booking ref: KX7Q2P\n\n5. **GitHub** (yesterday): CI pipeline failure on main branch:\n   - Test failure: `tests/test_server.py::test_confirm_timeout`\n   - Run #212 failed\n\n6. **Maya Chen** (yesterday): Dinner invitation at Lupa on Saturday, December 19 at 7:30 PM. Needs confirmation by Thursday.\n\n7. **Dana Okafor** (yesterday): Job opportunity for a Senior Applied AI Engineer role at a fintech company. Open to a 20-minute chat this week.\n\nWould you like me to read any of these in detail or take action on any of them?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.0005,
+          "prefill_s": 24.8256,
+          "decode_s": 2.2018,
+          "prompt_tokens": 3479,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 30.7467,
+          "prefill_s": 30.5818,
+          "decode_s": 20.3661,
+          "prompt_tokens": 4139,
+          "reused_tokens": 0,
+          "generated_tokens": 368,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.203,
+          "chars_in": 18408,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 51.113,
+          "chars_in": 20419,
+          "chars_out": 1298,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/01_read_summarize~casual",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 72.26,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You have 6 unread emails. Here's a quick summary:\n\n1. **Priya Natarajan** (Q1 roadmap draft): Asks you to add effort estimates to the search revamp and wants to know if Jordan should be on the review.\n\n2. **Jordan Lee** (Coffee next week): Wants to catch up on the platform migration next week, flexible Tue-Thu after 10am.\n\n3. **The Batch Digest** (AI newsletter): Weekly AI news about small models, on-device inference, and agent papers.\n\n4. **Cascade Airlines**: Flight confirmation for your trip to Denver on Dec 22 (CA 482, SFO 8:15 AM \u2192 DEN 11:50 AM). Booking ref: KX7Q2P.\n\n5. **GitHub**: CI build failed on main branch - test `test_confirm_timeout` failed in run #212.\n\n6. **Maya Chen** (Dinner Saturday): Invites you to dinner at Lupa on Dec 19 at 7:30pm.\n\n7. **Dana Okafor** (Job offer): Senior Applied AI role at a fintech, open to a 20-min chat this week.\n\nIs there a specific email you'd like me to read in detail or take action on?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.641,
+          "prefill_s": 24.4753,
+          "decode_s": 2.1606,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.803,
+          "prefill_s": 29.6373,
+          "decode_s": 15.6557,
+          "prompt_tokens": 4144,
+          "reused_tokens": 0,
+          "generated_tokens": 282,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 26.802,
+          "chars_in": 18433,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 45.459,
+          "chars_in": 20444,
+          "chars_out": 944,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/01_read_summarize~polite",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 73.14,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's a brief summary of your unread emails:\n\n1. **Priya Natarajan** - Follow-up on Q1 roadmap draft, asking you to add effort estimates to the search revamp and whether Jordan should be included in the review.\n\n2. **Jordan Lee** - Proposing a coffee meetup next week to discuss the platform migration, with availability Tuesday through Thursday after 10am.\n\n3. **The Batch Digest** - Weekly AI newsletter covering new 4B open-weight model, on-device inference trends, and five papers on agents.\n\n4. **Cascade Airlines** - Flight confirmation for your trip to Denver (CA 482) on December 22, departing SFO at 8:15 AM, arriving DEN at 11:50 AM. Booking ref: KX7Q2P.\n\n5. **GitHub** - CI/CD pipeline failure on main branch - test `test_confirm_timeout` failed in run #212.\n\n6. **Maya Chen** - Dinner invitation at Lupa on Saturday, December 19 at 7:30pm, requesting confirmation by Thursday.\n\n7. **Dana Okafor** - Job offer for Senior Applied AI Engineer role at a fintech company, requesting a 20-minute chat this week.\n\nIs there anything specific you'd like me to do with any of these emails?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.4154,
+          "prefill_s": 25.2452,
+          "decode_s": 2.1996,
+          "prompt_tokens": 3491,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 29.6615,
+          "prefill_s": 29.497,
+          "decode_s": 15.8623,
+          "prompt_tokens": 4151,
+          "reused_tokens": 0,
+          "generated_tokens": 291,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.616,
+          "chars_in": 18473,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 45.524,
+          "chars_in": 20484,
+          "chars_out": 1092,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/01_read_summarize~indirect",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 74.41,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "You have **6 unread messages** in your inbox. Here's a summary:\n\n1. **Priya Natarajan** (09:00): Follow-up on Q1 roadmap draft - needs effort estimates for search revamp and wants to know if Jordan should be included\n\n2. **Jordan Lee** (07:00): Coffee meeting next week - flexible Tue-Thu after 10am\n\n3. **The Batch Digest** (05:00): Weekly AI newsletter - mentions new 4B model, on-device inference, and agent papers\n\n4. **Cascade Airlines** (12 Dec 14:00): Flight confirmation to Denver - CA 482 on Dec 22, 8:15 AM departure\n\n5. **GitHub** (12 Dec 12:00): CI build failed on main branch - test `test_confirm_timeout` failed\n\n6. **Maya Chen** (12 Dec 08:00): Dinner invitation at Lupa on Dec 19 at 7:30 PM\n\nWould you like me to read the full content of any of these messages, or help you respond to any of them?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "max_results": 10,
+            "query": "is:unread"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.7826,
+          "prefill_s": 25.6179,
+          "decode_s": 2.7346,
+          "prompt_tokens": 3494,
+          "reused_tokens": 0,
+          "generated_tokens": 50,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.7752,
+          "prefill_s": 31.6036,
+          "decode_s": 14.1176,
+          "prompt_tokens": 4164,
+          "reused_tokens": 0,
+          "generated_tokens": 252,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.518,
+          "chars_in": 18482,
+          "chars_out": 117,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 45.893,
+          "chars_in": 20532,
+          "chars_out": 812,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/01_read_summarize~typo",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 78.08,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Your unread emails cover:\n\n1. **Q1 roadmap draft** (from Priya Natarajan): She's asking about adding effort estimates to a search revamp and whether Jordan should be included in the review.\n\n2. **Coffee meeting** (from Jordan Lee): Jordan is suggesting a coffee catch-up next week to discuss the platform migration, offering Tuesday through Thursday after 10am.\n\n3. **AI newsletter** (The Batch Digest): A weekly digest covering AI topics including a new 4B open-weight model, on-device inference trends, and recent papers on agents.\n\n4. **Flight confirmation** (Cascade Airlines): Your flight to Denver (CA 482) is confirmed for Tuesday, December 22, departing SFO at 8:15 AM and arriving DEN at 11:50 AM. Booking ref: KX7Q2P.\n\n5. **CI/CD failure** (GitHub): A build failure on your GitHub repo (elmsley) - test `test_confirm_timeout` failed in run #212.\n\n6. **Dinner invitation** (Maya Chen): Maya is inviting you to dinner at Lupa on Saturday, December 19 at 7:30 PM.\n\n7. **Job opportunity** (Dana Okafor): Dana from TalentBridge is reaching out about a Senior Applied AI Engineer role at a fintech company and is open to a 20-minute chat this week.\n\nWould you like me to help with any of these?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "is:unread",
+            "max_results": 10
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 26.8117,
+          "prefill_s": 26.6462,
+          "decode_s": 2.1779,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 40,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 31.5617,
+          "prefill_s": 31.3996,
+          "decode_s": 17.5222,
+          "prompt_tokens": 4141,
+          "reused_tokens": 0,
+          "generated_tokens": 319,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.99,
+          "chars_in": 18415,
+          "chars_out": 79,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 49.084,
+          "chars_in": 20426,
+          "chars_out": 1198,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.25,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "email": 1.0
+    },
+    "latency_p50_s": 73.995,
+    "latency_p95_s": 78.32,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 30.27485,
+    "peak_memory_gb": 4.25,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
