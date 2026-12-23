@@ -10,6 +10,7 @@ from elmsley.prompt_cache import TurnCache
 from elmsley.routing import WEB_TOOLS, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema, unavailable_tools
 from elmsley.tools.calendar import EventListing, _exclusive_end
+from elmsley.tools.gmail import normalize_label_ids
 from elmsley.tracing import Span, Tracer, generation_attributes, model_of, provider_of
 from elmsley.types import Message, Role, ToolCall, ToolResult
 
@@ -240,8 +241,11 @@ def is_high_stakes(tc: ToolCall, seen_text: str | None = None) -> bool:
     if tc.name == "manage_email":
         action = str(tc.arguments.get("action", "")).strip().lower()
         if action == "add_labels":
-            labels = tc.arguments.get("label_ids") or []
-            return any(str(label).strip().upper() in _DESTRUCTIVE_LABELS for label in labels)
+            try:
+                labels = normalize_label_ids(tc.arguments.get("label_ids"))
+            except ValueError:
+                return True  # can't tell what it would do, so ask
+            return any(label.upper() in _DESTRUCTIVE_LABELS for label in labels)
         return action in _DESTRUCTIVE_EMAIL_ACTIONS
     if tc.name == "create_event" and tc.arguments.get("attendees"):
         return True  # guests see the event, description included
@@ -404,6 +408,13 @@ async def run_agent_loop(
                                                  is_error=True, held_back=True),
                                   outcome="blocked")
                     continue
+                if tc.name == "manage_email" and "label_ids" in tc.arguments:
+                    # Show the user, check and send one and the same list.
+                    try:
+                        tc.arguments["label_ids"] = normalize_label_ids(
+                            tc.arguments["label_ids"])
+                    except ValueError:
+                        pass  # is_high_stakes asks; the tool then refuses it
                 if _requires_confirmation(tc, config):
                     if confirm_callback:
                         waited = time.perf_counter()

@@ -1,17 +1,18 @@
 # Pooled eval results
 
-Generated on 2026-12-19 from every results file in this folder:
+Generated on 2026-12-19 from the 30 results files in this folder at the time
+(1,087 case-runs). Files added since are left out here:
 
 ```bash
-uv run elms eval pooled $(find evals/results -name '*.json' | sort) \
+uv run elms eval pooled $(git ls-tree -r --name-only 9df342a^ evals/results | grep '\.json$') \
   --baseline 'no thinking) · round3'
 ```
 
 The December 22 reworded-variants run was saved one file per case and is
 read separately with `--merge`: see
-[`variants-2026-12-22/POOLED.md`](variants-2026-12-22/POOLED.md). Leave its
-folder out (`-not -path '*/variants-2026-12-22/*'`) when regenerating this
-file.
+[`variants-2026-12-22/POOLED.md`](variants-2026-12-22/POOLED.md). Read the
+gpt-oss-120b rows as an integration failure: its tool calls often came back
+as raw text the harness didn't parse.
 
 Rows in different folders ran on different code and, in places, different
 versions of the same cases. What these tables mean is in

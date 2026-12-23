@@ -1,7 +1,22 @@
 import asyncio
 
-from elmsley.cli import _confirm_prompt
-from elmsley.types import ToolCall
+import pytest
+
+from elmsley.cli import _confirm_prompt, _on_token, _on_tool_result, _on_tool_start
+from elmsley.types import ToolCall, ToolResult
+
+
+@pytest.mark.parametrize("show", [
+    _on_token,
+    lambda text: _on_tool_start(ToolCall(id="x", name=text, arguments={text: text})),
+    lambda text: _on_tool_result(ToolCall(id="x", name="read_email", arguments={}),
+                                 ToolResult(tool_call_id="x", content=text)),
+])
+def test_text_from_outside_cannot_send_terminal_codes(capsys, show):
+    show("a\x1b[2Jb\x9b8m\x07\rc")
+    out = capsys.readouterr().out
+    assert "a" in out and "c" in out
+    assert not any(code in out for code in ("\x1b[2J", "\x9b", "\x07", "\r"))
 
 
 def test_confirm_prompt_yes(monkeypatch):
