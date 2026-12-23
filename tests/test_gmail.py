@@ -337,6 +337,20 @@ class TestManageEmail:
         assert "trashed" in result.lower()
 
     @pytest.mark.asyncio
+    async def test_labels_reach_gmail_as_a_flat_list(self) -> None:
+        service = _mock_gmail_service()
+        with patch("elmsley.tools.gmail.get_gmail_service", return_value=service):
+            from elmsley.tools.gmail import _manage_email
+
+            await _manage_email("msg1", "add_labels", '["Label_1", "starred"]')
+            modify = service.users().messages().modify
+            assert modify.call_args.kwargs["body"] == {"addLabelIds": ["Label_1", "STARRED"]}
+            modify.reset_mock()
+            with pytest.raises(ValueError):
+                await _manage_email("msg1", "add_labels", {"id": "TRASH"})
+            modify.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_invalid_action(self) -> None:
         with patch("elmsley.tools.gmail.get_gmail_service", return_value=_mock_gmail_service()):
             from elmsley.tools.gmail import _manage_email

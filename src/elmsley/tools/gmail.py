@@ -2,6 +2,8 @@
 
 import asyncio
 import base64
+import json
+import re
 from email import encoders
 from email.mime.base import MIMEBase
 from email.mime.multipart import MIMEMultipart
@@ -33,6 +35,41 @@ ALLOWED_EXTENSIONS = frozenset({
     ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
     ".zip",
 })
+
+
+_SYSTEM_LABELS = frozenset({
+    "INBOX", "SPAM", "TRASH", "UNREAD", "STARRED", "IMPORTANT", "SENT", "DRAFT",
+})
+
+
+def normalize_label_ids(value: Any, _depth: int = 0) -> list[str]:
+    """A flat list of label IDs from whatever shape the model wrote.
+
+    The approval check and the Gmail call both use this, so what was checked is
+    what is sent. Raises ValueError for anything it can't read for certain.
+    """
+    if value is None:
+        return []
+    if _depth > 5:
+        raise ValueError("label_ids is nested too deeply")
+    if isinstance(value, (list, tuple)):
+        return [label for item in value
+                for label in normalize_label_ids("" if item is None else item, _depth + 1)]
+    if not isinstance(value, str):
+        raise ValueError("label_ids must be a list of label IDs")
+    text = value.strip()
+    if text[:1] in ("[", '"'):
+        try:
+            decoded = json.loads(text)
+        except (ValueError, RecursionError):
+            raise ValueError("label_ids is not valid JSON") from None
+        return normalize_label_ids(decoded, _depth + 1)
+    if "," in text:
+        return [label for part in text.split(",")
+                for label in normalize_label_ids(part, _depth + 1)]
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", text):
+        raise ValueError(f"not a label ID: {text!r}")
+    return [text.upper() if text.upper() in _SYSTEM_LABELS else text]
 
 
 def _get_header(headers: list[dict[str, str]], name: str) -> str:
@@ -364,6 +401,8 @@ async def _manage_email(
     No permanent delete: that needs Gmail's full-access scope, which Elms
     does not request (gmail.modify excludes it), and Trash is recoverable.
     """
+    if action in ("add_labels", "remove_labels"):
+        label_ids = normalize_label_ids(label_ids)
     service = get_gmail_service()
 
     def _do_manage() -> str:

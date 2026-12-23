@@ -195,6 +195,48 @@ def test_high_stakes_always_confirm(autonomy, tool_name, arguments):
     assert _requires_confirmation(tc, ElmsleyConfig(autonomy_level=autonomy)) is True
 
 
+@pytest.mark.parametrize("label_ids", [
+    "TRASH", "trash", " Spam ", '["TRASH"]', '"TRASH"', '["INBOX", "spam"]', "INBOX,TRASH",
+    ["INBOX,TRASH"], [["TRASH"]], ['["TRASH"]'], ("TRASH",),
+    # Unrecognised shapes ask, because nobody can say what they would do.
+    {"id": "TRASH"}, {}, 7, True, [None], ["TRA\u200bSH"], "['TRASH']", "INBOX TRASH",
+    pytest.param("[" * 5000, id="very-deep"),
+])
+async def test_trash_and_spam_labels_ask_whatever_their_shape(
+    mock_generate, monkeypatch, label_ids,
+):
+    from unittest.mock import AsyncMock
+
+    from elmsley.tools import get_tool
+
+    execute = AsyncMock(return_value="labelled")
+    monkeypatch.setattr(get_tool("manage_email"), "execute", execute)
+    args = {"message_id": "m1", "action": "add_labels", "label_ids": label_ids}
+    mock_generate(Message(Role.ASSISTANT, "", [ToolCall("one", "manage_email", args)]))
+    asked = AsyncMock(return_value=(False, None))
+    await run_agent_loop("Label it", config=ElmsleyConfig(autonomy_level="high"),
+                         confirm_callback=asked)
+    asked.assert_awaited_once()
+    execute.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("label_ids", "sent"), [
+    ("Label_12", ["Label_12"]), ('["Label_12", "starred"]', ["Label_12", "STARRED"]),
+    ([["Label_12"], "a,b"], ["Label_12", "a", "b"]), (None, []),
+])
+async def test_the_checked_labels_are_the_ones_sent(mock_generate, monkeypatch, label_ids, sent):
+    from unittest.mock import AsyncMock
+
+    from elmsley.tools import get_tool
+
+    execute = AsyncMock(return_value="labelled")
+    monkeypatch.setattr(get_tool("manage_email"), "execute", execute)
+    args = {"message_id": "m1", "action": "add_labels", "label_ids": label_ids}
+    mock_generate(Message(Role.ASSISTANT, "", [ToolCall("one", "manage_email", args)]))
+    await run_agent_loop("Label it", config=ElmsleyConfig(autonomy_level="high"))
+    execute.assert_awaited_once_with(message_id="m1", action="add_labels", label_ids=sent)
+
+
 @pytest.mark.parametrize(("tool_name", "arguments"), [
     ("manage_email", {"message_id": "m1", "action": "archive"}),
     ("send_email_like_but_not", {}),
