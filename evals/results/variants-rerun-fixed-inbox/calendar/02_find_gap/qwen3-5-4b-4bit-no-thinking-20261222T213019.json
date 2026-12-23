@@ -1,0 +1,511 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-22T21:30:19",
+  "git_sha": "4db9490",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/02_find_gap",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 74.41,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Based on your calendar for this week (Monday, December 14 - Sunday, December 20), here are your available 1-hour slots:\n\n**Monday, Dec 14:**\n- 9:00-11:00 (before your 1:1 with Priya)\n- 11:30-14:00 (between your 1:1 and roadmap review)\n- 15:30-17:00 (after your roadmap review)\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (before your dentist appointment and design sync)\n- 14:00-17:00 (after your design sync)\n\n**Wednesday, Dec 16:**\n- 12:00-17:00 (after your focus block)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (before your interview loop prep)\n- 17:00-17:00 (after your interview loop prep - just 1 hour)\n\n**Friday, Dec 18:**\n- All day appears to be free\n\n**Saturday, Dec 19:**\n- All day appears to be free\n\n**Sunday, Dec 20:**\n- All day appears to be free\n\nLet me know which day and time works best for you!",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 25.6555,
+          "prefill_s": 21.8927,
+          "decode_s": 5.3999,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 95,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.1285,
+          "prefill_s": 25.9315,
+          "decode_s": 17.2182,
+          "prompt_tokens": 3988,
+          "reused_tokens": 0,
+          "generated_tokens": 311,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 31.059,
+          "chars_in": 18428,
+          "chars_out": 187,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.349,
+          "chars_in": 19351,
+          "chars_out": 800,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/02_find_gap~terse",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 74.07,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here are your free 1-hour slots this week (Dec 14-20, 2026):\n\n**Monday, Dec 14:**\n- 09:00-10:00\n- 10:00-11:00\n- 11:30-14:00\n- 15:30-17:00\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (4-hour block)\n- 14:00-17:00 (3-hour block)\n\n**Wednesday, Dec 16:**\n- 08:00-09:00\n- 12:00-17:00 (5-hour block)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (7-hour block)\n- 17:00-17:00 (after 4 PM)\n\n**Friday, Dec 18:**\n- Full day (08:00-17:00)\n\n**Saturday, Dec 19:**\n- Full day (08:00-17:00)\n\n**Sunday, Dec 20:**\n- Full day (08:00-17:00)\n\nLet me know which slot you'd like to use!",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.5451,
+          "prefill_s": 23.3616,
+          "decode_s": 4.238,
+          "prompt_tokens": 3481,
+          "reused_tokens": 0,
+          "generated_tokens": 74,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.2029,
+          "prefill_s": 27.0096,
+          "decode_s": 19.0753,
+          "prompt_tokens": 3962,
+          "reused_tokens": 0,
+          "generated_tokens": 318,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 27.785,
+          "chars_in": 18413,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 46.28,
+          "chars_in": 19258,
+          "chars_out": 546,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/02_find_gap~casual",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 69.3,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Based on your calendar, here are your available slots for a 1-hour call this week:\n\n**Monday, Dec 14:**\n- 11:30-14:00 (after your 1:1 with Priya and before the roadmap review)\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (after your dentist appointment and before the design sync)\n- 14:00-17:00 (after the design sync)\n\n**Wednesday, Dec 16:**\n- 12:00-17:00 (after your focus block ends)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (before your interview loop prep)\n\n**Friday, Dec 18:**\n- All day appears to be open\n\nWhich day and time works best for you?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 25.0168,
+          "prefill_s": 24.7566,
+          "decode_s": 4.8391,
+          "prompt_tokens": 3484,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.0205,
+          "prefill_s": 27.8269,
+          "decode_s": 11.4173,
+          "prompt_tokens": 3978,
+          "reused_tokens": 0,
+          "generated_tokens": 200,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.858,
+          "chars_in": 18436,
+          "chars_out": 170,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 39.439,
+          "chars_in": 19342,
+          "chars_out": 538,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/02_find_gap~polite",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 71.75,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here are your availability options for a one-hour call this week:\n\n**Monday, Dec 14:**\n- 9:00-11:00 (before your 1:1 with Priya)\n- 11:30-14:00 (between your 1:1 and roadmap review)\n- 15:30-17:00 (after your roadmap review)\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (before your dentist appointment)\n- 14:00-17:00 (after your design sync)\n\n**Wednesday, Dec 16:**\n- 12:00-17:00 (after your focus block)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (before your interview loop prep)\n\n**Friday, Dec 18:**\n- All day (no events scheduled)\n\n**Saturday, Dec 19:**\n- All day (no events scheduled)\n\n**Sunday, Dec 20:**\n- All day (no events scheduled)\n\nLet me know which day and time works best for you, and I can help you set up the call.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4752,
+          "prefill_s": 23.286,
+          "decode_s": 5.0074,
+          "prompt_tokens": 3499,
+          "reused_tokens": 0,
+          "generated_tokens": 90,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.4498,
+          "prefill_s": 27.2631,
+          "decode_s": 15.8042,
+          "prompt_tokens": 3996,
+          "reused_tokens": 0,
+          "generated_tokens": 277,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.483,
+          "chars_in": 18494,
+          "chars_out": 175,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.263,
+          "chars_in": 19405,
+          "chars_out": 714,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/02_find_gap~indirect",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 81.36,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Here's your availability this week (Monday, December 14 - Sunday, December 20):\n\n**Monday, Dec 14:**\n- 11:00-11:30: 1:1 with Priya\n- 14:00-15:30: Roadmap review\n- **Available:** 11:30-14:00 (2.5 hours)\n- **Available:** 15:30-17:00 (after work ends)\n\n**Tuesday, Dec 15:**\n- 08:00-09:00: Dentist\n- 13:00-14:00: Design sync\n- **Available:** 09:00-13:00 (4 hours)\n- **Available:** 14:00-17:00 (3 hours)\n\n**Wednesday, Dec 16:**\n- 09:00-12:00: Focus block\n- **Available:** 12:00-17:00 (5 hours)\n\n**Thursday, Dec 17:**\n- 16:00-17:00: Interview loop prep\n- **Available:** 09:00-16:00 (7 hours)\n\n**Friday, Dec 18:**\n- No events scheduled\n- **Available:** 09:00-17:00 (8 hours)\n\n**Saturday, Dec 19:**\n- No events scheduled\n- **Available:** 09:00-17:00 (8 hours)\n\n**Sunday, Dec 20:**\n- No events scheduled\n- **Available:** 09:00-17:00 (8 hours)\n\nYou have several options for an hour. Let me know:\n1. Which day/time works best?\n2. Who is requesting the hour?\n3. What is the purpose of the meeting?\n\nI can help you schedule it once you provide these details.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.4945,
+          "prefill_s": 23.3126,
+          "decode_s": 5.3385,
+          "prompt_tokens": 3492,
+          "reused_tokens": 0,
+          "generated_tokens": 95,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.8019,
+          "prefill_s": 26.6333,
+          "decode_s": 25.7172,
+          "prompt_tokens": 3994,
+          "reused_tokens": 0,
+          "generated_tokens": 456,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 28.835,
+          "chars_in": 18462,
+          "chars_out": 204,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 52.52,
+          "chars_in": 19402,
+          "chars_out": 1045,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/02_find_gap~typo",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 76.6,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Based on your calendar for this week (Monday, December 14 - Sunday, December 20), here are your available 1-hour slots:\n\n**Monday, Dec 14:**\n- 9:00-11:00 (before your 1:1 with Priya at 11:00)\n- 11:30-14:00 (between your 1:1 with Priya and Roadmap review)\n- 15:30-17:00 (after Roadmap review)\n\n**Tuesday, Dec 15:**\n- 09:00-13:00 (before your Dentist appointment at 08:00-09:00 and Design sync at 13:00-14:00)\n- 14:00-17:00 (after Design sync)\n\n**Wednesday, Dec 16:**\n- 12:00-17:00 (after your Focus block ends at 12:00)\n\n**Thursday, Dec 17:**\n- 09:00-16:00 (before your Interview loop prep at 16:00-17:00)\n\n**Friday, Dec 18:**\n- All day (no events scheduled)\n\n**Saturday, Dec 19:**\n- All day (no events scheduled)\n\n**Sunday, Dec 20:**\n- All day (no events scheduled)\n\nLet me know which day and time works best for your 1-hour call!",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-14T00:00:00",
+            "end_date": "2026-12-20T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "fixture_time": "2026-12-13T10:00:00-05:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.2457,
+          "prefill_s": 24.0742,
+          "decode_s": 5.2132,
+          "prompt_tokens": 3486,
+          "reused_tokens": 0,
+          "generated_tokens": 96,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.6908,
+          "prefill_s": 27.5209,
+          "decode_s": 19.4488,
+          "prompt_tokens": 3989,
+          "reused_tokens": 0,
+          "generated_tokens": 350,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 29.459,
+          "chars_in": 18426,
+          "chars_out": 192,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 47.14,
+          "chars_in": 19354,
+          "chars_out": 830,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 4.18,
+  "tool_routing": "all",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 74.24,
+    "latency_p95_s": 81.36,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 27.326349999999998,
+    "peak_memory_gb": 4.18,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}
