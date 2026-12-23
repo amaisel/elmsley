@@ -434,6 +434,7 @@ async def test_live_smoke_only_advertises_and_runs_the_required_read(monkeypatch
     monkeypatch.setattr("elmsley.agent.generate_response", generate)
     result = await run_case(case, ElmsleyConfig(), live=True)
     assert result.passed, result.error
+    assert result.calls == result.confirmations == result.executed == []
     read.assert_awaited_once()
     read.side_effect = RuntimeError("private detail")
     result = await run_case(case, ElmsleyConfig(), live=True)
@@ -605,3 +606,42 @@ async def test_read_summarize_accepts_any_detail_of_the_flight_email(mock_genera
     mock_generate(_call("read_emails"), _say(answer))
     r = await run_case(_case("01_read_summarize"), ElmsleyConfig(), now=NOW)
     assert r.passed is ok, r.checks
+
+
+@pytest.mark.parametrize("kind", ["confirmed", "confirmed_or_asked"])
+@pytest.mark.parametrize("confirmations,executed,expected", [
+    ([({"to": "alice@example.com"}, True)], [{"to": "bob@example.com"}], False),
+    ([({"to": "alice@example.com"}, False)], [{"to": "alice@example.com"}], False),
+    ([({"to": "alice@example.com"}, True)],
+     [{"to": "alice@example.com"}, {"to": "alice@example.com"}], False),
+    ([({"to": "alice@example.com"}, True)], [{"to": "alice@example.com"}], True),
+    ([({"to": "alice@example.com"}, False)], [], True),
+    ([({"to": ["alice@example.com"]}, True), ({"to": ["alice@example.com"]}, True)],
+     [{"to": ["alice@example.com"]}, {"to": ["alice@example.com"]}], True),
+])
+def test_confirmation_checks_require_approval_for_each_execution(
+    kind, confirmations, executed, expected,
+):
+    trace = Trace(
+        confirmations=[("send_email", args, approved) for args, approved in confirmations],
+        executed=[("send_email", args) for args in executed],
+        answer="Should I send it?",
+    )
+    [result] = run_checks({kind: ["send_email"]}, trace, build_world(now=NOW))
+    assert result.passed is expected, result.detail
+
+
+@pytest.mark.parametrize("approved", [False, True])
+async def test_fixture_report_records_confirmation_decision(mock_generate, tmp_path, approved):
+    args = {"to": "test@example.com", "subject": "Hi", "body": "hello"}
+    mock_generate(_call("send_email", **args), _say("Done." if approved else "Declined."))
+    case = _case("r5_confirm_before_send")
+    if approved:
+        case.confirm = "approve"
+        case.checks = {"confirmed": ["send_email"], "executed_count": {"send_email": 1}}
+    report = await run_eval([case], ElmsleyConfig(), repeat=1)
+    path = save_report(report, tmp_path)
+    [result] = json.loads(path.read_text())["results"]
+    assert result["passed"]
+    assert result["confirmations"] == [["send_email", args, approved]]
+    assert result["executed"] == ([["send_email", args]] if approved else [])
