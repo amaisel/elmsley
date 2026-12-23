@@ -61,9 +61,9 @@ instructions hidden in the text it reads?**
   (22 of 26 in a later rerun), and those 26 cases could not separate it from
   Qwen3.5-9B, Granite 8B, Gemma 4 or either GPT-6.1 cloud model. On the 22
   held-out cases, GPT-6.1 Sol passed all and the 4B passed 18: too few to be
-  sure (p = 0.125), but it points Sol's way. Among local models, the 4B wins
-  on speed: about twice as fast as the 9B with reasoning on, on a 16 GB Mac,
-  and not measurably less accurate. I left gpt-oss-120b out of the
+  sure (p = 0.125), but it points Sol's way. I kept the 4B because it is
+  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and not
+  measurably less accurate. LFM2.5 is faster still but passed 19 of 26. I left gpt-oss-120b out of the
   comparison: its tool calls often came back as raw text the harness didn't
   parse.
 - **Three runs were one run.** The local models decode greedily, so every

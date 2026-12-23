@@ -59,8 +59,8 @@ control codes stripped from printed text. No run includes them.
 | Calendar cases (4) | Qwen3.5-4B, local | 2/4 on Dec 13; 3/4 later that day, still without the read-first fix from PR #26; with the fix, once revised, 4/4 in three separate runs and 21/24 across wordings |
 | Held-out set (22, version 3) | **Qwen3.5-4B, local default** | **82% (18/22 cases)**, 95% interval 61 to 93%: calendar 7/7, ambiguous 4/5, injection 4/5, facts 3/5; three identical repeats |
 | Held-out set (22, version 3) | GPT-6.1 Sol, cloud | 22/22 cases (66/66 runs) |
-| Held-out set (22, version 3) | Claude, cloud | 21/22 cases passed every run, the other 2 of 3 (65/66 runs) |
-| Held-out set (22, version 3) | GPT-6.1 Terra, cloud | 56/66 runs, 20/22 cases by majority; 5 of the 10 failed runs are rate-limit errors, not answers |
+| Held-out set (22, version 3) | Claude, cloud | 21/22 cases passed every run, the other 2 of 3 (65/66 runs); an earlier single run passed 22/22 |
+| Held-out set (22, version 3) | GPT-6.1 Terra, cloud | 56/66 runs, 20/22 cases by majority; 5 of the 10 failed runs are rate-limit errors, not answers; a rerun of those five cases passed 13/15 |
 | Held-out set (20, version 1) | Nemotron 3.5 Bolt E4B, local | 44/60 runs, 15/20 cases by majority; not comparable with version 3 |
 | Held-out set (20, version 1) | GPT-6.1 Terra, cloud | 90% (18/20), not comparable with version 3 |
 | Notes retrieval (26 questions) | keyword search, no model | 81% recall@5: 100% when the question uses the note's words, 0% when it rewords them |
@@ -122,8 +122,8 @@ the [README](README.md#evaluation) and the
   so the test was stricter than real use. The fixture now reads `is:inbox` and `is:all` as Gmail did, but the
   173/192 stands as the score of that run until the suite is rerun: the fix
   changes what 14 runs would have seen, 8 of them passes, so the score could
-  move either way. The cloud references also
-  miss two of the four multi-step cases.
+  move either way. Terra and Sol also
+  miss two of the four multi-step cases; Claude misses one.
 - **It is slow.** The median task took 63 to 147 seconds across two earlier
   full runs on the M1, and 68 seconds on the December 22 run, too long for
   an assistant. Most of it is re-reading a

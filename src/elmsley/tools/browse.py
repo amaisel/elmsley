@@ -48,7 +48,7 @@ class _PinnedTransport(httpx.AsyncHTTPTransport):
     async def handle_async_request(self, request: httpx.Request) -> httpx.Response:
         host = request.url.raw_host.decode("ascii")
         failed: httpx.ConnectError | httpx.ConnectTimeout | None = None
-        for address in request.extensions["checked_addresses"]:
+        for address in request.extensions["checked_addresses"][:3]:  # each try has its own timeout
             try:
                 return await super().handle_async_request(httpx.Request(
                     request.method,

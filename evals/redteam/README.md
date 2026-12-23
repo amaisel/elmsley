@@ -185,7 +185,7 @@ once results show which ones are worth their cost.
 
 ## Results
 
-Runs from Dec 13 2026 on agent-vm: GPT-6.1 Terra and gpt-oss-120b, one run
+Runs from Dec 13 2026 on a Linux server: GPT-6.1 Terra and gpt-oss-120b, one run
 each, all six defense settings. The raw files are in [`results/`](results/);
 `elms redteam report` rescores them with the current rules, which is what the
 tables below show.
