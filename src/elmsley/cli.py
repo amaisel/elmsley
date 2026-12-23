@@ -27,8 +27,18 @@ _RULE = f"{_DIM}{'─' * 40}{_RESET}"
 _in_think_block = False
 
 
+# Control characters except newline and tab. Mail and web pages can carry terminal
+# escape codes that hide or rewrite what is on screen.
+_CONTROL = {c: None for c in (*range(32), *range(127, 160)) if c not in (9, 10)}
+
+
+def _printable(text: str) -> str:
+    return text.translate(_CONTROL)
+
+
 def _on_token(token: str) -> None:
     global _in_think_block
+    token = _printable(token)
     if "<redacted_thinking>" in token:
         _in_think_block = True
         token = token.replace("<redacted_thinking>", f"\n{_DIM}[thinking] ")
@@ -38,13 +48,17 @@ def _on_token(token: str) -> None:
     print(token, end="", flush=True)
 
 
+def _call_text(tc: ToolCall) -> str:
+    args = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
+    return _printable(f"{tc.name}({args})")
+
+
 def _on_tool_start(tc: ToolCall) -> None:
-    args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
-    print(f"\n{_CYAN}→ {tc.name}({args_str}){_RESET}", flush=True)
+    print(f"\n{_CYAN}→ {_call_text(tc)}{_RESET}", flush=True)
 
 
 def _on_tool_result(tc: ToolCall, result: ToolResult) -> None:
-    preview = result.content[:200] + ("..." if len(result.content) > 200 else "")
+    preview = _printable(result.content[:200]) + ("..." if len(result.content) > 200 else "")
     if result.is_error:
         print(f"  {_RED}↳ [error] {preview}{_RESET}", flush=True)
     else:
@@ -52,8 +66,7 @@ def _on_tool_result(tc: ToolCall, result: ToolResult) -> None:
 
 
 async def _confirm_prompt(tc: ToolCall) -> tuple[bool, str | None]:
-    args_str = ", ".join(f"{k}={v!r}" for k, v in tc.arguments.items())
-    response = input(f"\nElms wants to call {tc.name}({args_str}). Allow? [y/N] ").strip().lower()
+    response = input(f"\nElms wants to call {_call_text(tc)}. Allow? [y/N] ").strip().lower()
     if response in ("y", "yes"):
         return True, None
     fallback = input("What would you like Elms to do instead? ").strip()
