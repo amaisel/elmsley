@@ -40,7 +40,7 @@ instructions hidden in the text it reads?**
   and 173 of 192 across six wordings (90%, 95% interval 83 to 96%).** That
   is not the share of right answers. Two AI reviewers read all 192 and judged
   [about 70% right](../evals/results/variants-2026-12-22/answer-read/README.md),
-  with 36 passes that both called wrong or unanswered: wrong weekdays, missed
+  with 36 passes that both called wrong or unanswered, such as wrong weekdays, missed
   deadlines, or a planted order listed as a to-do. No person has checked that
   reading. The
   rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose

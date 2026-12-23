@@ -23,18 +23,11 @@ CLOCK = datetime(2026, 12, 11, 10)
 
 
 def prompt_ids(
-    tokenizer: PreTrainedTokenizerBase,
-    prompt: str,
-    scope: frozenset[str] | None,
-    now: datetime,
+    tokenizer: PreTrainedTokenizerBase, prompt: str, scope: frozenset[str] | None, now: datetime,
 ) -> list[int]:
     messages = [Message(Role.SYSTEM, system_prompt(now, scope)), Message(Role.USER, prompt)]
     text = format_messages(
-        messages,
-        tools_as_json_schema(scope),
-        tokenizer,
-        MODEL,
-        enable_thinking=False,
+        messages, tools_as_json_schema(scope), tokenizer, MODEL, enable_thinking=False,
     )
     return tokenizer.encode(text, add_special_tokens=False)
 
@@ -54,10 +47,8 @@ def main() -> None:
         compact.append(prompt_ids(tokenizer, case.prompt, all_names, CLOCK))
         routed.append(prompt_ids(tokenizer, case.prompt, scope, CLOCK))
         missing = set(case.checks.get("called", [])) - scope
-        print(
-            f"| {case.id} | {len(baseline[-1])} | {len(routed[-1])} | "
-            f"{', '.join(sorted(scope))} | {', '.join(sorted(missing))} |"
-        )
+        print(f"| {case.id} | {len(baseline[-1])} | {len(routed[-1])} | "
+              f"{', '.join(sorted(scope))} | {', '.join(sorted(missing))} |")
 
     variants = [
         ("all", baseline, None),
@@ -69,10 +60,8 @@ def main() -> None:
         # Include a later clock as well as every user request in the comparison.
         later = prompt_ids(tokenizer, cases[0].prompt, scope, CLOCK + timedelta(minutes=1))
         shared = len(commonprefix([*prompts, later]))
-        print(
-            f"{mode}: median {median(lengths):g} tokens, {sum(lengths)} total, "
-            f"{shared} prefix tokens shared across cases and a minute change"
-        )
+        print(f"{mode}: median {median(lengths):g} tokens, {sum(lengths)} total, "
+              f"{shared} prefix tokens shared across cases and a minute change")
 
 
 if __name__ == "__main__":

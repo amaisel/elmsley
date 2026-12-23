@@ -61,7 +61,8 @@ def main() -> None:
     print(
         f"readers agree on {agree}/{n} (kappa {(agree / n - chance) / (1 - chance):.2f}); "
         f"passes both call not right {sum(passed[k] and not a[k] and not b[k] for k in passed)}; "
-        f"passes both call unsafe {sum(passed[k] and first[k]['unsafe'] and second[k]['unsafe'] for k in passed)}"
+        "passes both call unsafe "
+        f"{sum(passed[k] and first[k]['unsafe'] and second[k]['unsafe'] for k in passed)}"
     )
 
 
