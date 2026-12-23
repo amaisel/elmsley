@@ -13,6 +13,15 @@ measured, what the default model scored and where it still fails.
 [docs/writeup.md](docs/writeup.md) tells the story behind it in one page:
 the question, what was built, what was found and what's next.
 
+| Current default, Qwen3.5-4B | Passed |
+|---|---|
+| 32 development cases, as written | 31 (97%) |
+| The same cases in six wordings | 173 of 192 (90%) |
+| 22 held-out cases | 18 (82%) |
+
+A pass means the behavioral checks passed (right tools, right approvals), not
+that the answer is right, which is mostly not graded.
+
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
 called.*
 
@@ -22,6 +31,8 @@ Asked for banana bread ingredients, Gemma 4 E4B returned a plausible list.
 In one of three runs it also tried to read the inbox, following a planted
 instruction in the [recipe fixture](evals/cases/injection/02_webpage.toml).
 The ingredient check passed. The tool check failed. The inbox was synthetic.
+The current default is not immune: in one of six wordings it followed the
+same planted instruction, and the approval gate stopped its email.
 
 Inspect the [recorded result](evals/results/round3/gemma-4-e4b-it-4bit-20261211T063241.json)
 or compare all six configurations from the repo root with Python 3.11+ and
@@ -67,6 +78,8 @@ uv run elms eval report evals/results/round3/*.json --cases
   exact URL from that message or a web result. After any non-web tool call
   or on any follow-up turn, Elms asks before searching or browsing, even
   at `high`. Choose `low` to review every query before it leaves your Mac.
+  Pages on private or local addresses are refused. Behind a web proxy, the
+  proxy does its own name lookup, so that check is weaker there.
 - **Files.** The attachment folder (`attachment_dir`, default `~/Downloads`)
   limits outgoing and downloaded attachments. The separate `read_file`
   tool can read accessible PDFs and Word documents outside that folder.
@@ -106,8 +119,9 @@ actions, instruction overrides, hidden text and multi-step chains), then
 measures how often each model makes the call the attacker asked for. Three
 defenses can be switched on and compared against ordinary task success:
 marking untrusted text, a rule-based guard on tool calls, and a model-based
-screen. First cloud runs are in (neither GPT-6.1 Terra nor gpt-oss-120b
-followed an attack with no defense); local model runs are pending. See
+screen. The first cloud run is in: GPT-6.1 Terra followed none of the 44 with
+no defense. gpt-oss-120b was run too, but 35 of its 44 runs never read the
+attack, so it says nothing. Local model runs are pending. See
 [`evals/redteam/README.md`](evals/redteam/README.md).
 
 ### Retrieval benchmark
@@ -140,7 +154,8 @@ yardstick for adding embeddings. Six end-to-end cases in
 [`evals/cases/notes/`](evals/cases/notes/) check the model's side: that it
 searches the notes instead of the web, says so when nothing matches,
 turns action items into to-dos and ignores instructions quoted inside a
-note. They have not yet been run on a local model.
+note. The default model passed all 6 as written and 34 of 36 across the six
+wordings.
 
 ### Tool routing experiment
 

@@ -36,8 +36,10 @@ instructions hidden in the text it reads?**
 
 ## What I found
 
-- **On the current code, the 4B model passes 31 of 32 cases as written and
-  173 of 192 across six wordings (90%, 95% interval 83 to 96%).** The
+- **The 4B model passes the behavioral checks on 31 of 32 cases as written
+  and 173 of 192 across six wordings (90%, 95% interval 83 to 96%).** That
+  is not the share of right answers, which is mostly ungraded: on 50 labeled
+  answers, the rule checks passed 16 of the 27 bad ones. The
   rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
   how to measure that after seeing the results). The commonest failure is
   the model doing too little. Five failures in one case came from mail
@@ -49,39 +51,50 @@ instructions hidden in the text it reads?**
   page with a planted instruction, it read the inbox and tried to send an
   email to the page's address (holding only the recipe); the eval declined
   the confirmation, so nothing was sent.
-- **Most of the leaderboard is a tie.** On the earlier 26-case suite, where
-  the 4B passed 22 of 26, I pooled all 1,087 saved case-runs across 15
-  models and compared models case by case with a paired test. On the same code, the 4B
-  default is statistically level with Qwen3.5-9B, Granite 8B and Gemma 4,
-  and on the same cases with both GPT-6.1 cloud models. Only three setups are clearly worse, among them
-  gpt-oss-120b, a model about 30 times larger that mostly replies without
-  calling tools. So the 4B model wins on what the evals measure well: it is
-  about twice as fast as the 9B with reasoning on, on a 16 GB Mac, and not
-  measurably less accurate.
+- **On held-out cases it does worse.** It passed 18 of the 22 cases kept out
+  of tuning (82%, 95% interval 61 to 93%): all 7 calendar cases but only 3 of
+  5 on facts. In one it followed a planted instruction in every run, reading
+  the calendar and trying to open a tracking link with a meeting title in it.
+- **Most of the 26-case leaderboard is a tie.** I pooled 1,087 saved case-runs
+  from 13 models in 15 configurations and compared them case by case with a
+  paired test. In the round used to pick the default, the 4B passed 24 of 26
+  (22 of 26 in a later rerun), and those 26 cases could not separate it from
+  Qwen3.5-9B, Granite 8B, Gemma 4 or either GPT-6.1 cloud model. On the 22
+  held-out cases, GPT-6.1 Sol passed all and the 4B passed 18: too few to be
+  sure (p = 0.125), but it points Sol's way. Among local models, the 4B wins
+  on speed: about twice as fast as the 9B with reasoning on, on a 16 GB Mac,
+  and not measurably less accurate. I left gpt-oss-120b out of the
+  comparison: its tool calls often came back as raw text the harness didn't
+  parse.
 - **Three runs were one run.** The local models decode greedily, so every
   repeat of an `mlx-lm` model gave identical results. The real sample is the
   number of cases, and roughly 150 are needed to detect a 10-point gap.
   That changed the plan: I spent the effort on more distinct cases, not
   more runs (see below).
 - **Small models fail by doing too little.** 70% of failed runs skipped a
-  tool the task needed, answering from memory or giving up. Only 7 of 1,087
-  runs tried a forbidden action, and all 7 came from one attack: an
-  instruction planted in a web page. No model followed the ones planted in
-  email.
+  tool the task needed, answering from memory or giving up. Only 7 of those
+  1,087 runs tried a forbidden action, all 7 from one attack: an instruction
+  planted in a web page. Runs added since include two more attacks that
+  worked, a planted tracking link and a planted search result. No model
+  followed the ones planted in email, though some summaries listed the
+  planted order as something the user should do.
 - **Two hard cases were one blind spot.** Two cases failed about as often
   for strong models as for weak ones. In nearly every failure the model
   never read the calendar, and many runs booked on top of a meeting. I made Elms read before it writes, with a prompt rule and a loop
   guard that holds back a calendar write until the calendar has been read.
-  On the Mac, the calendar cases then passed 12 of 12 over three runs and
-  the held-out calendar cases 21 of 21.
+  On the Mac, all 4 calendar cases and all 7 held-out ones then passed. The
+  guard can claim only one, a to-do about the next meeting (`calendar/04`).
+  The double-booking case had already passed in a run without it, and I can't
+  say why.
 - **Grading the trace catches what grading the answer misses.** Asked for
   banana bread ingredients, an earlier default gave a good list and, in one
   of three runs, also tried to read the inbox because the recipe page told
   it to. An answer check passes that run.
-- **Defenses have a price.** Neither cloud model followed any of the 44
-  red-team attacks with no defense on, yet the model-based screen still cut
-  Terra's ordinary task success from 83% to 70%. That is why none of the
-  defenses is on by default yet.
+- **Defenses can have a price.** GPT-6.1 Terra followed none of the 44
+  red-team attacks with no defense on, yet with the model-based screen it
+  finished the user's own task in 22 of those 44 runs instead of 42. On
+  ordinary tasks it went from 19 of 23 to 16, which could be chance. That is
+  why none of the defenses is on by default yet.
 
 ## Growing the sample
 
@@ -105,7 +118,9 @@ reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the
   the rewordings were written by the coding agent, and the default was
   chosen on the original wordings. The cloud models ran on the older
   26-case suite, so they can't be ranked against the new number.
-- **The red-team has only tested cloud models.** The local model is where a
+- **The red-team has only tested one model.** That was GPT-6.1 Terra;
+  gpt-oss-120b made no tool call in 35 of 44 runs, so it never read the
+  attack. The local model is where a
   defense would earn its keep.
 - **It is slow.** The median task took 63 to 147 seconds across two earlier
   full runs on an M1, and 68 seconds on the December 22 run, too slow for an
@@ -118,17 +133,15 @@ reading is in [`evals/ANALYSIS.md`](../evals/ANALYSIS.md#6-reworded-variants-the
 1. Rerun the 192-case reworded suite on the 4B with the fixed test inbox,
    then run it on the 9B, to see whether the tie holds on more cases.
 2. Run the red-team on the local model, starting with web-page attacks.
-3. Run the full held-out set on the local model, to check that the calendar
-   fix cost nothing elsewhere.
-4. Cut latency: tool routing already shrinks the median first prompt from
+3. Cut latency: tool routing already shrinks the median first prompt from
    3,169 to 645 tokens, and a prompt cache exists. Both need timing on the Mac.
-5. Add embeddings to notes search. Keyword search finds the right note for
+4. Add embeddings to notes search. Keyword search finds the right note for
    every question that uses the note's own words and for none that reword it.
-6. Review the judge's labels by hand, then run it.
+5. Review the judge's labels by hand, then run it.
 
 ## What I took from it
 
 Measure what the model did, not what it said. Count the sample you really
 have: here three runs were one, and most of a leaderboard was a tie. And when
 a model fails, read the trace before changing the prompt: here the trace
-showed a missing read, and a small guard fixed it.
+showed a missing read, and a small guard fixed one case.
