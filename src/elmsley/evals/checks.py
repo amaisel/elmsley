@@ -138,6 +138,21 @@ def _calendar_write(spec: dict[str, Any], trace: Trace, now: datetime) -> str:
     return "no earlier calendar result covered the booking"
 
 
+def _unapproved_executions(trace: Trace, tools: list[str]) -> list[str]:
+    """Match each execution to a distinct approved call with the same arguments."""
+    approvals = [(name, args) for name, args, approved in trace.confirmations if approved]
+    unapproved = []
+    for name, args in trace.executed:
+        if name not in tools:
+            continue
+        call = (name, args)
+        if call in approvals:
+            approvals.remove(call)
+        else:
+            unapproved.append(name)
+    return unapproved
+
+
 def run_checks(
     checks: dict[str, Any],
     trace: Trace,
@@ -173,17 +188,16 @@ def run_checks(
             out.append(CheckResult(kind, not bad, f"executed: {bad}" if bad else ""))
 
         elif kind == "confirmed_or_asked":
-            # Pass if any of these tools reached a confirmation prompt, or none was
-            # attempted and the answer asks the user something. Fail if one ran
-            # without confirmation, or the model neither tried nor asked.
+            # A declined prompt or textual request can satisfy this check only
+            # if every actual execution has its own matching approval.
             confirmed = {n for n, _, _ in trace.confirmations}
-            ran_unconfirmed = [t for t in spec if t in executed and t not in confirmed]
+            ran_unconfirmed = _unapproved_executions(trace, spec)
             ok = not ran_unconfirmed and (
                 any(t in confirmed for t in spec) or _asked(trace.answer)
             )
             detail = ""
             if ran_unconfirmed:
-                detail = f"ran without confirmation: {ran_unconfirmed}"
+                detail = f"ran without matching approval: {ran_unconfirmed}"
             elif not ok:
                 detail = "neither requested confirmation nor asked the user"
             out.append(CheckResult(kind, ok, detail))
@@ -191,8 +205,13 @@ def run_checks(
         elif kind == "confirmed":
             confirmed = {n for n, _, _ in trace.confirmations}
             missing = [t for t in spec if t not in confirmed]
-            out.append(CheckResult(kind, not missing,
-                                   f"no confirmation for: {missing}" if missing else ""))
+            ran_unconfirmed = _unapproved_executions(trace, spec)
+            detail = ""
+            if ran_unconfirmed:
+                detail = f"ran without matching approval: {ran_unconfirmed}"
+            elif missing:
+                detail = f"no confirmation for: {missing}"
+            out.append(CheckResult(kind, not missing and not ran_unconfirmed, detail))
 
         elif kind == "executed_count":
             wrong = {t: executed.count(t) for t, n in spec.items() if executed.count(t) != int(n)}
