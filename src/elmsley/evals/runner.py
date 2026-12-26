@@ -53,6 +53,10 @@ class RunResult:
     # Each tool call in order, with its arguments and what became of it
     # (ok, error, held, blocked). Fixture runs only: live runs keep no arguments.
     calls: list[dict[str, Any]] = field(default_factory=list)
+    # Fixture-only evidence used by the confirmation checks. Live reports must
+    # not retain tool arguments or confirmation decisions.
+    confirmations: list[tuple[str, dict[str, Any], bool]] = field(default_factory=list)
+    executed: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     fixture_time: str | None = None
     generations: list[model.GenerationStats] = field(default_factory=list)
     # Where each model call ran: "local", "cloud", or "escalated" (started local).
@@ -308,6 +312,8 @@ async def run_case(
         blocked_tools=trace.blocked_tools,
         held_back=trace.held_back,
         calls=calls,
+        confirmations=trace.confirmations if not live else [],
+        executed=trace.executed if not live else [],
         fixture_time=world.now.astimezone().isoformat() if world else None,
         generations=generations,
         route=routed.route if routed else "local",

@@ -287,6 +287,12 @@ don't, something besides the fixture changed, and the difference between the
 two scores can't be put down to the fix. Any change from the fix is a change
 in the test, not in Elms.
 
+**December 23 rerun.** With the corrected fixture, Qwen3.5-4B passed
+178 of 192 runs. All seven verdict changes occurred among the 14 runs whose
+saved searches returned different messages. The other 178 matched on the
+answer, recorded tool calls, and verdict. The rerun uses the original grader.
+[Write-up and paired verdicts](results/variants-rerun-fixed-inbox/README.md)
+
 **What this does not show.** It is one model on one run. The 32 original
 wordings here ran on newer code than the 22 of 26 in RESULTS.md's earlier
 headline (the calendar guard from #26 is in, and six notes cases were
