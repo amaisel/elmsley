@@ -513,7 +513,7 @@ uv run --no-sync pytest tests/ -q
 ## Status
 
 A personal project, CLI-first, with a minimal web UI. SMS, WhatsApp and a
-native macOS/iOS app are on the roadmap in [CLAUDE.md](CLAUDE.md).
+native macOS/iOS app are on the roadmap in [AGENTS.md](AGENTS.md).
 
 ## License
 
