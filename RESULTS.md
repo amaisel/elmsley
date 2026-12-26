@@ -4,8 +4,9 @@
 
 Elms is a local AI assistant for email, calendars, web research and to-dos.
 By default it runs Qwen3.5-4B (4-bit MLX, reasoning off) on your Mac, and it
-was tested on a 16 GB M1. Your requests never go to a cloud model unless you
-name one. The question behind the project: how reliably can a model that
+was tested on a 16 GB M1. Cloud model routing requires enabling the router
+and naming a cloud model. Web search and browsing still make network requests
+when used. The question behind the project: how reliably can a model that
 small use tools, ask before it acts, and ignore orders hidden in the text it
 reads?
 
