@@ -54,12 +54,11 @@ uv run elms eval report evals/results/round3/*.json --cases
   model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
   the evals below. Qwen, LFM, Granite, Phi and other families load through
   `mlx-lm`; Gemma 4 needs `mlx-vlm` (`uv sync --extra gemma`). The model runs
-  on your Mac, so your chat is never sent to a cloud model. Web searches,
+  on your Mac by default. Web searches,
   which the model writes from your request, go to public search engines
   through [`ddgs`](https://pypi.org/project/ddgs/), and pages it browses are
-  fetched from the web. The one way a request reaches a cloud model is the
-  [model router](#local-to-cloud-routing-experiment), which is off unless you
-  turn it on and name the cloud model. A cloud fallback for documents too
+  fetched from the web. To route a request to a cloud model, turn on the
+  [model router](#local-to-cloud-routing-experiment) and name the cloud model. A cloud fallback for documents too
   large to read locally is not built yet; today, long documents are truncated
   at 50,000 characters.
 - **Real tools, thin loop.** A hand-written agent loop with tool calling, no
