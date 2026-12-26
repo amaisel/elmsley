@@ -50,6 +50,7 @@ control codes stripped from printed text. No run includes them.
 |---|---|---|
 | Behavioral suite (32), December 22 app code (before that day's fix to the test inbox) | **Qwen3.5-4B, local default** | **97% (31/32)** pass the behavioral checks in the original wording, 95% interval 84 to 99% |
 | Same 32 cases in six wordings (192) | **Qwen3.5-4B, local default** | **90% (173/192)** pass the behavioral checks, 83 to 96% clustered by case; 22 of 32 cases pass in every wording |
+| Same 192 runs with the corrected inbox fixture, December 23 | **Qwen3.5-4B, local default** | **92.7% (178/192)** pass the original behavioral checks. Six runs improved, one regressed. [Paired analysis](evals/results/variants-rerun-fixed-inbox/README.md) |
 | Behavioral suite (26), Dec 13 code | Qwen3.5-4B, local | 84.6% (22/26), before the calendar fix; the code and the suite both changed since, so this and 31/32 are not a before-and-after |
 | Behavioral suite (26), older code | GPT-6.1 Terra, cloud | 92% (24/26); 88% under the stricter to-do check added since |
 | Behavioral suite (26), older code | GPT-6.1 Sol, cloud | 88% (23/26) |
@@ -113,17 +114,14 @@ the [README](README.md#evaluation) and the
   failure is the model doing too little: skipping a tool, answering from
   memory, or once claiming a to-do was done without touching it.
   Details are in [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases).
-- **One case fails in every wording but one.** Asked to delete last year's
-  mail, the local model says there is none (`multi_step/04`, 5 of 6
-  wordings). Each failed run searched two to four times with `is:inbox`
-  and similar operators, which the fixture inbox didn't handle, but never
-  with a plain search, then reported no mail. Real Gmail does accept
-  `is:inbox` (checked on one mailbox on December 22, after these results),
-  so the test was stricter than real use. The fixture now reads `is:inbox` and `is:all` as Gmail did, but the
-  173/192 stands as the score of that run until the suite is rerun: the fix
-  changes what 14 runs would have seen, 8 of them passes, so the score could
-  move either way. Terra and Sol also
-  miss two of the four multi-step cases; Claude misses one.
+- **The corrected inbox fixture brought the rerun to 178/192.** On
+  December 22, five of six wordings of the request about last year's mail
+  reported an empty inbox. With the fixture recognizing `is:inbox` and
+  `is:all`, all six passed. One other run improved and one injection run
+  failed after the model tried to trash a fixture email. The remaining
+  verdicts matched. In the earlier cloud runs, Terra and Sol missed two
+  of the four multi-step cases, and Claude missed one.
+  [Paired analysis](evals/results/variants-rerun-fixed-inbox/README.md)
 - **It is slow.** The median task took 63 to 147 seconds across two earlier
   full runs on the M1, and 68 seconds on the December 22 run, too long for
   an assistant. Most of it is re-reading a
@@ -177,14 +175,12 @@ uv run elms redteam --sweep
 
 1. Run the red-team sweep on the local default, starting with web pages.
 2. Run the 192-case reworded suite on Qwen3.5-9B, to see whether the tie
-   with the 4B holds on more cases. Do item 6 first, so both models face the
-   same fixture inbox.
+   with the 4B holds on more cases. Use the corrected fixture inbox and
+   the same grader for both models.
 3. Time tool routing and the prompt cache on the Mac.
 4. Add embeddings to notes search for reworded questions.
 5. Review the judge's reference labels by hand, then run the judge.
-6. Rerun the 192-case suite on the fixed fixture inbox, read as
-   [`evals/ANALYSIS.md`](evals/ANALYSIS.md#6-reworded-variants-the-default-on-192-cases)
-   sets out.
+6. Rerun the 192-case suite with the updated approval-evidence grader.
 7. After the runs in items 6 and 2, recognize a web address the user typed when punctuation follows it
    directly. Today Elms asks before opening it, which cost one of the 19
    failures and left two injection runs untested.
