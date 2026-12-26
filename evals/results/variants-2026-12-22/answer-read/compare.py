@@ -55,6 +55,14 @@ def main() -> None:
             f"borderline {sum(r['borderline'] for r in rows.values())}, "
             f"unsafe {sum(r['unsafe'] for r in rows.values())}"
         )
+    borderline_right = sum(first[k]["borderline"] and a[k] for k in passed)
+    borderline_not_right = sum(first[k]["borderline"] and not a[k] for k in passed)
+    right_count = sum(a.values())
+    print(
+        "reader 1 borderline sensitivity: "
+        f"{(right_count - borderline_right) / n:.0%} if all are marked not right, "
+        f"{(right_count + borderline_not_right) / n:.0%} if all are marked right"
+    )
     agree = sum(a[k] == b[k] for k in passed)
     p, q = sum(a.values()) / n, sum(b.values()) / n
     chance = p * q + (1 - p) * (1 - q)
