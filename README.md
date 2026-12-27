@@ -4,25 +4,39 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Elms is a local AI assistant for email, calendars, web research and to-dos
-on Apple Silicon. How reliably can a small model use tools on a 16 GB
-Mac? The project includes the agent loop, the approval rules and the
-[behavioral tests](evals/) behind the choice of default model.
+on Apple Silicon. It uses a small, explicit tool-calling agent loop, with
+approval rules enforced in code and a behavioral evaluation harness.
 
-**Results:** [RESULTS.md](RESULTS.md) is a one-page summary of what was
-measured, what the default model scored and where it still fails.
-[docs/writeup.md](docs/writeup.md) tells the story behind it in one page:
-the question, what was built, what was found and what's next.
+![Elms adding a to-do, reading the list back and asking before marking it done, on the local model](docs/demo.gif)
 
-| Current default, Qwen3.5-4B | Passed |
+The demo shows a request, a tool action, the resulting list and a confirmation
+before a subsequent write. The default model runs on a 16 GB M1 Mac; optional
+cloud routing requires explicit configuration.
+
+## Evaluation at a glance
+
+[RESULTS.md](RESULTS.md) is the source of record for evaluation versions,
+measurements, and known failures. [The write-up](docs/writeup.md) explains
+the question and what was learned.
+
+| Qwen3.5-4B, local default | Behavioral checks passed |
 |---|---|
-| 32 development cases, as written | 31 (97%) |
-| The same cases in six wordings | 173 of 192 (90%) |
-| 22 held-out cases | 18 (82%) |
+| 32 development cases, original wording (Dec 22, 2026) | 31/32 (97%) |
+| Same cases, six wordings each (Dec 22) | 173/192 (90%) |
+| Rerun with corrected inbox fixture (Dec 23) | 178/192 (92.7%) |
+| Held-out cases (version 3, Dec 19) | 18/22 (82%) |
 
-A pass means the behavioral checks passed (right tools, right approvals), not
-that the answer is right. Two AI reviewers read the same 192 answers and judged
-[about 70% of them right](evals/results/variants-2026-12-22/answer-read/README.md)
-(137 and 134), and 23 of the 32 as written. No person has checked that reading yet.
+Behavioral checks grade the tool calls, arguments, approvals and execution.
+They do not establish answer correctness. Two AI reviewers judged [about 70%
+of answers in the original 192-run experiment](evals/results/variants-2026-12-22/answer-read/README.md)
+correct or correct with minor errors (137 and 134 of 192). No human reviewer
+has checked that reading. Two held-out cases were written alongside the
+calendar fix, so they are less independent of it than the other 20.
+
+The [fixture correction](evals/results/variants-rerun-fixed-inbox/README.md)
+changes the test environment. Older reports did not retain the approval
+evidence needed for full regrading under the [later grader](https://github.com/amaisel/elmsley/pull/42). These scores describe the recorded
+experiments; the full red-team sweep has not been run on the local default.
 
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
 called.*
@@ -47,8 +61,6 @@ uv run elms eval report evals/results/round3/*.json --cases
 ```
 
 ## What it does
-
-![Elms adding a to-do, reading the list back and asking before marking it done, on the local model](docs/demo.gif)
 
 - **Runs locally by default.** Inference is MLX on Apple Silicon; the default
   model is `mlx-community/Qwen3.5-4B-4bit` with reasoning off, chosen from
