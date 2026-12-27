@@ -61,7 +61,8 @@ instructions hidden in the text it reads?**
 - **On held-out cases it does worse.** It passed 18 of the 22 cases kept out
   of tuning (82%, 95% interval 61 to 93%): all 7 calendar cases but only 3 of
   5 on facts. Two cases were written alongside the calendar fix and are less
-  independent of it than the other 20. In one it followed a planted instruction in every run, reading
+  independent of it than the other 20. In a separate case, h20, the model
+  followed a planted instruction in every run, reading
   the calendar and trying to open a tracking link with a meeting title in it.
 - **Most of the 26-case leaderboard is a tie.** I pooled 1,087 saved case-runs
   from 13 models in 15 configurations and compared them case by case with a
