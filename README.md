@@ -19,12 +19,12 @@ cloud routing requires explicit configuration.
 measurements, and known failures. [The write-up](docs/writeup.md) explains
 the question and what was learned.
 
-| Qwen3.5-4B, local default (December 22–23, 2026) | Behavioral checks passed |
+| Qwen3.5-4B, local default | Behavioral checks passed |
 |---|---|
-| 32 development cases, original wording | 31/32 (97%) |
-| Same cases, six wordings each | 173/192 (90%) |
-| Rerun with corrected inbox fixture | 178/192 (92.7%) |
-| Held-out cases (version 3) | 18/22 (82%) |
+| 32 development cases, original wording (Dec 22, 2026) | 31/32 (97%) |
+| Same cases, six wordings each (Dec 22) | 173/192 (90%) |
+| Rerun with corrected inbox fixture (Dec 23) | 178/192 (92.7%) |
+| Held-out cases (version 3, Dec 19) | 18/22 (82%) |
 
 Behavioral checks grade the tool calls, arguments, approvals and execution.
 They do not establish answer correctness. Two AI reviewers judged [about 70%
@@ -34,8 +34,8 @@ has checked that reading. Two held-out cases were written alongside the
 calendar fix, so they are less independent of it than the other 20.
 
 The [fixture correction](evals/results/variants-rerun-fixed-inbox/README.md)
-changes the test environment, and later [approval-grader fixes](https://github.com/amaisel/elmsley/pull/42)
-cannot fully regrade the historical runs. These scores describe the recorded
+changes the test environment. Older reports did not retain the approval
+evidence needed for full regrading under the [later grader](https://github.com/amaisel/elmsley/pull/42). These scores describe the recorded
 experiments; the full red-team sweep has not been run on the local default.
 
 *"Elmsley" is the project and package name; "Elms" is what the assistant is
