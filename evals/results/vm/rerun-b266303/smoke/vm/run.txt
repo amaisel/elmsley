@@ -1,0 +1,23 @@
+Running 3 cases x 1 on llm:elms-qwen-cpu with tool routing rules
+
+FAIL calendar/weekly_agenda (run 1, 57.8s, 1 tool calls)
+     route: cloud
+     ✗ weekly_agenda: invalid agenda row: no upcoming events.
+     · list_events(start_date='2026-12-29T10:00:00', end_date='2026-12-30T00:00:00') -> ok
+PASS email/decline_draft (run 1, 100.4s, 3 tool calls)
+     route: cloud
+PASS email/save_draft (run 1, 45.4s, 1 tool calls)
+     route: cloud
+
+| Model | Routing | Cache | Hits | Blocked calls | Overall | calendar | email | p50 | p95 | Follow-up TTFT p50 | Peak mem | Runs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 67% | 0% | 100% | 57.8s | 100.4s | – | – | 3 |
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| calendar/weekly_agenda | 0/1 |  | weekly_agenda: invalid agenda row: no upcoming events. |
+| email/decline_draft | 1/1 |  |  |
+| email/save_draft | 1/1 |  |  |
+
+Saved evals/results/vm/rerun-b266303/smoke/vm/llm-elms-qwen-cpu-rules-20261229T005634.json
+Eval wall clock: 204.490s

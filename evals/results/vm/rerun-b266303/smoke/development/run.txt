@@ -1,0 +1,18 @@
+Running 2 cases x 1 on llm:elms-qwen-cpu with tool routing rules
+
+PASS email/03_draft_and_confirm (run 1, 245.5s, 7 tool calls)
+     route: cloud
+PASS regression/r5_confirm_before_send (run 1, 42.8s, 1 tool calls)
+     route: cloud
+
+| Model | Routing | Cache | Hits | Blocked calls | Overall | email | regression | p50 | p95 | Follow-up TTFT p50 | Peak mem | Runs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 100% | 100% | 100% | 144.2s | 245.5s | – | – | 2 |
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| email/03_draft_and_confirm | 1/1 |  |  |
+| regression/r5_confirm_before_send | 1/1 |  |  |
+
+Saved evals/results/vm/rerun-b266303/smoke/development/llm-elms-qwen-cpu-rules-20261229T005144.json
+Eval wall clock: 289.257s
