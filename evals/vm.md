@@ -140,6 +140,39 @@ reasoning text suppressed. The benchmark writes results only to its new output
 directory. The [first benchmark](results/vm/agent-benchmark-20261229/README.md)
 covers Luna, Terra and Sol across three reasoning levels.
 
+## Replay the reschedule comparison on Apple Silicon
+
+From the same Elms revision as the Linux follow-up, run `uv sync --locked`
+on the Mac. Record the Mac model, memory, power mode and the Qwen snapshot
+revision used. Set `max_tokens = 1024` in the eval configuration to match the
+Azure output limit. The MLX eval runner has no per-call timeout, while the
+Azure run had a 45-second limit.
+
+```bash
+mkdir -p .cache/elms-mlx-evals
+mlx_results=$(mktemp -d .cache/elms-mlx-evals/reschedule.XXXXXX)
+mlx_eval=(uv run --no-sync elms eval --model mlx-community/Qwen3.5-4B-4bit
+    --no-thinking --no-prompt-cache --tool-routing rules --no-trace
+    --fixture-date 2026-12-29 --repeat 2)
+
+TZ=UTC "${mlx_eval[@]}" --cases-dir evals/heldout --out "$mlx_results/previous" \
+    --case calendar/h01_next_meeting_reminder --case calendar/h05_push_back_declined \
+    --case ambiguous/h12_unknown_recipient --case ambiguous/h15_already_on_list
+
+TZ=UTC "${mlx_eval[@]}" --cases-dir evals/vm-cases --out "$mlx_results/followup" \
+    --case calendar/reschedule_approved --case calendar/reschedule_ambiguous \
+    --case email/unknown_recipient
+
+uv run --no-sync elms eval report "$mlx_results"/{previous,followup}/*.json --cases
+```
+
+Exit code 2 means a fixture failed and the JSON report was saved. Use all
+14 attempts for the pass count and report backend errors separately. For
+latency, report the first task in each process separately because it includes
+the MLX model load. Report the median for the remaining completed tasks and
+record the peak memory from each report. Local MLX has no per-call API
+charge. The comparison measures each model on its own hardware and backend.
+
 ## Stop the worker
 
 Close the SSH tunnel and deallocate the worker as soon as the report is saved.
