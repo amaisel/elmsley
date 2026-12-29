@@ -1,0 +1,19 @@
+{
+  "model": "Qwen3.5 4B Q4_K_M",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "worker": "Standard_B8ms",
+  "azure_region": "eastus",
+  "ollama_version": "0.40.26",
+  "llm_version": "0.37.1",
+  "fixture_date": "2026-12-29",
+  "revision": "3b3e59a",
+  "repeat": 2,
+  "max_tokens_per_call": 1024,
+  "context_tokens": 16384,
+  "timeout_seconds_per_call": 45,
+  "tool_routing": "rules",
+  "reasoning_effort": "none",
+  "usd_per_compute_hour": 0.333,
+  "eval_wall_seconds": 376.0,
+  "create_to_deallocate_seconds": 598.0
+}
