@@ -7,7 +7,7 @@ from typing import Any
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
-from elmsley.routing import WEB_TOOLS, is_timed_calendar_shift, route_tools
+from elmsley.routing import WEB_TOOLS, is_calendar_push_back, is_timed_calendar_shift, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema, unavailable_tools
 from elmsley.tools.calendar import EventListing, _exclusive_end
 from elmsley.tools.gmail import normalize_label_ids
@@ -93,6 +93,7 @@ def _calendar_offered(allowed_tools: frozenset[str] | None) -> bool:
 
 def system_prompt(
     now: datetime | None = None, allowed_tools: frozenset[str] | None = None,
+    *, user_input: str = "",
 ) -> str:
     now = (now or datetime.now()).astimezone()
     offset = now.strftime("%z")
@@ -103,9 +104,17 @@ def system_prompt(
     if allowed_tools is not None:
         guide = "Only these tools are available: " + (", ".join(sorted(allowed_tools)) or "none")
         guide += ". If you need another tool, ask the user to clarify the request."
+    calendar_rule = _CALENDAR_RULE if _calendar_offered(allowed_tools) else ""
+    if (calendar_rule and (allowed_tools is None or "update_event" in allowed_tools)
+            and is_calendar_push_back(user_input)):
+        calendar_rule += (
+            'Moving an event "back by" a duration means moving it later. '
+            'Add the duration to both its current start and end. '
+            'For example, moving 10:00–10:45 back by 20 minutes gives 10:20–11:05.\n\n'
+        )
     return _SYSTEM_PROMPT_TEMPLATE.format(
         tool_guide=guide,
-        calendar_rule=_CALENDAR_RULE if _calendar_offered(allowed_tools) else "",
+        calendar_rule=calendar_rule,
         now=now.strftime("%A, %B %d, %Y, %H:%M"),
         offset=f"{offset[:3]}:{offset[3:]}",
     )
@@ -319,7 +328,9 @@ async def run_agent_loop(
 
     # Refresh our own clock on each turn. Keep caller-supplied system prompts.
     turn_time = (now or datetime.now()).astimezone()
-    system = Message(role=Role.SYSTEM, content=_system_prompt(turn_time, scope))
+    system = Message(
+        role=Role.SYSTEM, content=_system_prompt(turn_time, scope, user_input=user_input),
+    )
     if not messages or messages[0].role != Role.SYSTEM:
         messages.insert(0, system)
     elif messages[0].content.startswith(_SYSTEM_PREFIX):

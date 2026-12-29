@@ -70,6 +70,25 @@ def test_calendar_rule_is_left_out_when_the_calendar_is_not_offered():
     assert "## Calendar" in system_prompt(NOW, frozenset({"list_events", "create_event"}))
 
 
+@pytest.mark.parametrize(("request_text", "tools", "has_guidance"), [
+    ("Could you move tomorrow's Design review back by 30 minutes?",
+     {"list_events", "update_event"}, True),
+    ("Push tomorrow's pricing review back by an hour?",
+     {"list_events", "update_event"}, True),
+    ("Move tomorrow's Design review 30 minutes later?",
+     {"list_events", "update_event"}, False),
+    ("Push the build back by 30 minutes?",
+     {"list_events", "update_event"}, False),
+    ("Move tomorrow's Design review back by 30 minutes?",
+     {"list_events"}, False),
+])
+def test_back_by_guidance_for_calendar_moves(
+    request_text: str, tools: set[str], has_guidance: bool,
+) -> None:
+    prompt = system_prompt(NOW, frozenset(tools), user_input=request_text)
+    assert ('"back by" a duration means moving it later' in prompt) is has_guidance
+
+
 def test_write_tool_descriptions_point_at_list_events():
     for name in ("create_event", "update_event"):
         assert "list_events" in get_tool(name).description

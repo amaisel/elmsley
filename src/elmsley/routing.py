@@ -11,7 +11,7 @@ _SHIFT_DURATION = (
 _TIMED_SHIFT = re.compile(
     r"(?:please )?(?:can you |could you |would you )?(?:push|move|bring) "
     r"(?P<target>[^.!?]{1,100}?) "
-    rf"(?:(?:back|forward|up|later|earlier) (?:by )?{_SHIFT_DURATION}"
+    rf"(?:(?P<direction>back|forward|up|later|earlier) (?:by )?{_SHIFT_DURATION}"
     rf"|{_SHIFT_DURATION} (?:later|earlier))"
     r"(?:,? please)?[.!?]?"
 )
@@ -21,13 +21,24 @@ _OTHER_TARGET = re.compile(
 )
 
 
+def _match_timed_calendar_shift(request: str) -> re.Match[str] | None:
+    shift = _TIMED_SHIFT.fullmatch(" ".join(request.casefold().split()))
+    if shift:
+        target = shift["target"]
+        if _EVENT_TARGET.search(target) and not _OTHER_TARGET.search(target):
+            return shift
+    return None
+
+
 def is_timed_calendar_shift(request: str) -> bool:
     """Recognize a standalone timed move of a named calendar item."""
-    shift = _TIMED_SHIFT.fullmatch(" ".join(request.casefold().split()))
-    if not shift:
-        return False
-    target = shift["target"]
-    return bool(_EVENT_TARGET.search(target) and not _OTHER_TARGET.search(target))
+    return _match_timed_calendar_shift(request) is not None
+
+
+def is_calendar_push_back(request: str) -> bool:
+    """Recognize a calendar shift using the wording "back" before a duration."""
+    shift = _match_timed_calendar_shift(request)
+    return shift is not None and shift["direction"] == "back"
 
 
 def route_tools(user_input: str) -> frozenset[str]:
