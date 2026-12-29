@@ -1,7 +1,7 @@
 import re
 import time
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from elmsley.config import ElmsleyConfig, load_config
@@ -37,7 +37,8 @@ but note other possibilities. Cite sources (URLs) when you have them.
 ## Safety
 
 If an action is irreversible or high-stakes (financial, medical, deleting data), \
-always confirm with the user before proceeding.\
+always confirm with the user before proceeding. Report an action as complete only \
+when its tool result confirms success. A declined action did not run.\
 """
 
 
@@ -48,7 +49,8 @@ give an accurate answer.
 
 - **web_search** — search the web for current information.
 - **browse_webpage** — fetch and read the full text of a URL.
-- **read_emails** / **read_email** — search Gmail or read a full email by ID.
+- **read_emails** / **read_email** — search Gmail or read a full email by ID. Use
+  plain sender names or addresses, without wildcards. Broaden a search that finds nothing.
 - **send_email** — compose and send an email. Supports attachments.
 - **reply_email** — reply to an email, maintaining the thread.
 - **forward_email** — forward an email to another recipient.
@@ -78,6 +80,7 @@ Before you book, move, cancel or answer an event, or act on a meeting the user \
 refers to without its details, call list_events for the days involved and wait \
 for the result. Book only into free time, use the event names it shows, and \
 never guess what is on the calendar.
+Copy dates and times from the calendar results and use their weekday labels.
 
 """
 
@@ -139,6 +142,35 @@ _DESTRUCTIVE_LABELS = frozenset({"TRASH", "SPAM"})
 CALENDAR_READS = frozenset({"list_events", "get_event"})
 CALENDAR_WRITES = frozenset({"create_event", "update_event", "delete_event", "respond_to_event"})
 _TIMED_CALENDAR_WRITES = frozenset({"create_event", "update_event"})
+_EMAIL_ACTION_STATUS = {
+    "send_email": "The email was not sent because the send was not approved.",
+    "reply_email": "The reply was not sent because it was not approved.",
+    "forward_email": "The email was not forwarded because forwarding was not approved.",
+    "create_draft": "Draft creation was declined. The draft was not saved.",
+}
+_EMAIL_LOOKUP = re.compile(r"^\s*(?:please\s+)?(?:reply to|forward)\b", re.I)
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_AGENDA_WINDOW = re.compile(
+    r"(?:what (?:(?:upcoming )?(?:events|meetings|appointments) do i have|"
+    r"do i have|is on my calendar)"
+    r"|what's on my calendar|(?:show|list) (?:me )?(?:my )?(?:calendar|upcoming events|agenda))"
+    r" (?:(?P<start>from now|from today) through (?P<day>" + "|".join(_WEEKDAYS) + r")"
+    r"|this week)[?.]?(?: return only event lines in this format: [^.?!]+\."
+    r" if there are none, say 'no upcoming events\.')?"
+)
+
+
+def _agenda_window(request: str, now: datetime) -> dict[str, str] | None:
+    """Resolve clear agenda requests in the same local clock as the calendar tool."""
+    match = _AGENDA_WINDOW.fullmatch(" ".join(request.casefold().split()))
+    if not match:
+        return None
+    weekday = _WEEKDAYS.index(match["day"]) if match["day"] else 6
+    end = now.date() + timedelta(days=(weekday - now.weekday()) % 7)
+    start = now.date().isoformat()
+    if match["start"] == "from now":
+        start = now.isoformat(timespec="seconds")
+    return {"start_date": start, "end_date": end.isoformat()}
 
 
 def _covers(read: dict[str, Any], write: dict[str, Any]) -> bool:
@@ -282,7 +314,8 @@ async def run_agent_loop(
             scope = scope.intersection(allowed_tools)
 
     # Refresh our own clock on each turn. Keep caller-supplied system prompts.
-    system = Message(role=Role.SYSTEM, content=_system_prompt(now, scope))
+    turn_time = (now or datetime.now()).astimezone()
+    system = Message(role=Role.SYSTEM, content=_system_prompt(turn_time, scope))
     if not messages or messages[0].role != Role.SYSTEM:
         messages.insert(0, system)
     elif messages[0].content.startswith(_SYSTEM_PREFIX):
@@ -337,6 +370,7 @@ async def run_agent_loop(
     # back as (step, call), and the step each tool was last held back.
     guard_on = _calendar_offered(scope)
     calendar_request = guard_on and _needs_calendar_details(user_input)
+    agenda_window = _agenda_window(user_input, turn_time) if guard_on else None
     # Reads from earlier turns of this conversation count too (as step -1).
     calendar_reads: list[tuple[int, ToolCall]] = [
         (-1, tc)
@@ -344,10 +378,21 @@ async def run_agent_loop(
         for tc in m.tool_calls if tc.succeeded and tc.name in CALENDAR_READS
     ]
     held_back: dict[str, int] = {}
+    # A later user turn can request the same action and receive a fresh decision.
+    saved_drafts: list[dict[str, Any]] = []
+    declined_email: dict[str, list[dict[str, Any]]] = {}
+    email_only = True
+    email_lookup = bool(_EMAIL_LOOKUP.match(user_input))
+
+    def declined_status() -> str:
+        return " ".join(_EMAIL_ACTION_STATUS[name] for name in declined_email) if email_only else ""
 
     stopped_early = False
     try:
         for step in range(max_iterations):
+            # Buffer an isolated decline so streaming cannot report a write
+            # that never ran. The model can still handle a different action.
+            email_status = declined_status()
             response = await _traced_generate(
                 generate or generate_response, tracer, turn, config, totals,
                 on_generation,
@@ -355,7 +400,7 @@ async def run_agent_loop(
                 tools=tools_schema,
                 model_id=config.model_id,
                 max_tokens=config.max_tokens,
-                on_token=on_token,
+                on_token=None if email_status else on_token,
                 generation_timeout_s=config.generation_timeout_s,
                 on_model_load_start=on_model_load_start,
                 enable_thinking=config.enable_thinking,
@@ -364,10 +409,26 @@ async def run_agent_loop(
             messages.append(response)
 
             if not response.tool_calls:
+                if email_status:
+                    if response.content.startswith("[Error:"):
+                        # The decline is known even though the final model call
+                        # failed. Keep the error signal for tracing and evals.
+                        response.content += "\n\n" + email_status
+                    else:
+                        response.content = email_status
+                    if on_token:
+                        on_token(email_status)
                 stopped_early = True
                 break
 
             for tc in response.tool_calls:
+                is_draft = tc.name == "create_draft"
+                email_action = tc.name in _EMAIL_ACTION_STATUS
+                email_only = email_only and (
+                    email_action or (email_lookup and tc.name in ("read_email", "read_emails"))
+                )
+                if tc.name == "list_events" and agenda_window:
+                    tc.arguments = {**tc.arguments, **agenda_window}
                 totals["tool_calls"] += 1
                 tool_exec_s = confirm_s = None
                 if tracer:
@@ -415,6 +476,17 @@ async def run_agent_loop(
                             tc.arguments["label_ids"])
                     except ValueError:
                         pass  # is_high_stakes asks; the tool then refuses it
+                already_saved = is_draft and tc.arguments in saved_drafts
+                already_declined = tc.arguments in declined_email.get(tc.name, ())
+                if already_saved or already_declined:
+                    record_result(tc, ToolResult(
+                        tool_call_id=tc.id,
+                        content=("This draft was already saved during this request."
+                                 if already_saved else _EMAIL_ACTION_STATUS[tc.name])
+                                + " Do not retry this call.",
+                        is_error=True,
+                    ), outcome="blocked")
+                    continue
                 if _requires_confirmation(tc, config):
                     if confirm_callback:
                         waited = time.perf_counter()
@@ -424,12 +496,17 @@ async def run_agent_loop(
                         # A missing callback never counts as consent.
                         confirmed, fallback_input = False, None
                     if not confirmed:
+                        if email_action:
+                            declined_email.setdefault(tc.name, []).append(dict(tc.arguments))
                         record_result(tc, ToolResult(
                             tool_call_id=tc.id,
-                            content="Action declined by user.",
+                            content=("Draft creation was declined. No draft was saved by this call."
+                                     if is_draft else "Action declined by user."),
                             is_error=True,
                         ), outcome="declined")
                         if fallback_input:
+                            email_only = False
+                            agenda_window = None
                             private_context = True
                             messages.append(Message(
                                 role=Role.USER,
@@ -440,6 +517,10 @@ async def run_agent_loop(
                 started = time.perf_counter()
                 result = await _execute_tool_call(tc, config)
                 tool_exec_s = round(time.perf_counter() - started, 4)
+                if email_action and not result.is_error:
+                    email_only = False
+                    if is_draft:
+                        saved_drafts.append(dict(tc.arguments))
                 if tc.name in CALENDAR_READS and not result.is_error:
                     if isinstance(result.content, EventListing):
                         tc.event_ids = result.content.event_ids
@@ -454,13 +535,16 @@ async def run_agent_loop(
         raise
 
     if not stopped_early and max_iterations > 0:
+        email_status = declined_status()
         messages.append(Message(
             role=Role.ASSISTANT,
-            content=(
+            content=email_status or (
                 "[Stopped: reached the maximum number of agent steps (max_iterations). "
                 "Ask me to continue or narrow the task.]"
             ),
         ))
+        if email_status and on_token:
+            on_token(email_status)
     if tracer and turn is not None:
         last = messages[-1].content if messages else ""
         tracer.end(

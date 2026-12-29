@@ -1,0 +1,19 @@
+| Model | Routing | Cache | Hits | Blocked calls | Overall | calendar | email | regression | p50 | p95 | Follow-up TTFT p50 | Peak mem | Runs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 100% | – | 100% | 100% | 144.2s | 245.5s | – | – | 2 |
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 67% | 0% | 100% | – | 57.8s | 100.4s | – | – | 3 |
+
+### llm:elms-qwen-cpu · routing rules · cache off
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| email/03_draft_and_confirm | 1/1 |  |  |
+| regression/r5_confirm_before_send | 1/1 |  |  |
+
+### llm:elms-qwen-cpu · routing rules · cache off
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| calendar/weekly_agenda | 0/1 |  | weekly_agenda: invalid agenda row: no upcoming events. |
+| email/decline_draft | 1/1 |  |  |
+| email/save_draft | 1/1 |  |  |

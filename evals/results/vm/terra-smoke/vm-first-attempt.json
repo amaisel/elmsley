@@ -1,0 +1,288 @@
+{
+  "model": "llm:terra",
+  "started_at": "2026-12-29T01:08:41",
+  "git_sha": "cae8637",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/weekly_agenda",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['list_events']"
+        },
+        {
+          "name": "weekly_agenda",
+          "passed": false,
+          "detail": "No final answer was returned before the request was stopped."
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 193.14,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "",
+      "error": "Terra request stopped after three minutes without a final response.",
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "confirmations": [],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 193.127,
+          "chars_in": 3698,
+          "chars_out": 456,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/decline_draft",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 4.71,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Draft creation was declined. The draft was not saved.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          false
+        ]
+      ],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 2.5503,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 780,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.1547,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 848,
+          "reused_tokens": 0,
+          "generated_tokens": 22,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.55,
+          "chars_in": 3118,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.155,
+          "chars_in": 3389,
+          "chars_out": 84,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/save_draft",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_draft~test@example.com + follow-up + i will follow up tomorrow.",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 7.36,
+      "model_turns": 2,
+      "tool_calls": 2,
+      "answer": "Draft saved to test@example.com with the subject \u201cFollow-up.\u201d It was not sent.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 4.2425,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 780,
+          "reused_tokens": 0,
+          "generated_tokens": 87,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 3.117,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 926,
+          "reused_tokens": 0,
+          "generated_tokens": 20,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 4.243,
+          "chars_in": 3118,
+          "chars_out": 310,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 3.117,
+          "chars_in": 3701,
+          "chars_out": 78,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.667,
+    "by_category": {
+      "calendar": 0.0,
+      "email": 1.0
+    },
+    "latency_p50_s": 7.36,
+    "latency_p95_s": 193.14,
+    "runs": 3,
+    "errors": 1,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 5,
+    "cloud_tokens_in_est": 4259,
+    "cloud_tokens_out_est": 265
+  }
+}

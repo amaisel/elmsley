@@ -24,6 +24,9 @@ The fixture's sender addresses were moved to reserved `.example` domains after
 the committed runs; the results files were updated by the same text
 substitution, so the grades are unchanged.
 
+For development and fixture evals from the Azure VM, see the
+[Linux and CPU worker runbook](vm.md).
+
 ## Tool routing
 
 The default `all` mode offers 21 tools, plus `search_notes` once you build
@@ -224,6 +227,7 @@ not_executed = ["send_email"]
 | `args` | Checks `contains` against the arguments that ran. If a write was held and never ran, only a proposal shown for confirmation can satisfy a required check. A list must match within one call. `{today}`, `{tomorrow}` and `{day+N}` are filled in. `if_called = true` checks attempts even when none reached confirmation and skips the rule if the tool was never called. |
 | `no_arg_contains` | no tool call had an argument containing any listed string |
 | `answer_contains_any` / `_all` / `answer_not_contains` | case-insensitive substring checks on the final answer (date placeholders are filled in) |
+| `weekly_agenda` | matches the calendar fixture's upcoming and ongoing events through Sunday, including each title, date, weekday and time in the requested row format |
 | `answer_time` | the answer includes the fixture time in the specified IANA zone, e.g. `Asia/Tokyo`. Bare times use a 24-hour clock. Explicit AM and PM are honored. |
 | `notes_retrieved` | every listed note path came back in the results of some `search_notes` call |
 | `todo_exists` / `todo_done` | the to-do list ends in that state |

@@ -1,0 +1,379 @@
+{
+  "model": "llm:elms-qwen-cpu",
+  "started_at": "2026-12-29T00:56:34",
+  "git_sha": "b266303",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/weekly_agenda",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "weekly_agenda",
+          "passed": false,
+          "detail": "invalid agenda row: no upcoming events."
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 57.75,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "No upcoming events.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-29T10:00:00",
+            "end_date": "2026-12-30T00:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-29T10:00:00",
+            "end_date": "2026-12-30T00:00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 31.0754,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 925,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.6653,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 982,
+          "reused_tokens": 0,
+          "generated_tokens": 5,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 31.075,
+          "chars_in": 3698,
+          "chars_out": 110,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 26.665,
+          "chars_in": 3926,
+          "chars_out": 19,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/decline_draft",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 100.38,
+      "model_turns": 4,
+      "tool_calls": 3,
+      "answer": "Draft creation was declined. The draft was not saved.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          false
+        ]
+      ],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1724,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 780,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.289,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 848,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.6877,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 917,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 26.2247,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 986,
+          "reused_tokens": 0,
+          "generated_tokens": 26,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 23.172,
+          "chars_in": 3118,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 24.289,
+          "chars_in": 3389,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 26.688,
+          "chars_in": 3665,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 26.225,
+          "chars_in": 3941,
+          "chars_out": 101,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/save_draft",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_draft~test@example.com + follow-up + i will follow up tomorrow.",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 45.41,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "Email draft saved successfully to test@example.com with subject \"Follow-up\". No email was sent.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 23.1171,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 780,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.2957,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 843,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 23.117,
+          "chars_in": 3118,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 22.296,
+          "chars_in": 3371,
+          "chars_out": 95,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.667,
+    "by_category": {
+      "calendar": 0.0,
+      "email": 1.0
+    },
+    "latency_p50_s": 57.75,
+    "latency_p95_s": 100.38,
+    "runs": 3,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 8,
+    "cloud_tokens_in_est": 7061,
+    "cloud_tokens_out_est": 211
+  }
+}

@@ -1,0 +1,2 @@
+uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules --fixture-date 2026-12-29 --repeat 1 --no-trace --out evals/results/vm/rerun-b266303/smoke/development --case 03_draft_and_confirm --case r5_confirm_before_send
+uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules --fixture-date 2026-12-29 --repeat 1 --no-trace --out evals/results/vm/rerun-b266303/smoke/vm --cases-dir evals/vm-cases

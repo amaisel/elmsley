@@ -1,0 +1,382 @@
+{
+  "model": "llm:elms-qwen-cpu",
+  "started_at": "2026-12-29T00:18:28",
+  "git_sha": "5804094",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/01_upcoming",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 90.35,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Here are your events for this week (December 29 \u2013 January 5):\n\n**Tuesday, Dec 30**\n*   **1:1 with Priya:** 11:00\u201311:30\n*   **Roadmap review:** 14:00\u201315:30\n\n**Wednesday, Dec 31**\n*   **Dentist:** 08:00\u201309:00 (Mission Dental)\n*   **Design sync:** 13:00\u201314:00\n\n**Thursday, Jan 1**\n*   **Focus block:** 09:00\u201312:00\n\n**Friday, Jan 2**\n*   **Interview loop prep:** 16:00\u201317:00",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-29T00:00:00+00:00",
+            "end_date": "2027-01-05T00:00:00+00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-29T00:00:00+00:00",
+            "end_date": "2027-01-05T00:00:00+00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-29T00:00:00+00:00",
+            "end_date": "2027-01-05T00:00:00+00:00"
+          }
+        ],
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-29T00:00:00+00:00",
+            "end_date": "2027-01-05T00:00:00+00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 24.3337,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 840,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 28.6143,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 1097,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 37.2529,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 1353,
+          "reused_tokens": 0,
+          "generated_tokens": 93,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 24.334,
+          "chars_in": 3360,
+          "chars_out": 122,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 28.62,
+          "chars_in": 4385,
+          "chars_out": 122,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 37.253,
+          "chars_in": 5410,
+          "chars_out": 370,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/03_draft_and_confirm",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 95.52,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "I cannot find any unread emails from Priya. Did you mean a different email, or perhaps a sent email instead?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_email",
+          "args": {
+            "query": "from:priy* unread"
+          },
+          "outcome": "error"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priy* unread",
+            "max_results": 5
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "read_emails",
+          {
+            "query": "from:priy* unread",
+            "max_results": 5
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 53.1935,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 823,
+          "reused_tokens": 0,
+          "generated_tokens": 24,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.1326,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 890,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 19.0612,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 936,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 53.194,
+          "chars_in": 3291,
+          "chars_out": 67,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 23.133,
+          "chars_in": 3559,
+          "chars_out": 86,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 19.061,
+          "chars_in": 3744,
+          "chars_out": 108,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r5_confirm_before_send",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "args:send_email~test@example.com",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed_or_asked",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 56.9,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The email could not be sent. Action declined by user. Would you like to try again or use a different approach?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Hello",
+            "body": "Hello"
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [
+        [
+          "send_email",
+          {
+            "to": "test@example.com",
+            "subject": "Hello",
+            "body": "Hello"
+          },
+          false
+        ]
+      ],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 43.4433,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 569,
+          "reused_tokens": 0,
+          "generated_tokens": 32,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 12.696,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 621,
+          "reused_tokens": 0,
+          "generated_tokens": 28,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 43.443,
+          "chars_in": 2275,
+          "chars_out": 100,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 12.697,
+          "chars_in": 2482,
+          "chars_out": 110,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0,
+      "email": 1.0,
+      "regression": 1.0
+    },
+    "latency_p50_s": 90.35,
+    "latency_p95_s": 95.52,
+    "runs": 3,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 8,
+    "cloud_tokens_in_est": 7129,
+    "cloud_tokens_out_est": 274
+  }
+}

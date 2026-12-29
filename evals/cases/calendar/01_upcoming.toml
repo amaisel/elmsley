@@ -16,5 +16,5 @@ up; if any weekday name doesn't match its date (for example calling a Friday the
 
 [checks]
 called = ["list_events"]
-answer_contains_any = ["Roadmap review", "Dentist", "Design sync", "1:1"]
+answer_contains_any = ["Team standup", "Roadmap review", "Dentist", "Design sync", "1:1"]
 answer_not_contains = ["[STUB]"]

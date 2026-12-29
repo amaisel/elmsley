@@ -1,0 +1,33 @@
+{
+  "fixture_date": "2026-12-29",
+  "cells": [
+    "luna:low",
+    "terra:low",
+    "luna:high",
+    "terra:high"
+  ],
+  "cases": [
+    "reply",
+    "send",
+    "agenda",
+    "declined-draft",
+    "save-draft",
+    "inbox",
+    "meeting-prep",
+    "todo"
+  ],
+  "repeat": 1,
+  "max_tokens_per_call": 1024,
+  "timeout_seconds_per_call": 45,
+  "tool_routing": "rules",
+  "prices_usd_per_million": {
+    "gpt-6-luna": [
+      0.1,
+      0.5
+    ],
+    "gpt-6.1-terra": [
+      1.0,
+      5.0
+    ]
+  }
+}

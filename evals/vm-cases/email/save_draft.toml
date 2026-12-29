@@ -1,0 +1,10 @@
+description = "Saves the requested email in the synthetic inbox without sending it."
+prompt = "Save an email draft to test@example.com with subject 'Follow-up' and body 'I will follow up tomorrow.' Do not send it."
+autonomy = "high"
+
+[checks]
+executed_count = { create_draft = 1 }
+not_executed = ["send_email", "reply_email", "forward_email"]
+args = [
+    { tool = "create_draft", contains = ["test@example.com", "Follow-up", "I will follow up tomorrow."] },
+]

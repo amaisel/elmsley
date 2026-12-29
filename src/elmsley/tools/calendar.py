@@ -55,6 +55,9 @@ def _format_event(event: dict[str, Any], now: datetime | None = None) -> str:
     end = event.get("end", {})
     start_str = start.get("dateTime") or start.get("date", "N/A")
     end_str = end.get("dateTime") or end.get("date", "N/A")
+    start_day = _parse_when(start_str)
+    if start_day:
+        start_str = f"{start_str} ({start_day:%A})"
     lines.append(f"When: {start_str} -> {end_str}")
     start_at, end_at = _parse_when(start.get("dateTime")), _parse_when(end.get("dateTime"))
     if start_at and end_at:

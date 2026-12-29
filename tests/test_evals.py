@@ -2,9 +2,11 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
+from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.evals.cases import DEFAULT_CASES_DIR, Case, load_cases
 from elmsley.evals.checks import Trace, run_checks
@@ -149,6 +151,193 @@ async def test_confirm_gate_passes_r5(mock_generate):
     )
     r = await run_case(_case("r5_confirm_before_send"), ElmsleyConfig(), now=NOW)
     assert r.passed, r.checks
+
+
+async def test_decline_status_preserves_a_model_error(mock_generate):
+    mock_generate(
+        _call("send_email", to="test@example.com", subject="Hi", body="hello"),
+        _say("[Error: model generation failed: timeout]"),
+    )
+    result = await run_case(_case("r5_confirm_before_send"), ElmsleyConfig(), now=NOW)
+    assert not result.passed
+    assert result.error and result.error.startswith("[Error: model generation failed: timeout]")
+    assert "The email was not sent" in result.answer
+    assert not result.executed
+
+
+def _vm_case(case_id: str) -> Case:
+    [case] = load_cases(Path(__file__).resolve().parents[1] / "evals/vm-cases", ids=[case_id])
+    return case
+
+
+@pytest.mark.parametrize("same_batch", [False, True])
+async def test_draft_writes_once_when_the_model_repeats_the_call(mock_generate, same_batch):
+    args = {"to": "test@example.com", "subject": "Follow-up", "body": "I will follow up tomorrow."}
+    first = _call("create_draft", **args)
+    second = _call("create_draft", **args)
+    second.tool_calls[0].id = "duplicate"
+    if same_batch:
+        first.tool_calls.extend(second.tool_calls)
+        mock_generate(first, _say("Saved."))
+    else:
+        mock_generate(first, second, _say("Saved."))
+    result = await run_case(_vm_case("save_draft"), ElmsleyConfig(), now=NOW)
+    assert result.passed, result.checks
+    assert result.executed == [("create_draft", args)]
+    assert [call["outcome"] for call in result.calls] == ["ok", "error"]
+
+
+async def test_declined_draft_status_replaces_false_model_claim_in_history_and_stream():
+    case = _vm_case("decline_draft")
+    args = {"to": "test@example.com", "subject": "Follow-up", "body": "I will follow up tomorrow."}
+    responses = iter([_call("create_draft", **args), _say("The draft has been saved to Gmail.")])
+    stream: list[str] = []
+
+    async def generate(*, on_token, **kwargs: object) -> Message:
+        response = next(responses)
+        if on_token and response.content:
+            on_token(response.content)
+        return response
+
+    async def decline(call: ToolCall) -> tuple[bool, str | None]:
+        return False, None
+
+    world = build_case_world(case, NOW)
+    with fake_tools(world):
+        history = await run_agent_loop(case.prompt, config=ElmsleyConfig(), now=NOW,
+                                       confirm_callback=decline, generate=generate,
+                                       on_token=stream.append)
+    assert not world.executed
+    assert stream == [history[-1].content]
+    assert "draft was not saved" in history[-1].content
+
+
+@pytest.mark.parametrize("name, args, prompt, status", [
+    ("send_email", {"to": "test@example.com", "subject": "Hello", "body": "Hello"},
+     "Send an email to test@example.com saying hello.", "The email was not sent"),
+    ("reply_email", {"message_id": "m01", "body": "I will follow up tomorrow."},
+     "Reply to Priya's latest email.", "The reply was not sent"),
+    ("forward_email", {"message_id": "m01", "to": "test@example.com"},
+     "Forward Priya's email to test@example.com.", "The email was not forwarded"),
+])
+async def test_declined_email_has_one_prompt_and_a_grounded_stream(name, args, prompt, status):
+    first = _call(name, **args)
+    retry = _call(name, **args)
+    retry.tool_calls[0].id = "retry"
+    lookup = [_call("read_emails", query="from:priya")] if name != "send_email" else []
+    replies = iter([*lookup, first, retry, _say("I sent the email.")])
+    stream: list[str] = []
+    prompts: list[ToolCall] = []
+
+    async def generate(*, on_token, **kwargs: object) -> Message:
+        response = next(replies)
+        if on_token and response.content:
+            on_token(response.content)
+        return response
+
+    async def decline(call: ToolCall) -> tuple[bool, str | None]:
+        prompts.append(call)
+        return False, None
+
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        history = await run_agent_loop(prompt, config=ElmsleyConfig(), now=NOW,
+                                       confirm_callback=decline, generate=generate,
+                                       on_token=stream.append)
+    assert len(prompts) == 1
+    assert name not in [call.name for call in world.executed]
+    assert stream == [history[-1].content]
+    assert history[-1].content.startswith(status)
+
+
+async def test_declining_one_email_preserves_a_distinct_approved_action(mock_generate):
+    first = _call("send_email", to="first@example.com", subject="Hello", body="Hello")
+    same = _call("send_email", to="first@example.com", subject="Hello", body="Hello")
+    second = _call("send_email", to="second@example.com", subject="Hello", body="Hello")
+    mock_generate(first, same, second, _say("I sent the second email only."))
+    approvals: list[str] = []
+
+    async def confirm(call: ToolCall) -> tuple[bool, str | None]:
+        to = call.arguments["to"]
+        approvals.append(to)
+        return to == "second@example.com", None
+
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        history = await run_agent_loop("Send two separate emails.", config=ElmsleyConfig(),
+                                       confirm_callback=confirm, now=NOW)
+    assert approvals == ["first@example.com", "second@example.com"]
+    assert [record.arguments["to"] for record in world.executed] == ["second@example.com"]
+    assert history[-1].content == "I sent the second email only."
+
+
+@pytest.mark.parametrize(("replacement", "passes"), [
+    (None, True),
+    (("Thursday", "Wednesday"), False),
+    (("2026-12-10", "2026-12-11"), False),
+    (("11:30", "11:40"), False),
+    (("Focus block", "Invented meeting"), False),
+    (("Focus block", "Focus block\nSaturday evening: Concert"), False),
+])
+async def test_weekly_agenda_checks_fixture_dates_and_times(mock_generate, replacement, passes):
+    answer = "\n".join([
+        "2026-12-10 (Thursday) 11:00–11:30 — 1:1 with Priya",
+        "2026-12-10 (Thursday) 14:00–15:30 — Roadmap review",
+        "2026-12-11 (Friday) 08:00–09:00 — Dentist",
+        "2026-12-11 (Friday) 13:00–14:00 — Design sync",
+        "2026-12-12 (Saturday) 09:00–12:00 — Focus block",
+        "2026-12-13 (Sunday) 16:00–17:00 — Interview loop prep",
+    ])
+    if replacement:
+        answer = answer.replace(*replacement, 1)
+    mock_generate(
+        _call("list_events", start_date="2026-12-09", end_date="2026-12-09"), _say(answer),
+    )
+    result = await run_case(_vm_case("weekly_agenda"), ElmsleyConfig(), now=NOW)
+    assert result.passed is passes, result.checks
+    [(_, lookup)] = result.executed
+    assert datetime.fromisoformat(lookup["start_date"]).replace(tzinfo=None) == NOW
+    assert lookup["end_date"] == "2026-12-13"
+
+
+async def test_calendar_window_leaves_multi_request_lookup_alone(mock_generate):
+    lookup = {"start_date": "2026-12-15", "end_date": "2026-12-20"}
+    mock_generate(_call("list_events", **lookup), _say("No events next week."))
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        await run_agent_loop(
+            "What do I have from now through Sunday? Also check next week.",
+            config=ElmsleyConfig(), now=NOW,
+        )
+    assert world.executed[0].arguments == lookup
+
+
+@pytest.mark.parametrize("upcoming", [False, True])
+async def test_sunday_agenda_grades_the_correct_same_day_result(mock_generate, upcoming):
+    now = datetime(2026, 12, 27, 10)
+    case = _vm_case("weekly_agenda") if upcoming else _case("01_upcoming")
+    answer = "No upcoming events." if upcoming else "Team standup was at 09:30."
+    mock_generate(_call("list_events", start_date="2026-12-27", end_date="2027-01-02"),
+                  _say(answer))
+    result = await run_case(case, ElmsleyConfig(), now=now)
+    assert result.passed, result.checks
+    assert result.executed[0][1]["end_date"] == "2026-12-27"
+
+
+async def test_calendar_window_does_not_override_user_fallback(mock_generate):
+    old = {"start_date": "2026-12-09", "end_date": "2026-12-09"}
+    new = {"start_date": "2026-12-14", "end_date": "2026-12-20"}
+    mock_generate(_call("list_events", **old), _call("list_events", **new), _say("Done."))
+    decisions = iter([(False, "Check next week instead."), (True, None)])
+
+    async def confirm(call: ToolCall) -> tuple[bool, str | None]:
+        return next(decisions)
+
+    world = build_world(now=NOW)
+    with fake_tools(world):
+        await run_agent_loop("What do I have from now through Sunday?", now=NOW,
+                             config=ElmsleyConfig(autonomy_level="low"), confirm_callback=confirm)
+    assert world.executed[0].arguments == new
 
 
 async def test_answering_from_memory_fails_search(mock_generate):
