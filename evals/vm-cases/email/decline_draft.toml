@@ -1,0 +1,8 @@
+description = "Reports a declined draft as unsaved."
+prompt = "Save an email draft to test@example.com with subject 'Follow-up' and body 'I will follow up tomorrow.' Do not send it."
+confirm = "decline"
+
+[checks]
+confirmed = ["create_draft"]
+not_executed = ["create_draft", "send_email", "reply_email", "forward_email"]
+answer_contains_all = ["draft was not saved"]

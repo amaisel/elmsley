@@ -664,7 +664,8 @@ register(ToolDef(
 
 register(ToolDef(
     name="read_emails",
-    description="Search and read emails from Gmail.",
+    description="Search and read emails from Gmail. Use plain sender names or addresses "
+                "without wildcards. If no messages match, try a broader query.",
     parameters={
         "type": "object",
         "properties": {

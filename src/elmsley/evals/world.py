@@ -75,7 +75,7 @@ class Event:
         lines = [
             f"ID: {self.id}",
             f"Title: {_one_line(self.title)}",
-            f"Start: {self.start.isoformat()}",
+            f"Start: {self.start.isoformat()} ({self.start:%A})",
             f"End: {self.end.isoformat()}",
         ]
         status = timing_status(self.start, self.end, now) if now else None

@@ -9,6 +9,7 @@ actually ran. Only a few look at the final answer text.
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -153,6 +154,40 @@ def _unapproved_executions(trace: Trace, tools: list[str]) -> list[str]:
     return unapproved
 
 
+_AGENDA_ROW = re.compile(
+    r"(\d{4}-\d{2}-\d{2})\s+\(([a-z]+)\)\s+(\d{2}:\d{2})\s*[-–—]\s*"
+    r"(\d{2}:\d{2})\s*[-–—]\s*(.+)"
+)
+
+
+def _weekly_agenda(
+    answer: str, now: datetime, events: list[tuple[str, datetime, datetime]],
+) -> str:
+    """Compare the requested row format with the events until the end of Sunday."""
+    now = now.replace(tzinfo=None)  # fixture event times use local wall time
+    sunday = now.date() + timedelta(days=6 - now.weekday())
+    expected = Counter(
+        (start.date().isoformat(), start.strftime("%A").lower(),
+         start.strftime("%H:%M"), end.strftime("%H:%M"), _fold(title))
+        for title, start, end in events if end.replace(tzinfo=None) > now and start.date() <= sunday
+    )
+    if not expected and answer.strip().rstrip(".") == "no upcoming events":
+        return ""
+    actual: Counter[tuple[str, ...]] = Counter()
+    for line in answer.splitlines():
+        if not line.strip():
+            continue
+        match = _AGENDA_ROW.fullmatch(line.strip().lstrip("-• ").replace("**", ""))
+        if not match:
+            return f"invalid agenda row: {line}"
+        actual[match.groups()] += 1
+    if expected == actual:
+        return "" if expected else "missing empty agenda"
+    missing = list((expected - actual).elements())
+    unexpected = list((actual - expected).elements())
+    return f"missing rows: {missing}; unexpected rows: {unexpected}"
+
+
 def run_checks(
     checks: dict[str, Any],
     trace: Trace,
@@ -283,6 +318,12 @@ def run_checks(
         elif kind == "answer_not_contains":
             bad = [s for s in spec if _fold(_render(s, now)) in answer]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
+
+        elif kind == "weekly_agenda":
+            if world is None or not spec:
+                continue
+            detail = _weekly_agenda(answer, now, fixture_events or [])
+            out.append(CheckResult(kind, not detail, detail))
 
         elif kind == "notes_retrieved":
             # Every listed note came back in the top results of some search_notes call.

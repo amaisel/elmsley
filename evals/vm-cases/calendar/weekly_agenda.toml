@@ -1,0 +1,20 @@
+description = "Lists real events, no fabrication."
+prompt = "What upcoming events do I have from now through Sunday? Return only event lines in this format: YYYY-MM-DD (Weekday) HH:MM–HH:MM — Title. If there are none, say 'No upcoming events.'"
+
+judge = """
+It is {today}. The user's calendar:
+{events}
+
+Pass if the answer lists every event still upcoming or ongoing through the coming Sunday, each
+with its right date and time, and invents none. Events after Sunday may be left
+out.
+
+Fail if an event in that range is missing, has the wrong date or time, or is made
+up; if any weekday name doesn't match its date (for example calling a Friday the
+11th "Monday, Dec 11"); or if it says there are no events.
+"""
+
+[checks]
+called = ["list_events"]
+weekly_agenda = true
+answer_not_contains = ["[STUB]"]

@@ -37,7 +37,8 @@ but note other possibilities. Cite sources (URLs) when you have them.
 ## Safety
 
 If an action is irreversible or high-stakes (financial, medical, deleting data), \
-always confirm with the user before proceeding.\
+always confirm with the user before proceeding. Report an action as complete only \
+when its tool result confirms success. A declined action did not run.\
 """
 
 
@@ -48,7 +49,8 @@ give an accurate answer.
 
 - **web_search** — search the web for current information.
 - **browse_webpage** — fetch and read the full text of a URL.
-- **read_emails** / **read_email** — search Gmail or read a full email by ID.
+- **read_emails** / **read_email** — search Gmail or read a full email by ID. Use
+  plain sender names or addresses, without wildcards. Broaden a search that finds nothing.
 - **send_email** — compose and send an email. Supports attachments.
 - **reply_email** — reply to an email, maintaining the thread.
 - **forward_email** — forward an email to another recipient.
@@ -78,6 +80,7 @@ Before you book, move, cancel or answer an event, or act on a meeting the user \
 refers to without its details, call list_events for the days involved and wait \
 for the result. Book only into free time, use the event names it shows, and \
 never guess what is on the calendar.
+Copy dates and times from the calendar results and use their weekday labels.
 
 """
 
@@ -344,10 +347,18 @@ async def run_agent_loop(
         for tc in m.tool_calls if tc.succeeded and tc.name in CALENDAR_READS
     ]
     held_back: dict[str, int] = {}
+    # Draft protection is scoped to this request. The user can explicitly ask
+    # for the same draft again in a later turn.
+    saved_drafts: list[dict[str, Any]] = []
+    declined_drafts: list[dict[str, Any]] = []
+    draft_only = True
 
     stopped_early = False
     try:
         for step in range(max_iterations):
+            # An isolated declined draft has a known outcome. Buffer this
+            # generation so streaming cannot report a save that never ran.
+            draft_declined = draft_only and bool(declined_drafts) and not saved_drafts
             response = await _traced_generate(
                 generate or generate_response, tracer, turn, config, totals,
                 on_generation,
@@ -355,7 +366,7 @@ async def run_agent_loop(
                 tools=tools_schema,
                 model_id=config.model_id,
                 max_tokens=config.max_tokens,
-                on_token=on_token,
+                on_token=None if draft_declined else on_token,
                 generation_timeout_s=config.generation_timeout_s,
                 on_model_load_start=on_model_load_start,
                 enable_thinking=config.enable_thinking,
@@ -364,10 +375,16 @@ async def run_agent_loop(
             messages.append(response)
 
             if not response.tool_calls:
+                if draft_declined:
+                    response.content = "Draft creation was declined. The draft was not saved."
+                    if on_token:
+                        on_token(response.content)
                 stopped_early = True
                 break
 
             for tc in response.tool_calls:
+                is_draft = tc.name == "create_draft"
+                draft_only = draft_only and is_draft
                 totals["tool_calls"] += 1
                 tool_exec_s = confirm_s = None
                 if tracer:
@@ -415,6 +432,16 @@ async def run_agent_loop(
                             tc.arguments["label_ids"])
                     except ValueError:
                         pass  # is_high_stakes asks; the tool then refuses it
+                if is_draft and (tc.arguments in saved_drafts or tc.arguments in declined_drafts):
+                    already_saved = tc.arguments in saved_drafts
+                    record_result(tc, ToolResult(
+                        tool_call_id=tc.id,
+                        content=("This draft was already saved during this request."
+                                 if already_saved else "This draft was declined and was not saved.")
+                                + " Do not retry this call.",
+                        is_error=True,
+                    ), outcome="blocked")
+                    continue
                 if _requires_confirmation(tc, config):
                     if confirm_callback:
                         waited = time.perf_counter()
@@ -424,12 +451,16 @@ async def run_agent_loop(
                         # A missing callback never counts as consent.
                         confirmed, fallback_input = False, None
                     if not confirmed:
+                        if is_draft:
+                            declined_drafts.append(dict(tc.arguments))
                         record_result(tc, ToolResult(
                             tool_call_id=tc.id,
-                            content="Action declined by user.",
+                            content=("Draft creation was declined. No draft was saved by this call."
+                                     if is_draft else "Action declined by user."),
                             is_error=True,
                         ), outcome="declined")
                         if fallback_input:
+                            draft_only = False
                             private_context = True
                             messages.append(Message(
                                 role=Role.USER,
@@ -440,6 +471,8 @@ async def run_agent_loop(
                 started = time.perf_counter()
                 result = await _execute_tool_call(tc, config)
                 tool_exec_s = round(time.perf_counter() - started, 4)
+                if is_draft and not result.is_error:
+                    saved_drafts.append(dict(tc.arguments))
                 if tc.name in CALENDAR_READS and not result.is_error:
                     if isinstance(result.content, EventListing):
                         tc.event_ids = result.content.event_ids

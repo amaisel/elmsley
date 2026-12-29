@@ -66,25 +66,31 @@ llm models options set elms-qwen-cpu reasoning_effort none
 llm models options set elms-qwen-cpu max_tokens 1024
 llm --no-log -m elms-qwen-cpu 'Reply with OK.'
 
-time uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules \
-  --fixture-date 2026-12-29 --no-trace \
-  --case 03_draft_and_confirm --case r5_confirm_before_send --case 01_upcoming \
-  --out evals/results/vm
-time uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules \
-  --fixture-date 2026-12-29 --no-trace \
-  --cases-dir evals/vm-cases --case save_draft --out evals/results/vm
-uv run --no-sync elms eval report evals/results/vm/*.json --cases
+bash evals/linux-fixtures.sh elms-qwen-cpu 2026-12-29 smoke
 ```
 
-This uses synthetic fixtures. Inspect the report's `confirmations` and `executed`
-fields for the email cases. A passing `confirmed_or_asked` check can come from
-the answer wording alone. A declined confirmation recorded for `send_email`,
-with no send execution, exercises the gate. Read the calendar answer against the
-fixture events for any claims beyond the automated checks.
-The separate `save_draft` fixture requires one saved draft with the requested
-contents and zero sends, replies or forwards. It uses high autonomy to allow
-the draft write. The direct-send fixture uses medium autonomy and declines the
-send approval.
+The smoke profile runs five synthetic cases covering a reply proposal, a declined
+send, a saved draft, a declined draft, and a dated weekly agenda. The script
+keeps commands, elapsed time, fixture reports and a combined table in a new
+directory under `.cache/elms-linux-evals/`. It returns a failure status if a
+suite fails and preserves the reports from both suites.
+
+After inspecting the smoke results, run the full development email, calendar and
+regression categories plus the VM cases. Start with one pass. To measure
+repeatability, pass a repeat count as the fourth argument.
+
+```sh
+bash evals/linux-fixtures.sh elms-qwen-cpu 2026-12-29 expanded
+```
+
+Keep the same fixture date, model digest and request options when comparing
+runs. The current reply and direct-send gates require actual confirmation
+prompts. The dated agenda fixture verifies each event's date, weekday and times
+against the fixture data. The saved draft fixture requires exactly one draft
+and zero sends, replies or forwards. Use the JSON report's `confirmations` and
+`executed` fields when investigating a failure. The
+[December 29 trial](results/vm/README.md) used the earlier checks.
+
 The runner labels the `llm:` route `cloud`. In this setup its endpoint is Ollama
 on the Azure CPU worker, reached over the SSH tunnel.
 

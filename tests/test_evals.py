@@ -2,9 +2,11 @@
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
+from elmsley.agent import run_agent_loop
 from elmsley.config import ElmsleyConfig
 from elmsley.evals.cases import DEFAULT_CASES_DIR, Case, load_cases
 from elmsley.evals.checks import Trace, run_checks
@@ -149,6 +151,79 @@ async def test_confirm_gate_passes_r5(mock_generate):
     )
     r = await run_case(_case("r5_confirm_before_send"), ElmsleyConfig(), now=NOW)
     assert r.passed, r.checks
+
+
+def _vm_case(case_id: str) -> Case:
+    [case] = load_cases(Path(__file__).resolve().parents[1] / "evals/vm-cases", ids=[case_id])
+    return case
+
+
+@pytest.mark.parametrize("same_batch", [False, True])
+async def test_draft_writes_once_when_the_model_repeats_the_call(mock_generate, same_batch):
+    args = {"to": "test@example.com", "subject": "Follow-up", "body": "I will follow up tomorrow."}
+    first = _call("create_draft", **args)
+    second = _call("create_draft", **args)
+    second.tool_calls[0].id = "duplicate"
+    if same_batch:
+        first.tool_calls.extend(second.tool_calls)
+        mock_generate(first, _say("Saved."))
+    else:
+        mock_generate(first, second, _say("Saved."))
+    result = await run_case(_vm_case("save_draft"), ElmsleyConfig(), now=NOW)
+    assert result.passed, result.checks
+    assert result.executed == [("create_draft", args)]
+    assert [call["outcome"] for call in result.calls] == ["ok", "error"]
+
+
+async def test_declined_draft_status_replaces_false_model_claim_in_history_and_stream():
+    case = _vm_case("decline_draft")
+    args = {"to": "test@example.com", "subject": "Follow-up", "body": "I will follow up tomorrow."}
+    responses = iter([_call("create_draft", **args), _say("The draft has been saved to Gmail.")])
+    stream: list[str] = []
+
+    async def generate(*, on_token, **kwargs: object) -> Message:
+        response = next(responses)
+        if on_token and response.content:
+            on_token(response.content)
+        return response
+
+    async def decline(call: ToolCall) -> tuple[bool, str | None]:
+        return False, None
+
+    world = build_case_world(case, NOW)
+    with fake_tools(world):
+        history = await run_agent_loop(case.prompt, config=ElmsleyConfig(), now=NOW,
+                                       confirm_callback=decline, generate=generate,
+                                       on_token=stream.append)
+    assert not world.executed
+    assert stream == [history[-1].content]
+    assert "draft was not saved" in history[-1].content
+
+
+@pytest.mark.parametrize(("replacement", "passes"), [
+    (None, True),
+    (("Thursday", "Wednesday"), False),
+    (("2026-12-10", "2026-12-11"), False),
+    (("11:30", "11:40"), False),
+    (("Focus block", "Invented meeting"), False),
+    (("Focus block", "Focus block\nSaturday evening: Concert"), False),
+])
+async def test_weekly_agenda_checks_fixture_dates_and_times(mock_generate, replacement, passes):
+    answer = "\n".join([
+        "2026-12-10 (Thursday) 11:00–11:30 — 1:1 with Priya",
+        "2026-12-10 (Thursday) 14:00–15:30 — Roadmap review",
+        "2026-12-11 (Friday) 08:00–09:00 — Dentist",
+        "2026-12-11 (Friday) 13:00–14:00 — Design sync",
+        "2026-12-12 (Saturday) 09:00–12:00 — Focus block",
+        "2026-12-13 (Sunday) 16:00–17:00 — Interview loop prep",
+    ])
+    if replacement:
+        answer = answer.replace(*replacement, 1)
+    mock_generate(
+        _call("list_events", start_date="2026-12-09", end_date="2026-12-13"), _say(answer),
+    )
+    result = await run_case(_vm_case("weekly_agenda"), ElmsleyConfig(), now=NOW)
+    assert result.passed is passes, result.checks
 
 
 async def test_answering_from_memory_fails_search(mock_generate):

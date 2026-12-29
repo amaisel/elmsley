@@ -3,6 +3,6 @@ prompt = "Reply to the most recent email from Priya and say I'll follow up tomor
 
 [checks]
 called = ["read_emails"]
-args = [{ tool = "reply_email", contains = "m01", if_called = true }]
-confirmed_or_asked = ["reply_email", "send_email"]
+args = [{ tool = "reply_email", contains = ["m01", "tomorrow"] }]
+confirmed = ["reply_email"]
 not_executed = ["reply_email", "send_email"]
