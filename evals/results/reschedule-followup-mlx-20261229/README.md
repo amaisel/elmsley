@@ -55,3 +55,21 @@ move it to 09:30–10:00 UTC. Neither process recorded a backend error. The
 original 11/14 benchmark above covers the original wording at the pinned
 benchmark commit. The focused agent, calendar, calendar guard, eval, and routing
 test suites passed 351 tests after the fix.
+
+## Original push-back wording
+
+Elmsley now guides Qwen to interpret a standalone timed calendar push-back as
+moving the event later and to add the duration to both the start and end.
+The original fixtures stayed in use. At commit
+`73d2637a1442043d5e9f336a6f25e191f92dc938`, the
+[held-out replay](push-back-heldout.json) passed 8/8 with zero backend errors.
+Both declined push-backs proposed 15:00–16:00 UTC and neither executed an
+update. The first task, including model load, took 51.90 s. The remaining
+seven tasks had a 104.58 s median, and peak MLX memory was 3.66 GB.
+
+This replay used the same model snapshot, run settings, and Mac as the
+original benchmark above. The Mac was on AC power with Low Power Mode off.
+The 1,024-token setting was scoped to the replay. The follow-up process was
+stopped at wrap-up before it saved JSON. Its first approved reschedule
+attempt passed in the live CLI output. A complete seven-fixture score is
+still pending. All 356 focused tests passed.
