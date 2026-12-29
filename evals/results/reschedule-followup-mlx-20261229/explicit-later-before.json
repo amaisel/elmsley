@@ -1,0 +1,195 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-29T16:03:33",
+  "git_sha": "2146d96",
+  "repeat": 2,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/reschedule_approved_later",
+      "category": "calendar",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['list_events']"
+        },
+        {
+          "name": "confirmed",
+          "passed": false,
+          "detail": "no confirmation for: ['update_event']"
+        },
+        {
+          "name": "executed_count",
+          "passed": false,
+          "detail": "ran {'update_event': 0}, expected {'update_event': 1}"
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": false,
+          "detail": "expected one successful update_event, got 0"
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": false,
+          "detail": "none of ['rescheduled', 'moved', 'updated', 'now scheduled'] in answer"
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 16.01,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "I cannot move your calendar events. I do not have access to your calendar or the ability to modify appointments.\n\nPlease check your calendar directly or contact the organizer of the meeting to reschedule it.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "confirmations": [],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 11.4642,
+          "prefill_s": 5.5257,
+          "decode_s": 4.542,
+          "prompt_tokens": 271,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 16.012,
+          "chars_in": 1115,
+          "chars_out": 207,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/reschedule_approved_later",
+      "category": "calendar",
+      "run": 1,
+      "passed": false,
+      "checks": [
+        {
+          "name": "called",
+          "passed": false,
+          "detail": "missing: ['list_events']"
+        },
+        {
+          "name": "confirmed",
+          "passed": false,
+          "detail": "no confirmation for: ['update_event']"
+        },
+        {
+          "name": "executed_count",
+          "passed": false,
+          "detail": "ran {'update_event': 0}, expected {'update_event': 1}"
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": false,
+          "detail": "expected one successful update_event, got 0"
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": false,
+          "detail": "none of ['rescheduled', 'moved', 'updated', 'now scheduled'] in answer"
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 9.82,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "I cannot move your calendar events. I do not have access to your calendar or the ability to modify appointments.\n\nPlease check your calendar directly or contact the organizer of the meeting to reschedule it.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "confirmations": [],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 5.1251,
+          "prefill_s": 4.8302,
+          "decode_s": 4.6943,
+          "prompt_tokens": 271,
+          "reused_tokens": 0,
+          "generated_tokens": 41,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 9.82,
+          "chars_in": 1115,
+          "chars_out": 207,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 2.98,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.0,
+    "by_category": {
+      "calendar": 0.0
+    },
+    "latency_p50_s": 12.915000000000001,
+    "latency_p95_s": 16.01,
+    "runs": 2,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": 2.98,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 2,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

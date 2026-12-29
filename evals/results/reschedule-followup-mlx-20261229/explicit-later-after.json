@@ -1,0 +1,355 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-29T16:04:55",
+  "git_sha": "c49b3bc",
+  "repeat": 2,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/reschedule_approved_later",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 111.76,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. Your Design review has been moved from 09:00-09:30 to 09:30-10:00 tomorrow (Wednesday, December 30).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          true
+        ]
+      ],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          }
+        ],
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 28.4944,
+          "prefill_s": 22.921,
+          "decode_s": 14.2505,
+          "prompt_tokens": 1118,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 21.9349,
+          "prefill_s": 21.7314,
+          "decode_s": 14.6782,
+          "prompt_tokens": 1307,
+          "reused_tokens": 0,
+          "generated_tokens": 144,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 27.123,
+          "prefill_s": 26.9112,
+          "decode_s": 5.2582,
+          "prompt_tokens": 1541,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 42.757,
+          "chars_in": 5063,
+          "chars_out": 227,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 36.614,
+          "chars_in": 5501,
+          "chars_out": 277,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 32.383,
+          "chars_in": 6004,
+          "chars_out": 106,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/reschedule_approved_later",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 118.58,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "Done. Your Design review has been moved from 09:00-09:30 to 09:30-10:00 tomorrow (Wednesday, December 30).",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          true
+        ]
+      ],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T00:00:00"
+          }
+        ],
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 19.25,
+          "prefill_s": 19.0398,
+          "decode_s": 14.2209,
+          "prompt_tokens": 1118,
+          "reused_tokens": 0,
+          "generated_tokens": 103,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 24.4702,
+          "prefill_s": 24.1867,
+          "decode_s": 19.1432,
+          "prompt_tokens": 1307,
+          "reused_tokens": 0,
+          "generated_tokens": 144,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 34.2322,
+          "prefill_s": 33.9112,
+          "decode_s": 7.2295,
+          "prompt_tokens": 1541,
+          "reused_tokens": 0,
+          "generated_tokens": 44,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 33.484,
+          "chars_in": 5063,
+          "chars_out": 227,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 43.616,
+          "chars_in": 5501,
+          "chars_out": 277,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 41.472,
+          "chars_in": 6004,
+          "chars_out": 106,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 3.66,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 115.17,
+    "latency_p95_s": 118.58,
+    "runs": 2,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 25.796599999999998,
+    "peak_memory_gb": 3.66,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 6,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

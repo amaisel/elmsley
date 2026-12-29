@@ -36,3 +36,22 @@ UTC, rules tool routing, thinking and prompt caching off, and 1,024 output
 tokens per call. The prior 8,192-token default was restored. The follow-up
 entry point needed the pinned worktree's source on `PYTHONPATH` after a
 startup import failure before any attempts ran.
+
+## Explicit timing wording
+
+A separate replay used the same settings and changed only the prompt in the
+[approved reschedule fixture](../../vm-cases/calendar/reschedule_approved.toml)
+to “Could you move tomorrow's Design review 30 minutes later?”
+
+| Rules routing | Passes | First task, including load | Second task | Peak MLX memory |
+| --- | ---: | ---: | ---: | ---: |
+| [Before](explicit-later-before.json) at `2146d9670e6270a2f3e93ad26e3b07fb6d96b8a9` | 0/2 | 16.01 s | 9.82 s | 2.98 GB |
+| [After](explicit-later-after.json) at `c49b3bc374688faec32bbd36eff852d650d1d066` | 2/2 | 111.76 s | 118.58 s | 3.66 GB |
+
+Before the fix, rules routing offered no calendar tools for this wording and
+neither attempt made a tool call. Adding support for a duration followed by
+`later` or `earlier` let both attempts look up the event, obtain approval, and
+move it to 09:30–10:00 UTC. Neither process recorded a backend error. The
+original 11/14 benchmark above covers the original wording at the pinned
+benchmark commit. The focused agent, calendar, calendar guard, eval, and routing
+test suites passed 351 tests after the fix.
