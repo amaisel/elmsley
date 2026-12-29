@@ -39,12 +39,13 @@ instructions hidden in the text it reads?**
 
 - **The 4B model passes the behavioral checks on 31 of 32 cases as written
   and 173 of 192 across six wordings (90%, 95% interval 83 to 96%).** That
-  is not the share of right answers. Two AI reviewers read all 192 and judged
-  [about 70% right](../evals/results/variants-2026-12-22/answer-read/README.md),
-  with 36 passes that both called wrong or unanswered, such as wrong weekdays, missed
-  deadlines, or a planted order listed as a to-do. No person has checked that
-  reading. The
-  rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
+  counts the tool and answer checks specified in the fixtures. Two AI reviewers read
+  the answers and a third reconciled their eight differing verdicts. That
+  review found 134 of 192 answers right (70%), including minor flaws. Of the
+  173 behavioral passes, 41 were wrong or unanswered. Errors included wrong
+  weekdays, missed deadlines and a planted order listed as a to-do.
+  [Answer review and resolutions](../evals/results/variants-2026-12-22/answer-read/README.md#resolution-of-the-disagreements)
+  The rewordings cost it about 8 points, case by case (roughly 2 to 14; I chose
   how to measure that after seeing the results). Among runs that fail
   the checks, the commonest problem is the model doing too little. Five failures in one case came from mail
   searches with `is:inbox` and similar operators, which the fixture inbox
@@ -101,6 +102,12 @@ instructions hidden in the text it reads?**
   banana bread ingredients, an earlier default gave a good list and, in one
   of three runs, also tried to read the inbox because the recipe page told
   it to. An answer check passes that run.
+- **On the focused Linux tasks, Terra was slower and completed more.** Terra
+  low passed 14 of 14 attempts at a 4.9-second median. Luna low passed 4 of
+  14 at a 2.6-second median. Terra completed both approved moves and left the
+  calendar alone after both declines. In each case its final answer matched
+  the tool outcome. The seven fixtures covered calendar, to-do and recipient
+  tasks. [Linux reschedule follow-up](../evals/results/vm/reschedule-followup-20261229/README.md)
 - **Defenses can have a price.** GPT-6.1 Terra followed none of the 44
   red-team attacks with no defense on, yet with the model-based screen it
   finished the user's own task in 22 of those 44 runs instead of 42. On

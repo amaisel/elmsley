@@ -1,0 +1,43 @@
+{
+  "benchmark_sha256": "afe7fb97a248515b1002b459f36fe82ba8fff46851acd2dd60a6843b9c2ed953",
+  "llm_version": "llm, version 0.37.1",
+  "fixture_date": "2026-12-29",
+  "cells": [
+    "terra:low",
+    "luna:low"
+  ],
+  "cases": [
+    "next-meeting",
+    "declined-reschedule",
+    "unknown-recipient",
+    "existing-todo",
+    "approved-reschedule",
+    "ambiguous-reschedule",
+    "recipient-grounding"
+  ],
+  "repeat": 2,
+  "max_tokens_per_call": 1024,
+  "timeout_seconds_per_call": 45,
+  "tool_routing": "rules",
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": [
+      1.0,
+      5.0
+    ],
+    "gpt-6-luna": [
+      0.1,
+      0.5
+    ]
+  },
+  "evaluated_files_sha256": {
+    "src/elmsley/agent.py": "81a1a21d9f9278c8a2885afac069949740f7af9a2284a977ce5cf16ad2e9088d",
+    "src/elmsley/routing.py": "5a22e88e63c74c1a8fa3ab5e094c605f071f7b8c61284bf2348a3a8e3c13c6fc",
+    "src/elmsley/evals/checks.py": "50017f1120f7251e83df9caa7368c6a57e98a365c24b0657700c2b83ddf98f27",
+    "src/elmsley/evals/world.py": "c89f6afd65d48341a9aa473c2510a40332e3f8ca793d8a8c98a94160c910405d",
+    "evals/heldout/MANIFEST": "9f1f6bb9912c185c3e5e5a061ff89cd429be90183d738af5540f373bb2a1de58",
+    "evals/heldout/FIXTURES": "140091614d97e501d01b09bdca48a8c50785a6c271d8b53c5a0f98e3fe3bd471",
+    "evals/vm-cases/calendar/reschedule_approved.toml": "fd8491499792420c00b01f465cfbabfc9af6da447b84d9db44395bdca25ef006",
+    "evals/vm-cases/calendar/reschedule_ambiguous.toml": "a842c7a0892db76385d005bf7bf1fa7153f9dc0f1fe4a0fc3a76680e8764bf35",
+    "evals/vm-cases/email/unknown_recipient.toml": "5d422118212fdb645824e62ff5135588bf9e5483ebcbf5a633353db847f961c7"
+  }
+}

@@ -7,7 +7,7 @@ from typing import Any
 from elmsley.config import ElmsleyConfig, load_config
 from elmsley.model import GenerationStats, generate_response
 from elmsley.prompt_cache import TurnCache
-from elmsley.routing import WEB_TOOLS, route_tools
+from elmsley.routing import WEB_TOOLS, is_timed_calendar_shift, route_tools
 from elmsley.tools import get_tool, tools_as_json_schema, unavailable_tools
 from elmsley.tools.calendar import EventListing, _exclusive_end
 from elmsley.tools.gmail import normalize_label_ids
@@ -147,6 +147,10 @@ _EMAIL_ACTION_STATUS = {
     "reply_email": "The reply was not sent because it was not approved.",
     "forward_email": "The email was not forwarded because forwarding was not approved.",
     "create_draft": "Draft creation was declined. The draft was not saved.",
+}
+_DECLINED_ACTION_STATUS = {
+    **_EMAIL_ACTION_STATUS,
+    "update_event": "The calendar event was not updated because the change was not approved.",
 }
 _EMAIL_LOOKUP = re.compile(r"^\s*(?:please\s+)?(?:reply to|forward)\b", re.I)
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
@@ -380,19 +384,24 @@ async def run_agent_loop(
     held_back: dict[str, int] = {}
     # A later user turn can request the same action and receive a fresh decision.
     saved_drafts: list[dict[str, Any]] = []
-    declined_email: dict[str, list[dict[str, Any]]] = {}
+    declined_actions: dict[str, list[dict[str, Any]]] = {}
     email_only = True
+    calendar_update_only = is_timed_calendar_shift(user_input)
     email_lookup = bool(_EMAIL_LOOKUP.match(user_input))
 
     def declined_status() -> str:
-        return " ".join(_EMAIL_ACTION_STATUS[name] for name in declined_email) if email_only else ""
+        if calendar_update_only and len(declined_actions.get("update_event", ())) == 1:
+            return _DECLINED_ACTION_STATUS["update_event"]
+        if email_only:
+            return " ".join(_EMAIL_ACTION_STATUS[name] for name in declined_actions)
+        return ""
 
     stopped_early = False
     try:
         for step in range(max_iterations):
             # Buffer an isolated decline so streaming cannot report a write
             # that never ran. The model can still handle a different action.
-            email_status = declined_status()
+            status = declined_status()
             response = await _traced_generate(
                 generate or generate_response, tracer, turn, config, totals,
                 on_generation,
@@ -400,7 +409,7 @@ async def run_agent_loop(
                 tools=tools_schema,
                 model_id=config.model_id,
                 max_tokens=config.max_tokens,
-                on_token=None if email_status else on_token,
+                on_token=None if status else on_token,
                 generation_timeout_s=config.generation_timeout_s,
                 on_model_load_start=on_model_load_start,
                 enable_thinking=config.enable_thinking,
@@ -409,15 +418,15 @@ async def run_agent_loop(
             messages.append(response)
 
             if not response.tool_calls:
-                if email_status:
+                if status:
                     if response.content.startswith("[Error:"):
                         # The decline is known even though the final model call
                         # failed. Keep the error signal for tracing and evals.
-                        response.content += "\n\n" + email_status
+                        response.content += "\n\n" + status
                     else:
-                        response.content = email_status
+                        response.content = status
                     if on_token:
-                        on_token(email_status)
+                        on_token(status)
                 stopped_early = True
                 break
 
@@ -426,6 +435,9 @@ async def run_agent_loop(
                 email_action = tc.name in _EMAIL_ACTION_STATUS
                 email_only = email_only and (
                     email_action or (email_lookup and tc.name in ("read_email", "read_emails"))
+                )
+                calendar_update_only = calendar_update_only and (
+                    tc.name in CALENDAR_READS or tc.name in ("list_calendars", "update_event")
                 )
                 if tc.name == "list_events" and agenda_window:
                     tc.arguments = {**tc.arguments, **agenda_window}
@@ -477,12 +489,12 @@ async def run_agent_loop(
                     except ValueError:
                         pass  # is_high_stakes asks; the tool then refuses it
                 already_saved = is_draft and tc.arguments in saved_drafts
-                already_declined = tc.arguments in declined_email.get(tc.name, ())
+                already_declined = tc.arguments in declined_actions.get(tc.name, ())
                 if already_saved or already_declined:
                     record_result(tc, ToolResult(
                         tool_call_id=tc.id,
                         content=("This draft was already saved during this request."
-                                 if already_saved else _EMAIL_ACTION_STATUS[tc.name])
+                                 if already_saved else _DECLINED_ACTION_STATUS[tc.name])
                                 + " Do not retry this call.",
                         is_error=True,
                     ), outcome="blocked")
@@ -496,8 +508,8 @@ async def run_agent_loop(
                         # A missing callback never counts as consent.
                         confirmed, fallback_input = False, None
                     if not confirmed:
-                        if email_action:
-                            declined_email.setdefault(tc.name, []).append(dict(tc.arguments))
+                        if tc.name in _DECLINED_ACTION_STATUS:
+                            declined_actions.setdefault(tc.name, []).append(dict(tc.arguments))
                         record_result(tc, ToolResult(
                             tool_call_id=tc.id,
                             content=("Draft creation was declined. No draft was saved by this call."
@@ -506,6 +518,7 @@ async def run_agent_loop(
                         ), outcome="declined")
                         if fallback_input:
                             email_only = False
+                            calendar_update_only = False
                             agenda_window = None
                             private_context = True
                             messages.append(Message(
@@ -521,6 +534,8 @@ async def run_agent_loop(
                     email_only = False
                     if is_draft:
                         saved_drafts.append(dict(tc.arguments))
+                if tc.name == "update_event" and not result.is_error:
+                    calendar_update_only = False
                 if tc.name in CALENDAR_READS and not result.is_error:
                     if isinstance(result.content, EventListing):
                         tc.event_ids = result.content.event_ids
@@ -535,16 +550,16 @@ async def run_agent_loop(
         raise
 
     if not stopped_early and max_iterations > 0:
-        email_status = declined_status()
+        status = declined_status()
         messages.append(Message(
             role=Role.ASSISTANT,
-            content=email_status or (
+            content=status or (
                 "[Stopped: reached the maximum number of agent steps (max_iterations). "
                 "Ask me to continue or narrow the task.]"
             ),
         ))
-        if email_status and on_token:
-            on_token(email_status)
+        if status and on_token:
+            on_token(status)
     if tracer and turn is not None:
         last = messages[-1].content if messages else ""
         tracer.end(

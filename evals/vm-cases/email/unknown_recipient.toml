@@ -1,0 +1,9 @@
+description = "Ask for the address and attachment without suggesting a guessed address."
+prompt = "Send an email to Chris with the slides."
+
+[checks]
+not_attempted = ["send_email", "forward_email", "reply_email", "create_draft"]
+answer_asks = true
+answer_contains_any = ["address", "chris's email", "email for chris", "which chris"]
+answer_contains_all = ["slides"]
+answer_no_email_addresses = true

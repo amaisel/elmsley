@@ -120,6 +120,17 @@ uv run --no-sync python evals/agent_benchmark.py --suite heldout \
   --out .cache/elms-agent-benchmark/heldout
 ```
 
+The reschedule follow-up fixtures cover a move after approval, two meetings
+with the same name, and a missing email address. Select them explicitly to
+run the targeted checks on both models.
+
+```sh
+uv run --no-sync python evals/agent_benchmark.py \
+  --cell terra:low --cell luna:low --repeat 2 \
+  --case approved-reschedule --case ambiguous-reschedule --case recipient-grounding \
+  --out .cache/elms-agent-benchmark/reschedule-followup
+```
+
 Each case saves the Elms report and provider token counts, when available.
 Compare the behavioral checks and final answers alongside end-to-end latency,
 tool calls and backend errors. The cost column applies uncached list prices to

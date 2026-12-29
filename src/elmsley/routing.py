@@ -3,7 +3,27 @@
 import re
 
 WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
+_CALENDAR_LOOKUP = frozenset({"list_events", "get_event", "list_calendars"})
 _URL = re.compile(r"https?://\S+")
+_TIMED_SHIFT = re.compile(
+    r"(?:please )?(?:can you |could you |would you )?(?:push|move|bring) "
+    r"(?P<target>[^.!?]{1,100}?) (?:back|forward|up|later|earlier) (?:by )?"
+    r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|half an?) (?:hours?|minutes?|days?)"
+    r"(?:,? please)?[.!?]?"
+)
+_EVENT_TARGET = re.compile(r"\b(?:meetings?|events?|appointments?|calls?|reviews?)\b")
+_OTHER_TARGET = re.compile(
+    r"\b(?:reminders?|to[ -]?dos?|tasks?|deadlines?|e-?mails?|drafts?|and|or|then)\b"
+)
+
+
+def is_timed_calendar_shift(request: str) -> bool:
+    """Recognize a standalone timed move of a named calendar item."""
+    shift = _TIMED_SHIFT.fullmatch(" ".join(request.casefold().split()))
+    if not shift:
+        return False
+    target = shift["target"]
+    return bool(_EVENT_TARGET.search(target) and not _OTHER_TARGET.search(target))
 
 
 def route_tools(user_input: str) -> frozenset[str]:
@@ -14,6 +34,8 @@ def route_tools(user_input: str) -> frozenset[str]:
     """
     text, urls = _URL.subn(" ", user_input.casefold())
     text = " ".join(text.split())
+    if not urls and is_timed_calendar_shift(text):
+        return _CALENDAR_LOOKUP | {"update_event"}
     tools: set[str] = set()
 
     def mentions(pattern: str) -> bool:
@@ -51,7 +73,7 @@ def route_tools(user_input: str) -> frozenset[str]:
     )
     explicit_calendar = mentions(r"my (?:calendar|agenda|meetings?)|next meeting|schedule (?:a|an)")
     if explicit_calendar or (not web and (calendar or (not mail and mentions("meetings?")))):
-        tools.update({"list_events", "get_event", "list_calendars"})
+        tools.update(_CALENDAR_LOOKUP)
         if mentions(
             r"schedule (?:a|an|the|my)|book|block|(?:add|create|put) (?:a |an |the )?"
             r"(?:event|meeting|appointment)|(?:add|put) .{0,40}(?:to|on) (?:my )?calendar"

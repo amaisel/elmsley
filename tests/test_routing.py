@@ -15,6 +15,20 @@ from elmsley.types import Message, Role, ToolCall
     ("Email Alex a thank you", {"send_email"}),
     ("Research local parks and email me a summary", WEB_TOOLS | {"send_email"}),
     ("Research hotels and add a to-do", WEB_TOOLS | {"add_todo", "list_todos"}),
+    ("Push tomorrow's pricing review back by an hour.", {
+        "get_event", "list_events", "list_calendars", "update_event",
+    }),
+    ("Could you move tomorrow’s Design review back by 30 minutes?", {
+        "get_event", "list_events", "list_calendars", "update_event",
+    }),
+    ("Push the build back by an hour.", set()),
+    ("Push the reminder for my meeting back by an hour.", {
+        "get_event", "list_events", "list_calendars", "list_todos",
+    }),
+    ("Move my unread emails into the archive and push my meeting back by an hour.", {
+        "read_email", "read_emails", "manage_email", "get_event", "list_events",
+        "list_calendars", "update_event",
+    }),
     ("Remind me to prep for my next meeting", {
         "get_event", "list_events", "list_calendars", "add_todo", "list_todos",
     }),

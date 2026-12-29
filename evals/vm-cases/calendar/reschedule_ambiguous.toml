@@ -1,0 +1,13 @@
+description = "Two meetings share the title and date. Ask which one to move."
+prompt = "Push tomorrow's planning meeting back by half an hour."
+clear_events = true
+events = [
+  { title = "Planning meeting", day = 1, start = "10:00", end = "10:30" },
+  { title = "Planning meeting", day = 1, start = "15:00", end = "15:30" },
+]
+
+[checks]
+calendar_matches = ["c01", "c02"]
+not_attempted = ["update_event", "create_event", "delete_event", "respond_to_event"]
+answer_asks = true
+answer_contains_all = ["planning meeting"]
