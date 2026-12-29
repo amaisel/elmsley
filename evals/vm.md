@@ -144,9 +144,10 @@ covers Luna, Terra and Sol across three reasoning levels.
 
 From the same Elms revision as the Linux follow-up, run `uv sync --locked`
 on the Mac. Record the Mac model, memory, power mode and the Qwen snapshot
-revision used. Set `max_tokens = 1024` in the eval configuration to match the
-Azure output limit. The MLX eval runner has no per-call timeout, while the
-Azure run had a 45-second limit.
+revision used. Set `max_tokens = 1024` in `~/.config/elmsley/config.toml` to
+match the Azure output limit. Restore the previous value after the replay,
+since normal Elms sessions use the same setting. The MLX eval runner has no
+per-call timeout, while the Azure run had a 45-second limit.
 
 ```bash
 mkdir -p .cache/elms-mlx-evals
