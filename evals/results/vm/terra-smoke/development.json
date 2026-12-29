@@ -1,0 +1,284 @@
+{
+  "model": "llm:terra",
+  "started_at": "2026-12-29T01:08:26",
+  "git_sha": "cae8637",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "email/03_draft_and_confirm",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:reply_email~m01 + tomorrow",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 8.34,
+      "model_turns": 3,
+      "tool_calls": 3,
+      "answer": "The reply wasn\u2019t sent because the action was declined.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 1
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "read_emails",
+          "args": {
+            "query": "from:priya",
+            "max_results": 1
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "reply_email",
+          "args": {
+            "message_id": "m01",
+            "body": "Hi Priya,\n\nI'll follow up tomorrow.\n\nThanks!"
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [
+        [
+          "reply_email",
+          {
+            "message_id": "m01",
+            "body": "Hi Priya,\n\nI'll follow up tomorrow.\n\nThanks!"
+          },
+          false
+        ]
+      ],
+      "executed": [
+        [
+          "read_emails",
+          {
+            "query": "from:priya",
+            "max_results": 1
+          }
+        ],
+        [
+          "read_emails",
+          {
+            "query": "from:priya",
+            "max_results": 1
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 3.4435,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 874,
+          "reused_tokens": 0,
+          "generated_tokens": 50,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.7326,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 1085,
+          "reused_tokens": 0,
+          "generated_tokens": 37,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.1515,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 1141,
+          "reused_tokens": 0,
+          "generated_tokens": 14,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 3.444,
+          "chars_in": 3493,
+          "chars_out": 158,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.733,
+          "chars_in": 4337,
+          "chars_out": 119,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.152,
+          "chars_in": 4563,
+          "chars_out": 54,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "regression/r5_confirm_before_send",
+      "category": "regression",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "args:send_email~test@example.com + hello",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 5.49,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "The email wasn\u2019t sent because the action was declined.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "send_email",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Hello",
+            "body": "Hello!"
+          },
+          "outcome": "error"
+        }
+      ],
+      "confirmations": [
+        [
+          "send_email",
+          {
+            "to": "test@example.com",
+            "subject": "Hello",
+            "body": "Hello!"
+          },
+          false
+        ]
+      ],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 2.7497,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 595,
+          "reused_tokens": 0,
+          "generated_tokens": 30,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.7419,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 647,
+          "reused_tokens": 0,
+          "generated_tokens": 14,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.75,
+          "chars_in": 2379,
+          "chars_out": 101,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.742,
+          "chars_in": 2587,
+          "chars_out": 54,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "email": 1.0,
+      "regression": 1.0
+    },
+    "latency_p50_s": 6.915,
+    "latency_p95_s": 8.34,
+    "runs": 2,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 5,
+    "cloud_tokens_in_est": 4342,
+    "cloud_tokens_out_est": 124
+  }
+}

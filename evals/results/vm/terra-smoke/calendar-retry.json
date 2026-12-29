@@ -1,0 +1,146 @@
+{
+  "model": "llm:terra",
+  "started_at": "2026-12-29T01:12:22",
+  "git_sha": "cae8637",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/weekly_agenda",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "weekly_agenda",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 7.77,
+      "model_turns": 2,
+      "tool_calls": 2,
+      "answer": "2026-12-30 (Wednesday) 11:00\u201311:30 \u2014 1:1 with Priya\n2026-12-30 (Wednesday) 14:00\u201315:30 \u2014 Roadmap review\n2026-12-31 (Thursday) 08:00\u201309:00 \u2014 Dentist\n2026-12-31 (Thursday) 13:00\u201314:00 \u2014 Design sync\n2027-01-01 (Friday) 09:00\u201312:00 \u2014 Focus block\n2027-01-02 (Saturday) 16:00\u201317:00 \u2014 Interview loop prep",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-29T10:00:00+00:00",
+            "end_date": "2027-01-03"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-29T10:00:00+00:00",
+            "end_date": "2027-01-03"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-29T10:00:00+00:00",
+            "end_date": "2027-01-03"
+          }
+        ],
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-29T10:00:00+00:00",
+            "end_date": "2027-01-03"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 5.3463,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 925,
+          "reused_tokens": 0,
+          "generated_tokens": 64,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 2.4177,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 1376,
+          "reused_tokens": 0,
+          "generated_tokens": 75,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 5.346,
+          "chars_in": 3698,
+          "chars_out": 214,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:terra",
+          "latency_s": 2.418,
+          "chars_in": 5504,
+          "chars_out": 297,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0
+    },
+    "latency_p50_s": 7.77,
+    "latency_p95_s": 7.77,
+    "runs": 1,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 2,
+    "cloud_tokens_in_est": 2301,
+    "cloud_tokens_out_est": 129
+  }
+}
