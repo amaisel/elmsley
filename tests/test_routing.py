@@ -21,6 +21,14 @@ from elmsley.types import Message, Role, ToolCall
     ("Could you move tomorrow’s Design review back by 30 minutes?", {
         "get_event", "list_events", "list_calendars", "update_event",
     }),
+    ("Could you move tomorrow's Design review 30 minutes later?", {
+        "get_event", "list_events", "list_calendars", "update_event",
+    }),
+    ("Move the pricing review half an hour earlier, please.", {
+        "get_event", "list_events", "list_calendars", "update_event",
+    }),
+    ("Move the build 30 minutes later.", set()),
+    ("Move the reminder for my review 30 minutes later.", {"list_todos"}),
     ("Push the build back by an hour.", set()),
     ("Push the reminder for my meeting back by an hour.", {
         "get_event", "list_events", "list_calendars", "list_todos",

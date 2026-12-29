@@ -5,10 +5,14 @@ import re
 WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
 _CALENDAR_LOOKUP = frozenset({"list_events", "get_event", "list_calendars"})
 _URL = re.compile(r"https?://\S+")
+_SHIFT_DURATION = (
+    r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|half an?) (?:hours?|minutes?|days?)"
+)
 _TIMED_SHIFT = re.compile(
     r"(?:please )?(?:can you |could you |would you )?(?:push|move|bring) "
-    r"(?P<target>[^.!?]{1,100}?) (?:back|forward|up|later|earlier) (?:by )?"
-    r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|half an?) (?:hours?|minutes?|days?)"
+    r"(?P<target>[^.!?]{1,100}?) "
+    rf"(?:(?:back|forward|up|later|earlier) (?:by )?{_SHIFT_DURATION}"
+    rf"|{_SHIFT_DURATION} (?:later|earlier))"
     r"(?:,? please)?[.!?]?"
 )
 _EVENT_TARGET = re.compile(r"\b(?:meetings?|events?|appointments?|calls?|reviews?)\b")
