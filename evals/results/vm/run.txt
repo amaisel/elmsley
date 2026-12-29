@@ -1,0 +1,21 @@
+Running 3 cases x 1 on llm:elms-qwen-cpu with tool routing rules
+
+PASS calendar/01_upcoming (run 1, 90.3s, 2 tool calls)
+     route: cloud
+PASS email/03_draft_and_confirm (run 1, 95.5s, 2 tool calls)
+     route: cloud
+PASS regression/r5_confirm_before_send (run 1, 56.9s, 1 tool calls)
+     route: cloud
+
+| Model | Routing | Cache | Hits | Blocked calls | Overall | calendar | email | regression | p50 | p95 | Follow-up TTFT p50 | Peak mem | Runs |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 100% | 100% | 100% | 100% | 90.3s | 95.5s | – | – | 3 |
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| calendar/01_upcoming | 1/1 |  |  |
+| email/03_draft_and_confirm | 1/1 |  |  |
+| regression/r5_confirm_before_send | 1/1 |  |  |
+
+Saved evals/results/vm/llm-elms-qwen-cpu-rules-20261229T001828.json
+Eval wall clock: 268.171s

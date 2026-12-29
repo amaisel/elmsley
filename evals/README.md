@@ -24,6 +24,9 @@ The fixture's sender addresses were moved to reserved `.example` domains after
 the committed runs; the results files were updated by the same text
 substitution, so the grades are unchanged.
 
+For development and fixture evals from the Azure VM, see the
+[Linux and CPU worker runbook](vm.md).
+
 ## Tool routing
 
 The default `all` mode offers 21 tools, plus `search_notes` once you build

@@ -1,0 +1,168 @@
+{
+  "model": "llm:elms-qwen-cpu",
+  "started_at": "2026-12-29T00:24:33",
+  "git_sha": "5804094",
+  "repeat": 1,
+  "live": false,
+  "results": [
+    {
+      "case_id": "email/save_draft",
+      "category": "email",
+      "run": 0,
+      "passed": false,
+      "checks": [
+        {
+          "name": "executed_count",
+          "passed": false,
+          "detail": "ran {'create_draft': 2}, expected {'create_draft': 1}"
+        },
+        {
+          "name": "not_executed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "args:create_draft~test@example.com + follow-up + i will follow up tomorrow.",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 61.72,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "The email draft has been saved to test@example.com with the subject \"Follow-up\" and body \"I will follow up tomorrow.\" It was not sent.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "create_draft",
+          "args": {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          }
+        ],
+        [
+          "create_draft",
+          {
+            "to": "test@example.com",
+            "subject": "Follow-up",
+            "body": "I will follow up tomorrow."
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 16.2867,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 754,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 22.3404,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 817,
+          "reused_tokens": 0,
+          "generated_tokens": 39,
+          "tokens_estimated": true
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 23.081,
+          "prefill_s": null,
+          "decode_s": 0.0,
+          "prompt_tokens": 880,
+          "reused_tokens": 0,
+          "generated_tokens": 34,
+          "tokens_estimated": true
+        }
+      ],
+      "route": "cloud",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 16.287,
+          "chars_in": 3014,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 22.34,
+          "chars_in": 3267,
+          "chars_out": 127,
+          "escalated": false
+        },
+        {
+          "backend": "cloud",
+          "model": "llm:elms-qwen-cpu",
+          "latency_s": 23.081,
+          "chars_in": 3520,
+          "chars_out": 134,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": null,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "summary": {
+    "pass_rate": 0.0,
+    "by_category": {
+      "email": 0.0
+    },
+    "latency_p50_s": 61.72,
+    "latency_p95_s": 61.72,
+    "runs": 1,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": null,
+    "peak_memory_gb": null,
+    "cloud_share": 1.0,
+    "escalated_runs": 0,
+    "local_calls": 0,
+    "cloud_calls": 3,
+    "cloud_tokens_in_est": 2451,
+    "cloud_tokens_out_est": 98
+  }
+}

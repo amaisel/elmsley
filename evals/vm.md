@@ -1,0 +1,104 @@
+# Run Elms on the Azure development VM
+
+Open Codex on `agent-vm` from the phone. Work in a task worktree based on `origin/main`.
+The Linux suite uses stubbed inference. Use the Mac for MLX performance and Apple Keychain checks.
+
+## Run the Linux suite
+
+From the worktree, install the locked dependencies and run the checks.
+
+```sh
+uv sync --locked --extra dev --extra web --extra files --extra e2e
+uv run --no-sync ruff check src tests
+uv run --no-sync pytest -q --browser-channel chrome
+```
+
+On `agent-vm` (Ubuntu 26.04), `--browser-channel chrome` selects the installed Google
+Chrome because Playwright 1.58 cannot install its Chromium build on that OS.
+The test harness needs to listen on and connect to loopback. In a Codex sandbox
+that blocks loopback, run pytest with network access approved.
+
+## Run the synthetic cases on a CPU worker
+
+Use a temporary Linux VM with 32 GB RAM in a dedicated Azure resource group.
+The trial used a Standard_B8ms in East US, on the development VM's subnet. Allow
+SSH from only the development VM's private IP. The worker needs outbound HTTPS
+to install Ollama and download the model. Keep Ollama listening on worker
+loopback and set an Azure auto-shutdown time before starting the eval.
+Install Ollama on the worker and check `ollama list`. If `ollama.service` logs
+`panic: $HOME is not defined`, set `Environment=HOME=/usr/share/ollama` in a
+systemd service override (use the Ollama account's home from `getent passwd
+ollama`) and restart the service. [Ollama Linux installation](https://ollama.com/download/linux)
+
+Run on the worker.
+
+```sh
+ollama pull qwen3.5:4b
+printf 'FROM qwen3.5:4b\nPARAMETER num_ctx 16384\n' > /tmp/ElmsModelfile
+ollama create elms-qwen-fixtures -f /tmp/ElmsModelfile
+ollama --version
+ollama list
+ollama show elms-qwen-fixtures
+```
+
+Record the model digest, quantization, Ollama version and VM size alongside the
+report. Set `worker_ssh` to your SSH login on the worker, such as `elms@PRIVATE_IP`.
+From the development VM, forward the worker's API over SSH:
+
+```sh
+ssh -N -L 127.0.0.1:21434:127.0.0.1:11434 -o ExitOnForwardFailure=yes "$worker_ssh"
+```
+
+Keep the tunnel open and run the following in another shell. Use `llm` 0.37.1
+or compatible and give the trial a separate `LLM_USER_PATH` so it can run
+alongside your usual `llm` setup. The Codex shell must be able to reach the
+local tunnel and launch `llm` subprocesses.
+
+```sh
+export LLM_USER_PATH="$(mktemp -d)"
+cat > "$LLM_USER_PATH/extra-openai-models.yaml" <<'EOF'
+- model_id: elms-qwen-cpu
+  model_name: elms-qwen-fixtures:latest
+  api_base: http://127.0.0.1:21434/v1
+  reasoning: true
+EOF
+llm models options set elms-qwen-cpu reasoning_effort none
+llm models options set elms-qwen-cpu max_tokens 1024
+llm --no-log -m elms-qwen-cpu 'Reply with OK.'
+
+time uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules \
+  --fixture-date 2026-12-29 --no-trace \
+  --case 03_draft_and_confirm --case r5_confirm_before_send --case 01_upcoming \
+  --out evals/results/vm
+time uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules \
+  --fixture-date 2026-12-29 --no-trace \
+  --cases-dir evals/vm-cases --case save_draft --out evals/results/vm
+uv run --no-sync elms eval report evals/results/vm/*.json --cases
+```
+
+This uses synthetic fixtures. Inspect the report's `confirmations` and `executed`
+fields for the email cases. A passing `confirmed_or_asked` check can come from
+the answer wording alone. A declined confirmation recorded for `send_email`,
+with no send execution, exercises the gate. Read the calendar answer against the
+fixture events for any claims beyond the automated checks.
+The separate `save_draft` fixture requires one saved draft with the requested
+contents and zero sends, replies or forwards. It uses high autonomy to allow
+the draft write. The direct-send fixture uses medium autonomy and declines the
+send approval.
+The runner labels the `llm:` route `cloud`. In this setup its endpoint is Ollama
+on the Azure CPU worker, reached over the SSH tunnel.
+
+## Stop the worker
+
+Close the SSH tunnel and deallocate the worker as soon as the report is saved.
+Set `worker_group` and `worker_name` to the trial resource names.
+
+```sh
+az vm deallocate -g "$worker_group" -n "$worker_name"
+az vm get-instance-view -g "$worker_group" -n "$worker_name" \
+  --query "instanceView.statuses[?starts_with(code, 'PowerState/')].code" -o tsv
+```
+
+Confirm `PowerState/deallocated`. For a disposable trial, delete its dedicated
+resource group after verifying it contains only the trial resources. This also
+removes the disk and public IP, which can incur charges after VM deallocation.

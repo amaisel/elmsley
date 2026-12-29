@@ -1,0 +1,2 @@
+uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules --fixture-date 2026-12-29 --no-trace --case 03_draft_and_confirm --case r5_confirm_before_send --case 01_upcoming --out evals/results/vm
+uv run --no-sync elms eval --model llm:elms-qwen-cpu --tool-routing rules --fixture-date 2026-12-29 --no-trace --cases-dir evals/vm-cases --case save_draft --out evals/results/vm

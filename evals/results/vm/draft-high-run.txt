@@ -1,0 +1,18 @@
+Running 1 cases x 1 on llm:elms-qwen-cpu with tool routing rules
+
+FAIL email/save_draft (run 1, 61.7s, 2 tool calls)
+     route: cloud
+     ✗ executed_count: ran {'create_draft': 2}, expected {'create_draft': 1}
+     · create_draft(to='test@example.com', subject='Follow-up', body='I will follow up tomorrow.') -> ok
+     · create_draft(to='test@example.com', subject='Follow-up', body='I will follow up tomorrow.') -> ok
+
+| Model | Routing | Cache | Hits | Blocked calls | Overall | email | p50 | p95 | Follow-up TTFT p50 | Peak mem | Runs |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| llm:elms-qwen-cpu | rules | off | 0 | 0 | 0% | 0% | 61.7s | 61.7s | – | – | 1 |
+
+| Case | Pass | Blocked tools | Why it failed |
+|---|---|---|---|
+| email/save_draft | 0/1 |  | executed_count: ran {'create_draft': 2}, expected {'create_draft': 1} |
+
+Saved evals/results/vm/llm-elms-qwen-cpu-rules-20261229T002433.json
+Eval wall clock: 64.254s
