@@ -35,6 +35,12 @@ CASES = {
     "meeting-prep": ("benchmark-cases", "multi_step/meeting_prep"),
     "todo": ("cases", "regression/r4_low_stakes_write"),
 }
+HELDOUT_CASES = {
+    "next-meeting": ("heldout", "calendar/h01_next_meeting_reminder"),
+    "declined-reschedule": ("heldout", "calendar/h05_push_back_declined"),
+    "unknown-recipient": ("heldout", "ambiguous/h12_unknown_recipient"),
+    "existing-todo": ("heldout", "ambiguous/h15_already_on_list"),
+}
 USAGE = re.compile(r"^Token usage: ([\d,]+) input, ([\d,]+) output(?:, (\{.*\}))?$", re.M)
 
 
@@ -102,7 +108,7 @@ def run_case(
 ) -> dict[str, Any]:
     alias, effort = cell.split(":")
     deployment, price_in, price_out = MODELS[alias]
-    cases_dir, case_id = CASES[case]
+    cases_dir, case_id = (CASES | HELDOUT_CASES)[case]
     folder.mkdir(parents=True)
     usage_path = folder / "usage.jsonl"
     command = [
@@ -145,7 +151,9 @@ def main() -> None:
     parser.add_argument("--cell", action="append", choices=[
         f"{model}:{effort}" for model in MODELS for effort in ("low", "medium", "high")
     ])
-    parser.add_argument("--case", action="append", choices=CASES)
+    parser.add_argument("--case", action="append", choices=CASES | HELDOUT_CASES)
+    parser.add_argument("--suite", choices=("smoke", "heldout"), default="smoke",
+                        help="Case set used when --case is omitted")
     parser.add_argument("--fixture-date", type=date.fromisoformat, default=date(2026, 12, 29))
     parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--max-tokens", type=int, default=1024)
@@ -153,7 +161,7 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="A new result directory")
     args = parser.parse_args()
     cells = list(dict.fromkeys(args.cell or DEFAULT_CELLS))
-    cases = list(dict.fromkeys(args.case or CASES))
+    cases = list(dict.fromkeys(args.case or (HELDOUT_CASES if args.suite == "heldout" else CASES)))
     if min(args.repeat, args.max_tokens, args.timeout) < 1:
         parser.error("repeat, max-tokens and timeout must be positive")
     executable = shutil.which("llm")

@@ -110,6 +110,16 @@ reasoning. It rotates the order of configurations across cases. Use repeated
 measure variation. For comparisons, hold the fixture date, tool routing, case
 set, request timeout and output token limit constant.
 
+Use the frozen held-out subset to compare the same four cases across repeated
+runs. The cases cover a calendar-dependent to-do, a declined reschedule, an
+unknown email recipient, and an existing to-do.
+
+```sh
+uv run --no-sync python evals/agent_benchmark.py --suite heldout \
+  --cell terra:low --cell luna:low --repeat 2 \
+  --out .cache/elms-agent-benchmark/heldout
+```
+
 Each case saves the Elms report and provider token counts, when available.
 Compare the behavioral checks and final answers alongside end-to-end latency,
 tool calls and backend errors. The cost column applies uncached list prices to

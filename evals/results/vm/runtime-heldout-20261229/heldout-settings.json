@@ -1,0 +1,29 @@
+{
+  "benchmark_sha256": "e8df9e80759088ce6a09a3446715bddd8f7bfdc671c9277d68a16e4f8fad89e7",
+  "llm_version": "llm, version 0.37.1",
+  "fixture_date": "2026-12-29",
+  "cells": [
+    "terra:low",
+    "luna:low"
+  ],
+  "cases": [
+    "next-meeting",
+    "declined-reschedule",
+    "unknown-recipient",
+    "existing-todo"
+  ],
+  "repeat": 2,
+  "max_tokens_per_call": 1024,
+  "timeout_seconds_per_call": 45,
+  "tool_routing": "rules",
+  "prices_usd_per_million": {
+    "gpt-6.1-terra": [
+      1.0,
+      5.0
+    ],
+    "gpt-6-luna": [
+      0.1,
+      0.5
+    ]
+  }
+}
