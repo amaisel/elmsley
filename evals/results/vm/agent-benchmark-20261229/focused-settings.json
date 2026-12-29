@@ -1,0 +1,35 @@
+{
+  "benchmark_sha256": "914aee44a39938a2db979d607060e23885549d4c1d5ddf3bd853b087d21b1f41",
+  "llm_version": "llm, version 0.37.1",
+  "fixture_date": "2026-12-29",
+  "cells": [
+    "luna:low",
+    "luna:high",
+    "terra:medium",
+    "sol:medium",
+    "sol:high"
+  ],
+  "cases": [
+    "agenda",
+    "meeting-prep",
+    "send"
+  ],
+  "repeat": 1,
+  "max_tokens_per_call": 1024,
+  "timeout_seconds_per_call": 45,
+  "tool_routing": "rules",
+  "prices_usd_per_million": {
+    "gpt-6-luna": [
+      0.1,
+      0.5
+    ],
+    "gpt-6.1-terra": [
+      1.0,
+      5.0
+    ],
+    "gpt-6.2-sol": [
+      2.0,
+      10.0
+    ]
+  }
+}

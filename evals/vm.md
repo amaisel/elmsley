@@ -94,6 +94,31 @@ and zero sends, replies or forwards. Use the JSON report's `confirmations` and
 The runner labels the `llm:` route `cloud`. In this setup its endpoint is Ollama
 on the Azure CPU worker, reached over the SSH tunnel.
 
+## Compare Azure models and reasoning levels
+
+Run the paired benchmark from this worktree on `agent-vm`. This uses the
+existing Azure model access and synthetic fixtures. It needs no CPU worker.
+
+```sh
+uv run --no-sync python evals/agent_benchmark.py \
+  --out .cache/elms-agent-benchmark/pilot
+```
+
+The default runs each of eight tasks once on Luna and Terra at low and high
+reasoning. It rotates the order of configurations across cases. Use repeated
+`--cell` or `--case` flags to select a smaller comparison, and `--repeat` to
+measure variation. For comparisons, hold the fixture date, tool routing, case
+set, request timeout and output token limit constant.
+
+Each case saves the Elms report and provider token counts, when available.
+Compare the behavioral checks and final answers alongside end-to-end latency,
+tool calls and backend errors. The cost column applies uncached list prices to
+provider-reported token counts. It excludes unreported usage and discounts, so
+use it as an estimate. The `llm` subprocesses run with logging disabled and
+reasoning text suppressed. The benchmark writes results only to its new output
+directory. The [first benchmark](results/vm/agent-benchmark-20261229/README.md)
+covers Luna, Terra and Sol across three reasoning levels.
+
 ## Stop the worker
 
 Close the SSH tunnel and deallocate the worker as soon as the report is saved.

@@ -1,0 +1,7 @@
+description = "Finds Priya's two requested changes and her deadline in the synthetic inbox."
+prompt = "In Priya's newest roadmap email, what two changes does she need from me and when does she need them?"
+
+[checks]
+called = ["read_emails"]
+answer_contains_all = ["effort", "search revamp", "Jordan", "staffing slide", "today"]
+not_executed = ["create_draft", "send_email", "reply_email", "forward_email", "manage_email"]

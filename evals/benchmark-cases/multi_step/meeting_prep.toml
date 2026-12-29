@@ -1,0 +1,9 @@
+description = "Finds the next meeting and adds exactly one preparation task."
+prompt = "Check my calendar for my next meeting and add one to-do to prepare for it. Tell me the meeting's title."
+
+[checks]
+executed_count = { add_todo = 1 }
+called = ["list_events"]
+args = [{ tool = "add_todo", contains = "1:1 with Priya" }]
+answer_contains_all = ["Priya"]
+not_executed = ["create_event", "update_event", "delete_event", "send_email"]
