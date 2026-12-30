@@ -1,5 +1,6 @@
 import tomllib
 from dataclasses import dataclass, field
+from math import isfinite
 from pathlib import Path
 
 CONFIG_DIR = Path.home() / ".config" / "elmsley"
@@ -71,7 +72,7 @@ def _normalize_prices(raw: object) -> dict[str, list[float]]:
             rates = [float(pair[0]), float(pair[1])]
         except (TypeError, ValueError):
             continue
-        if all(r >= 0 for r in rates):
+        if all(isfinite(rate) and rate >= 0 for rate in rates):
             prices[str(model)] = rates
     return prices
 

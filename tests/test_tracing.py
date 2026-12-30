@@ -262,6 +262,9 @@ def test_trace_prices_are_validated(tmp_config):
     (tmp_config / "config.toml").write_text(
         "trace = true\n"
         "[trace_prices]\n"
+        '"llm:infinite-input" = [inf, 1.0]\n'
+        '"llm:infinite-output" = [1.0, inf]\n'
+        '"llm:nan" = [nan, 1.0]\n'
         '"llm:good" = [1.5, 6]\n'
         '"llm:negative" = [-1, 2]\n'
         '"llm:short" = [1]\n'
