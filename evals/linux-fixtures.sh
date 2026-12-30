@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if (( $# < 2 || $# > 4 )); then
-    printf 'Usage: bash evals/linux-fixtures.sh LLM_ALIAS YYYY-MM-DD [smoke|expanded] [REPEAT]\n' >&2
+if (( $# < 2 || $# > 5 )); then
+    printf 'Usage: bash evals/linux-fixtures.sh LLM_ALIAS YYYY-MM-DD [smoke|expanded] [REPEAT] [OUT_DIR]\n' >&2
     exit 1
 fi
 
@@ -20,10 +20,16 @@ case "$profile" in
     *) printf 'Unknown fixture profile: %s\n' "$profile" >&2; exit 1 ;;
 esac
 
+if (( $# == 5 )); then
+    mkdir -- "$5"
+    results=$(cd -- "$5" && pwd)
+fi
 cd -- "$(dirname -- "$0")/.."
-mkdir -p .cache/elms-linux-evals
-results=$(mktemp -d .cache/elms-linux-evals/"$profile".XXXXXX)
-printf 'Results: %s/%s\n' "$PWD" "$results"
+if (( $# < 5 )); then
+    mkdir -p .cache/elms-linux-evals
+    results=$(mktemp -d "$PWD/.cache/elms-linux-evals/$profile.XXXXXX")
+fi
+printf 'Results: %s\n' "$results"
 git rev-parse HEAD > "$results/revision.txt"
 common=(uv run --no-sync elms eval --model "llm:$model" --tool-routing rules
     --fixture-date "$fixture_date" --repeat "$repeat" --no-trace)
