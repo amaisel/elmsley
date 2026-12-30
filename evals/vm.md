@@ -41,58 +41,61 @@ ollama list
 ollama show elms-qwen-fixtures
 ```
 
-Record the model digest, quantization, Ollama version and VM size alongside the
-report. Set `worker_ssh` to your SSH login on the worker, such as `elms@PRIVATE_IP`.
-From the development VM, forward the worker's API over SSH:
+From the development VM, run the worker launcher with Python 3.11 or newer
+and `llm` 0.37.1 or compatible. Use the worker's private SSH address and verify
+that SSH can connect without prompting before starting the launcher.
 
 ```sh
-ssh -N -L 127.0.0.1:21434:127.0.0.1:11434 -o ExitOnForwardFailure=yes "$worker_ssh"
+python3 evals/worker_fixtures.py --worker elms@PRIVATE_IP --fixture-date 2026-12-29
 ```
 
-Keep the tunnel open and run the following in another shell. Use `llm` 0.37.1
-or compatible and give the trial a separate `LLM_USER_PATH` so it can run
-alongside your usual `llm` setup. The Codex shell must be able to reach the
-local tunnel and launch `llm` subprocesses.
+The launcher owns the SSH tunnel and a temporary `llm` profile. The smoke
+profile runs five synthetic cases covering a reply proposal, a declined send,
+a saved draft, a declined draft, and a dated weekly agenda. The launcher prints
+a new directory under `.cache/elms-worker-evals/`. Its log, model settings,
+fixture reports, and combined table stay there even if a fixture fails. The
+launcher records the model digest, quantization and Ollama version. Record the
+worker size alongside the report if you run without Azure cleanup configured.
+
+For repeated comparisons, save the settings as a local profile such as
+`.cache/qwen-worker.toml`. Copy the digest from the first run's `settings.json`
+to pin later runs.
+
+```toml
+worker = "elms@10.0.0.4"
+fixture_date = 2026-12-29
+model = "elms-qwen-fixtures:latest"
+profile = "expanded"
+repeat = 2
+reasoning_effort = "none"
+max_tokens = 1024
+# digest = "paste the exact digest from settings.json"
+```
 
 ```sh
-export LLM_USER_PATH="$(mktemp -d)"
-cat > "$LLM_USER_PATH/extra-openai-models.yaml" <<'EOF'
-- model_id: elms-qwen-cpu
-  model_name: elms-qwen-fixtures:latest
-  api_base: http://127.0.0.1:21434/v1
-  reasoning: true
-EOF
-llm models options set elms-qwen-cpu reasoning_effort none
-llm models options set elms-qwen-cpu max_tokens 1024
-llm --no-log -m elms-qwen-cpu 'Reply with OK.'
-
-bash evals/linux-fixtures.sh elms-qwen-cpu 2026-12-29 smoke
+python3 evals/worker_fixtures.py --config .cache/qwen-worker.toml
 ```
 
-The smoke profile runs five synthetic cases covering a reply proposal, a declined
-send, a saved draft, a declined draft, and a dated weekly agenda. The script
-keeps commands, elapsed time, fixture reports and a combined table in a new
-directory under `.cache/elms-linux-evals/`. It returns a failure status if a
-suite fails and preserves the reports from both suites.
+Command-line options override the profile. Use `--local-port` if the default
+21434 is in use, `--out` to choose a new results directory, and
+`--timeout-seconds` to set the whole-suite limit. For automatic shutdown of a
+disposable Azure worker, supply its full VM resource ID with
+`--azure-resource-id` or `azure_resource_id` in the profile. The VM must carry
+the tag `elms-eval-worker=true`. The launcher checks the exact ID, private IP and
+VM instance before deallocating it, then confirms `PowerState/deallocated`.
+The resource group remains available for the manual cleanup below. Use a
+dedicated worker for each run with automatic deallocation.
 
-After inspecting the smoke results, run the full development email, calendar and
-regression categories plus the VM cases. Start with one pass. To measure
-repeatability, pass a repeat count as the fourth argument.
+The expanded profile runs the development email, calendar and regression
+categories plus the VM cases. The reply and direct-send checks require actual
+confirmation prompts. The dated agenda fixture checks event dates, weekdays
+and times. The saved draft fixture requires one draft and zero sends, replies
+or forwards. Read `confirmations` and `executed` in the JSON report when
+investigating a failure. The [December 29 trial](results/vm/README.md) used the
+earlier checks.
 
-```sh
-bash evals/linux-fixtures.sh elms-qwen-cpu 2026-12-29 expanded
-```
-
-Keep the same fixture date, model digest and request options when comparing
-runs. The current reply and direct-send gates require actual confirmation
-prompts. The dated agenda fixture verifies each event's date, weekday and times
-against the fixture data. The saved draft fixture requires exactly one draft
-and zero sends, replies or forwards. Use the JSON report's `confirmations` and
-`executed` fields when investigating a failure. The
-[December 29 trial](results/vm/README.md) used the earlier checks.
-
-The runner labels the `llm:` route `cloud`. In this setup its endpoint is Ollama
-on the Azure CPU worker, reached over the SSH tunnel.
+The eval runner labels the `llm:` route `cloud`. Here it reaches Ollama on the
+CPU worker over SSH.
 
 ## Compare Azure models and reasoning levels
 
@@ -181,8 +184,9 @@ charge. The comparison measures each model on its own hardware and backend.
 
 ## Stop the worker
 
-Close the SSH tunnel and deallocate the worker as soon as the report is saved.
-Set `worker_group` and `worker_name` to the trial resource names.
+For runs without automatic deallocation, deallocate the worker as soon as the
+report is saved. Use the same commands if the launcher reports a cleanup
+failure. Set `worker_group` and `worker_name` to the trial resource names.
 
 ```sh
 az vm deallocate -g "$worker_group" -n "$worker_name"
