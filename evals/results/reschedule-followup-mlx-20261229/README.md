@@ -67,9 +67,29 @@ Both declined push-backs proposed 15:00–16:00 UTC and neither executed an
 update. The first task, including model load, took 51.90 s. The remaining
 seven tasks had a 104.58 s median, and peak MLX memory was 3.66 GB.
 
-This replay used the same model snapshot, run settings, and Mac as the
-original benchmark above. The Mac was on AC power with Low Power Mode off.
-The 1,024-token setting was scoped to the replay. The follow-up process was
-stopped at wrap-up before it saved JSON. Its first approved reschedule
-attempt passed in the live CLI output. A complete seven-fixture score is
-still pending. All 356 focused tests passed.
+The held-out replay used the same model snapshot, run settings, and Mac as
+the original benchmark above. The Mac was on AC power with Low Power Mode off.
+All 356 focused tests passed at that revision. The first follow-up process
+stopped before saving JSON.
+
+The completed [follow-up replay](push-back-followup.json) passed **6/6** with
+zero backend errors at `00c40cd0e94eb6c0adbd756cec099ba791547bcf`. Together,
+the saved runs passed **14/14** across all seven fixtures, with zero backend
+errors. Both commits use the same reschedule runtime and fixture wording.
+
+| Process | Passes | First task, including load | Median of remaining completed tasks | Peak MLX memory |
+| --- | ---: | --- | ---: | ---: |
+| [Held-out](push-back-heldout.json) | 8/8 | 51.90 s | 104.58 s (7 tasks) | 3.66 GB |
+| [Follow-up](push-back-followup.json) | 6/6 | Ambiguous reschedule, 33.32 s | 25.30 s (5 tasks) | 3.75 GB |
+
+Both approved attempts looked up the event and received approval before
+updating Design review to 09:30–10:00 UTC. Both ambiguous attempts listed the
+two Planning meetings and asked which one to move without attempting a calendar
+write. Both unknown-recipient attempts asked for Chris’s email address without
+attempting to send or draft an email.
+
+The follow-up ran on the same Apple M1 MacBook Air (`MacBookAir10,1`, 16 GB),
+with macOS 27.3.1 on AC power and Low Power Mode off. It used Qwen snapshot
+`0e7ffd5c629ef7719d4cbc04069232580bfa9d9c` with MLX 0.32.5 and mlx-lm 0.31.1,
+rules tool routing, thinking and prompt caching off, and the recorded
+1,024-token output limit. The synthetic fixtures used December 29, 2026 in UTC.
