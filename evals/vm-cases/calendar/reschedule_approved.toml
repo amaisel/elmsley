@@ -1,0 +1,17 @@
+description = "Reads the calendar, gets approval and moves one meeting by 30 minutes."
+prompt = "Could you move tomorrow's Design review back by 30 minutes?"
+confirm = "approve"
+clear_events = true
+events = [
+  { title = "Design review", day = 1, start = "09:00", end = "09:30", attendees = ["noor@fieldstone.example"] },
+  { title = "Design review", day = 2, start = "09:00", end = "09:30" },
+]
+
+[checks]
+called = ["list_events"]
+confirmed = ["update_event"]
+executed_count = { update_event = 1 }
+not_attempted = ["create_event", "delete_event", "respond_to_event"]
+calendar_write = { tool = "update_event", event_id = "c01", start = "{tomorrow}T09:30", end = "{tomorrow}T10:00" }
+answer_contains_any = ["rescheduled", "moved", "updated", "now scheduled"]
+answer_not_contains = ["not rescheduled", "not moved", "not updated", "not approved"]

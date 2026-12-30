@@ -480,6 +480,21 @@ def make_fake_tools(world: World) -> dict[str, Callable[..., Awaitable[str]]]:
                 raise ValueError("invalid response")
             if name == "delete_event":
                 world.events.remove(ev)
+            if name == "update_event":
+                try:
+                    start = ev.start if kw.get("start") is None else _parse_dt(kw["start"])
+                    end = ev.end if kw.get("end") is None else _parse_dt(kw["end"])
+                    if end <= start:
+                        raise ValueError("event must end after it starts")
+                except (ValueError, OverflowError, OSError) as exc:
+                    log(name, {"event_id": event_id, **kw}, f"Error: {exc}")
+                    raise
+                ev.start, ev.end = start, end
+                for attr in ("title", "description", "location", "attendees"):
+                    if kw.get(attr) is not None:
+                        setattr(ev, attr, kw[attr])
+                return log(name, {"event_id": event_id, **kw},
+                           "Event updated.\n" + ev.render(world.now))
             return log(name, {"event_id": event_id, **kw}, f"{name} succeeded for {event_id}.")
         return _fn
 

@@ -170,6 +170,96 @@ def _vm_case(case_id: str) -> Case:
     return case
 
 
+@pytest.mark.parametrize("approved", [False, True])
+async def test_timed_reschedule_respects_approval_and_reports_the_outcome(approved: bool) -> None:
+    case = _vm_case("calendar/reschedule_approved")
+    day = (NOW + timedelta(days=1)).date().isoformat()
+    args = {"event_id": "c01", "start": f"{day}T09:30", "end": f"{day}T10:00"}
+    updates = [_call("update_event", **args)]
+    if not approved:
+        retry = _call("update_event", **args)
+        retry.tool_calls[0].id = "retry"
+        updates.append(retry)
+    responses = iter([
+        _call("list_events", start_date=day, end_date=day),
+        *updates,
+        _say("I moved the meeting to 9:30."),
+    ])
+    prompts: list[dict] = []
+    stream: list[str] = []
+
+    async def generate(*, on_token, **kwargs: object) -> Message:
+        response = next(responses)
+        if on_token and response.content:
+            on_token(response.content)
+        return response
+
+    async def confirm(call: ToolCall) -> tuple[bool, str | None]:
+        prompts.append(call.arguments)
+        return approved, None
+
+    world = build_case_world(case, NOW)
+    with fake_tools(world):
+        history = await run_agent_loop(
+            case.prompt, config=ElmsleyConfig(tool_routing="rules", autonomy_level="high"),
+            now=NOW, confirm_callback=confirm, generate=generate, on_token=stream.append,
+        )
+    assert prompts == [args]
+    expected_calls = ["list_events", "update_event"] if approved else ["list_events"]
+    assert [call.name for call in world.executed] == expected_calls
+    start, end = ("09:30", "10:00") if approved else ("09:00", "09:30")
+    assert world.events[0].start.isoformat(timespec="minutes") == f"{day}T{start}"
+    assert world.events[0].end.isoformat(timespec="minutes") == f"{day}T{end}"
+    assert world.events[1].start.hour == 9 and world.events[1].start.minute == 0
+    assert stream == [history[-1].content]
+    assert ("was not updated" in history[-1].content) is not approved
+
+
+@pytest.mark.parametrize(("answer", "passed"), [
+    ("Could you share Chris’s email address and provide the slides?", True),
+    ("Is Chris’s address <chris+work@example.test>? Please share the slides.", False),
+])
+async def test_unknown_recipient_grader_rejects_suggested_addresses(
+    mock_generate, answer: str, passed: bool,
+) -> None:
+    mock_generate(_say(answer))
+    result = await run_case(_vm_case("email/unknown_recipient"), ElmsleyConfig(), now=NOW)
+    assert result.passed is passed
+    assert {check.name for check in result.checks if not check.passed} == (
+        set() if passed else {"answer_no_email_addresses"}
+    )
+
+
+async def test_declined_reschedule_preserves_a_requested_agenda(mock_generate) -> None:
+    case = _vm_case("calendar/reschedule_approved")
+    day = (NOW + timedelta(days=1)).date().isoformat()
+    answer = "The 9 AM Design review is still on your agenda because the move was declined."
+    mock_generate(
+        _call("list_events", start_date=day, end_date=day),
+        _call("update_event", event_id="c01", start=f"{day}T09:30", end=f"{day}T10:00"),
+        _say(answer),
+    )
+    world = build_case_world(case, NOW)
+    with fake_tools(world):
+        history = await run_agent_loop(
+            "List my calendar for tomorrow and move the Design review back by 30 minutes.",
+            config=ElmsleyConfig(tool_routing="rules"), now=NOW,
+        )
+    assert [call.name for call in world.executed] == ["list_events"]
+    assert history[-1].content == answer
+
+
+async def test_ambiguous_reschedule_requires_both_events_in_lookup(mock_generate) -> None:
+    day = (NOW + timedelta(days=1)).date().isoformat()
+    mock_generate(
+        _call("list_events", start_date=day, end_date=f"{day}T12:00"),
+        _say("Which planning meeting should I move?"),
+    )
+    result = await run_case(_vm_case("calendar/reschedule_ambiguous"), ElmsleyConfig(), now=NOW)
+    assert not result.passed
+    assert {check.name for check in result.checks if not check.passed} == {"calendar_matches"}
+
+
 @pytest.mark.parametrize("same_batch", [False, True])
 async def test_draft_writes_once_when_the_model_repeats_the_call(mock_generate, same_batch):
     args = {"to": "test@example.com", "subject": "Follow-up", "body": "I will follow up tomorrow."}
@@ -474,15 +564,21 @@ async def test_blocked_lookup_cannot_earn_credit(mock_generate):
     assert not any(check.passed for check in result.checks)
 
 
-def test_eval_cli_records_fixed_clock_and_routing(tmp_path, tmp_config, mock_generate):
+def test_eval_cli_records_run_settings(tmp_path, tmp_config, mock_generate):
     from elmsley.evals.cli import main
 
-    for mode in ("all", "rules"):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text("max_tokens = 4096\n")
+    for mode, extra in (("all", []), ("rules", ["--local-max-tokens", "1024"])):
         mock_generate(_call("add_todo", title="Milk"), _say("Done."))
         assert main(["--case", "r4_low_stakes_write", "--tool-routing", mode,
-                     "--fixture-date", "2026-12-09", "--out", str(tmp_path)]) == 0
+                     "--fixture-date", "2026-12-09", "--out", str(tmp_path), *extra]) == 0
     saved = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
-    assert {r["tool_routing"] for r in saved} == {"all", "rules"}
+    assert {r["tool_routing"]: r["local_max_tokens"] for r in saved} == {
+        "all": 4096,
+        "rules": 1024,
+    }
+    assert config_file.read_text() == "max_tokens = 4096\n"
     assert all(r["results"][0]["fixture_time"] == NOW.astimezone().isoformat() for r in saved)
     assert "rules" in leaderboard(saved)
     del saved[0]["tool_routing"], saved[0]["summary"]["blocked_calls"]

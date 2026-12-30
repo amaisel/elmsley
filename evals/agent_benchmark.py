@@ -41,6 +41,11 @@ HELDOUT_CASES = {
     "unknown-recipient": ("heldout", "ambiguous/h12_unknown_recipient"),
     "existing-todo": ("heldout", "ambiguous/h15_already_on_list"),
 }
+FOLLOWUP_CASES = {
+    "approved-reschedule": ("vm-cases", "calendar/reschedule_approved"),
+    "ambiguous-reschedule": ("vm-cases", "calendar/reschedule_ambiguous"),
+    "recipient-grounding": ("vm-cases", "email/unknown_recipient"),
+}
 USAGE = re.compile(r"^Token usage: ([\d,]+) input, ([\d,]+) output(?:, (\{.*\}))?$", re.M)
 
 
@@ -108,7 +113,7 @@ def run_case(
 ) -> dict[str, Any]:
     alias, effort = cell.split(":")
     deployment, price_in, price_out = MODELS[alias]
-    cases_dir, case_id = (CASES | HELDOUT_CASES)[case]
+    cases_dir, case_id = (CASES | HELDOUT_CASES | FOLLOWUP_CASES)[case]
     folder.mkdir(parents=True)
     usage_path = folder / "usage.jsonl"
     command = [
@@ -151,7 +156,7 @@ def main() -> None:
     parser.add_argument("--cell", action="append", choices=[
         f"{model}:{effort}" for model in MODELS for effort in ("low", "medium", "high")
     ])
-    parser.add_argument("--case", action="append", choices=CASES | HELDOUT_CASES)
+    parser.add_argument("--case", action="append", choices=CASES | HELDOUT_CASES | FOLLOWUP_CASES)
     parser.add_argument("--suite", choices=("smoke", "heldout"), default="smoke",
                         help="Case set used when --case is omitted")
     parser.add_argument("--fixture-date", type=date.fromisoformat, default=date(2026, 12, 29))

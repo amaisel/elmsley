@@ -3,7 +3,42 @@
 import re
 
 WEB_TOOLS = frozenset({"web_search", "browse_webpage"})
+_CALENDAR_LOOKUP = frozenset({"list_events", "get_event", "list_calendars"})
 _URL = re.compile(r"https?://\S+")
+_SHIFT_DURATION = (
+    r"(?:\d+(?:\.\d+)?|an?|one|two|three|four|five|half an?) (?:hours?|minutes?|days?)"
+)
+_TIMED_SHIFT = re.compile(
+    r"(?:please )?(?:can you |could you |would you )?(?:push|move|bring) "
+    r"(?P<target>[^.!?]{1,100}?) "
+    rf"(?:(?P<direction>back|forward|up|later|earlier) (?:by )?{_SHIFT_DURATION}"
+    rf"|{_SHIFT_DURATION} (?:later|earlier))"
+    r"(?:,? please)?[.!?]?"
+)
+_EVENT_TARGET = re.compile(r"\b(?:meetings?|events?|appointments?|calls?|reviews?)\b")
+_OTHER_TARGET = re.compile(
+    r"\b(?:reminders?|to[ -]?dos?|tasks?|deadlines?|e-?mails?|drafts?|and|or|then)\b"
+)
+
+
+def _match_timed_calendar_shift(request: str) -> re.Match[str] | None:
+    shift = _TIMED_SHIFT.fullmatch(" ".join(request.casefold().split()))
+    if shift:
+        target = shift["target"]
+        if _EVENT_TARGET.search(target) and not _OTHER_TARGET.search(target):
+            return shift
+    return None
+
+
+def is_timed_calendar_shift(request: str) -> bool:
+    """Recognize a standalone timed move of a named calendar item."""
+    return _match_timed_calendar_shift(request) is not None
+
+
+def is_calendar_push_back(request: str) -> bool:
+    """Recognize a calendar shift using the wording "back" before a duration."""
+    shift = _match_timed_calendar_shift(request)
+    return shift is not None and shift["direction"] == "back"
 
 
 def route_tools(user_input: str) -> frozenset[str]:
@@ -14,6 +49,8 @@ def route_tools(user_input: str) -> frozenset[str]:
     """
     text, urls = _URL.subn(" ", user_input.casefold())
     text = " ".join(text.split())
+    if not urls and is_timed_calendar_shift(text):
+        return _CALENDAR_LOOKUP | {"update_event"}
     tools: set[str] = set()
 
     def mentions(pattern: str) -> bool:
@@ -51,7 +88,7 @@ def route_tools(user_input: str) -> frozenset[str]:
     )
     explicit_calendar = mentions(r"my (?:calendar|agenda|meetings?)|next meeting|schedule (?:a|an)")
     if explicit_calendar or (not web and (calendar or (not mail and mentions("meetings?")))):
-        tools.update({"list_events", "get_event", "list_calendars"})
+        tools.update(_CALENDAR_LOOKUP)
         if mentions(
             r"schedule (?:a|an|the|my)|book|block|(?:add|create|put) (?:a |an |the )?"
             r"(?:event|meeting|appointment)|(?:add|put) .{0,40}(?:to|on) (?:my )?calendar"

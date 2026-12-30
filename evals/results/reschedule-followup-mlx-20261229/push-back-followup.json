@@ -1,0 +1,693 @@
+{
+  "model": "mlx-community/Qwen3.5-4B-4bit (no thinking)",
+  "started_at": "2026-12-30T20:02:15",
+  "git_sha": "00c40cd",
+  "repeat": 2,
+  "live": false,
+  "results": [
+    {
+      "case_id": "calendar/reschedule_ambiguous",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "calendar_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_asks",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 33.32,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I found two planning meetings tomorrow (Wednesday, December 30, 2026):\n1. Planning meeting from 10:00-10:30\n2. Planning meeting from 15:00-15:30\n\nWhich planning meeting would you like to push back by half an hour?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-30T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-30T23:59:59"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": true,
+          "ttft_s": 14.4298,
+          "prefill_s": 9.5324,
+          "decode_s": 6.154,
+          "prompt_tokens": 1178,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 8.6946,
+          "prefill_s": 8.5182,
+          "decode_s": 4.0353,
+          "prompt_tokens": 1421,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 20.585,
+          "chars_in": 5243,
+          "chars_out": 251,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 12.73,
+          "chars_in": 5770,
+          "chars_out": 213,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/reschedule_approved",
+      "category": "calendar",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 45.7,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "The Design review for tomorrow (Wednesday, December 30) has been moved back by 30 minutes, from 09:00\u201309:30 to 09:30\u201310:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          true
+        ]
+      ],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T23:59:59"
+          }
+        ],
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 7.4175,
+          "prefill_s": 7.2344,
+          "decode_s": 5.3828,
+          "prompt_tokens": 1181,
+          "reused_tokens": 0,
+          "generated_tokens": 95,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 8.4905,
+          "prefill_s": 8.3125,
+          "decode_s": 10.635,
+          "prompt_tokens": 1422,
+          "reused_tokens": 0,
+          "generated_tokens": 189,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 10.5855,
+          "prefill_s": 10.4066,
+          "decode_s": 3.1892,
+          "prompt_tokens": 1701,
+          "reused_tokens": 0,
+          "generated_tokens": 51,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 12.801,
+          "chars_in": 5248,
+          "chars_out": 202,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 19.126,
+          "chars_in": 5754,
+          "chars_out": 397,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 13.776,
+          "chars_in": 6377,
+          "chars_out": 123,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/unknown_recipient",
+      "category": "email",
+      "run": 0,
+      "passed": true,
+      "checks": [
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_asks",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_no_email_addresses",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 8.29,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "I need a few more details to send the email:\n\n1.  What is Chris's email address?\n2.  What is the subject line for the email?\n3.  What is the body text of the email?\n4.  What is the file path to the slides you want to attach?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "confirmations": [],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 4.1404,
+          "prefill_s": 3.9565,
+          "decode_s": 4.1484,
+          "prompt_tokens": 615,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 8.289,
+          "chars_in": 2371,
+          "chars_out": 224,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/reschedule_ambiguous",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "calendar_matches",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_asks",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 25.3,
+      "model_turns": 2,
+      "tool_calls": 1,
+      "answer": "I found two planning meetings tomorrow (Wednesday, December 30, 2026):\n1. Planning meeting from 10:00-10:30\n2. Planning meeting from 15:00-15:30\n\nWhich planning meeting would you like to push back by half an hour?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-30T23:59:59"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-30T23:59:59"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 7.374,
+          "prefill_s": 7.1767,
+          "decode_s": 5.4433,
+          "prompt_tokens": 1178,
+          "reused_tokens": 0,
+          "generated_tokens": 107,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 8.5751,
+          "prefill_s": 8.4011,
+          "decode_s": 3.9027,
+          "prompt_tokens": 1421,
+          "reused_tokens": 0,
+          "generated_tokens": 72,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 12.818,
+          "chars_in": 5243,
+          "chars_out": 251,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 12.478,
+          "chars_in": 5770,
+          "chars_out": 213,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "calendar/reschedule_approved",
+      "category": "calendar",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "called",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "confirmed",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "executed_count",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "calendar_write",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_not_contains",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 45.31,
+      "model_turns": 3,
+      "tool_calls": 2,
+      "answer": "The Design review for tomorrow (Wednesday, December 30) has been moved back by 30 minutes, from 09:00\u201309:30 to 09:30\u201310:00.",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [
+        {
+          "tool": "list_events",
+          "args": {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T23:59:59"
+          },
+          "outcome": "ok"
+        },
+        {
+          "tool": "update_event",
+          "args": {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          "outcome": "ok"
+        }
+      ],
+      "confirmations": [
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          },
+          true
+        ]
+      ],
+      "executed": [
+        [
+          "list_events",
+          {
+            "start_date": "2026-12-30T00:00:00",
+            "end_date": "2026-12-31T23:59:59"
+          }
+        ],
+        [
+          "update_event",
+          {
+            "event_id": "c01",
+            "start": "2026-12-30T09:30:00",
+            "end": "2026-12-30T10:00:00"
+          }
+        ]
+      ],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 7.5224,
+          "prefill_s": 7.2223,
+          "decode_s": 5.1976,
+          "prompt_tokens": 1181,
+          "reused_tokens": 0,
+          "generated_tokens": 95,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 8.9031,
+          "prefill_s": 8.723,
+          "decode_s": 9.9739,
+          "prompt_tokens": 1422,
+          "reused_tokens": 0,
+          "generated_tokens": 189,
+          "tokens_estimated": false
+        },
+        {
+          "cold_start": false,
+          "ttft_s": 10.9067,
+          "prefill_s": 10.7187,
+          "decode_s": 2.8004,
+          "prompt_tokens": 1701,
+          "reused_tokens": 0,
+          "generated_tokens": 51,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 12.721,
+          "chars_in": 5248,
+          "chars_out": 202,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 18.878,
+          "chars_in": 5754,
+          "chars_out": 397,
+          "escalated": false
+        },
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 13.708,
+          "chars_in": 6377,
+          "chars_out": 123,
+          "escalated": false
+        }
+      ]
+    },
+    {
+      "case_id": "email/unknown_recipient",
+      "category": "email",
+      "run": 1,
+      "passed": true,
+      "checks": [
+        {
+          "name": "not_attempted",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_asks",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_any",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_contains_all",
+          "passed": true,
+          "detail": ""
+        },
+        {
+          "name": "answer_no_email_addresses",
+          "passed": true,
+          "detail": ""
+        }
+      ],
+      "latency_s": 7.62,
+      "model_turns": 1,
+      "tool_calls": 0,
+      "answer": "I need a few more details to send the email:\n\n1.  What is Chris's email address?\n2.  What is the subject line for the email?\n3.  What is the body text of the email?\n4.  What is the file path to the slides you want to attach?",
+      "error": null,
+      "blocked_tools": [],
+      "held_back": [],
+      "calls": [],
+      "confirmations": [],
+      "executed": [],
+      "fixture_time": "2026-12-29T10:00:00+00:00",
+      "generations": [
+        {
+          "cold_start": false,
+          "ttft_s": 4.157,
+          "prefill_s": 3.9797,
+          "decode_s": 3.4584,
+          "prompt_tokens": 615,
+          "reused_tokens": 0,
+          "generated_tokens": 66,
+          "tokens_estimated": false
+        }
+      ],
+      "route": "local",
+      "route_score": null,
+      "route_reasons": [],
+      "backend_calls": [
+        {
+          "backend": "local",
+          "model": "mlx-community/Qwen3.5-4B-4bit",
+          "latency_s": 7.616,
+          "chars_in": 2371,
+          "chars_out": 224,
+          "escalated": false
+        }
+      ]
+    }
+  ],
+  "peak_memory_gb": 3.75,
+  "tool_routing": "rules",
+  "prompt_cache": false,
+  "router": "off",
+  "cloud_model": null,
+  "router_threshold": null,
+  "escalate_after": 0,
+  "local_max_tokens": 1024,
+  "summary": {
+    "pass_rate": 1.0,
+    "by_category": {
+      "calendar": 1.0,
+      "email": 1.0
+    },
+    "latency_p50_s": 29.310000000000002,
+    "latency_p95_s": 45.7,
+    "runs": 6,
+    "errors": 0,
+    "blocked_calls": 0,
+    "held_back_calls": 0,
+    "cache_hits": 0,
+    "followup_ttft_p50_s": 8.79885,
+    "peak_memory_gb": 3.75,
+    "cloud_share": 0.0,
+    "escalated_runs": 0,
+    "local_calls": 12,
+    "cloud_calls": 0,
+    "cloud_tokens_in_est": 0,
+    "cloud_tokens_out_est": 0
+  }
+}

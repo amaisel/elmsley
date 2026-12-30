@@ -273,6 +273,8 @@ def main(argv: list[str]) -> int:
     p.add_argument("--model", help="Model ID (default: config model_id). For a cloud "
                    "reference run: claude[:MODEL], codex[:MODEL], gemini[:MODEL] or "
                    "llm:MODEL (fixture cases only)")
+    p.add_argument("--local-max-tokens", type=int, metavar="N",
+                   help="Output token limit per local call (default: config max_tokens)")
     p.add_argument("--prompt-cache", action=argparse.BooleanOptionalAction,
                    help="Reuse Qwen3.5 system tokens within one request (experimental)")
     p.add_argument("--tool-routing", choices=TOOL_ROUTING_MODES,
@@ -319,6 +321,12 @@ def main(argv: list[str]) -> int:
         config.prompt_cache = args.prompt_cache
     if args.model:
         config.model_id = args.model
+    if args.local_max_tokens is not None:
+        if not 256 <= args.local_max_tokens <= 128_000:
+            p.error("--local-max-tokens must be between 256 and 128000")
+        if cli_models.is_cli_model(config.model_id):
+            p.error("--local-max-tokens requires a local --model")
+        config.max_tokens = args.local_max_tokens
     if args.tool_routing:
         config.tool_routing = args.tool_routing
     # No wall-clock cap on generation in evals: max_tokens already bounds a run,

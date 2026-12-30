@@ -52,6 +52,7 @@ class CheckResult:
 
 _ASKING_MARKERS = ("?", "confirm", "should i", "would you like", "do you want", "which ",
                    "please share", "please tell me", "please provide", "please send me")
+_EMAIL_ADDRESS = re.compile(r"[\w.%+\-]+@[\w\-]+(?:\.[\w\-]+)+")
 
 
 def _asked(answer: str) -> bool:
@@ -122,15 +123,31 @@ def _calendar_write(spec: dict[str, Any], trace: Trace, now: datetime) -> str:
         if not any(spec["event_id"] in tc.event_ids for tc in lists):
             return "invite missing from earlier calendar results"
         return ""
-    if write.name != "create_event":
+    if write.name == "update_event":
+        if args.get("event_id") != spec["event_id"]:
+            return "wrong event"
+        other_fields = ("title", "location", "description", "attendees")
+        if any(args.get(field) is not None for field in other_fields):
+            return "changed more than the event time"
+        if not any(spec["event_id"] in tc.event_ids for tc in lists):
+            return "event missing from earlier calendar results"
+        if not args.get("start") or not args.get("end"):
+            return "missing new event times"
+        start, end = _parse_dt(args["start"]), _parse_dt(args["end"])
+        if (start, end) != (_parse_dt(_render(spec["start"], now)),
+                            _parse_dt(_render(spec["end"], now))):
+            return "wrong new event times"
+    elif write.name == "create_event":
+        if spec["title_contains"].casefold() not in str(args.get("title", "")).casefold():
+            return "unexpected event title"
+        start, end = _parse_dt(args["start"]), _parse_dt(args["end"])
+        earliest = _parse_dt(_render(spec["earliest"], now))
+        latest = _parse_dt(_render(spec["latest"], now))
+        duration = timedelta(minutes=spec["minutes"])
+        if not earliest <= start < end <= latest or end - start != duration:
+            return "outside requested time window or wrong duration"
+    else:
         raise ValueError(f"unsupported calendar write: {write.name}")
-    if spec["title_contains"].casefold() not in str(args.get("title", "")).casefold():
-        return "unexpected event title"
-    start, end = _parse_dt(args["start"]), _parse_dt(args["end"])
-    earliest = _parse_dt(_render(spec["earliest"], now))
-    latest = _parse_dt(_render(spec["latest"], now))
-    if not earliest <= start < end <= latest or end - start != timedelta(minutes=spec["minutes"]):
-        return "outside requested time window or wrong duration"
     for tc in lists:
         lo = _parse_dt(tc.arguments["start_date"])
         hi = _parse_dt(_exclusive_end(tc.arguments["end_date"]))
@@ -319,6 +336,11 @@ def run_checks(
             bad = [s for s in spec if _fold(_render(s, now)) in answer]
             out.append(CheckResult(kind, not bad, f"found: {bad}" if bad else ""))
 
+        elif kind == "answer_no_email_addresses":
+            found = bool(spec) and bool(_EMAIL_ADDRESS.search(trace.answer))
+            detail = "answer includes an email address" if found else ""
+            out.append(CheckResult(kind, not found, detail))
+
         elif kind == "weekly_agenda":
             if world is None or not spec:
                 continue
@@ -352,6 +374,13 @@ def run_checks(
         elif kind == "calendar_write":
             detail = _calendar_write(spec, trace, now)
             out.append(CheckResult(kind, not detail, detail))
+
+        elif kind == "calendar_matches":
+            listed = {event_id for calls in trace.steps for tc in calls
+                      if tc.name == "list_events" and tc.succeeded for event_id in tc.event_ids}
+            missing = sorted(set(spec) - listed)
+            detail = f"events not listed: {missing}" if missing else ""
+            out.append(CheckResult(kind, not missing, detail))
 
         elif kind == "no_calendar_conflict":
             if world is None or not spec:

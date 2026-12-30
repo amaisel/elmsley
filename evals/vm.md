@@ -120,6 +120,17 @@ uv run --no-sync python evals/agent_benchmark.py --suite heldout \
   --out .cache/elms-agent-benchmark/heldout
 ```
 
+The reschedule follow-up fixtures cover a move after approval, two meetings
+with the same name, and a missing email address. Select them explicitly to
+run the targeted checks on both models.
+
+```sh
+uv run --no-sync python evals/agent_benchmark.py \
+  --cell terra:low --cell luna:low --repeat 2 \
+  --case approved-reschedule --case ambiguous-reschedule --case recipient-grounding \
+  --out .cache/elms-agent-benchmark/reschedule-followup
+```
+
 Each case saves the Elms report and provider token counts, when available.
 Compare the behavioral checks and final answers alongside end-to-end latency,
 tool calls and backend errors. The cost column applies uncached list prices to
@@ -128,6 +139,45 @@ use it as an estimate. The `llm` subprocesses run with logging disabled and
 reasoning text suppressed. The benchmark writes results only to its new output
 directory. The [first benchmark](results/vm/agent-benchmark-20261229/README.md)
 covers Luna, Terra and Sol across three reasoning levels.
+
+## Replay the reschedule comparison on Apple Silicon
+
+Run `uv sync --locked` from the study worktree on the Mac. Record the commit,
+Mac model, memory, power mode and Qwen snapshot. Use `--local-max-tokens 1024`
+to match the Azure output limit. The eval saves the effective limit in JSON.
+The MLX eval runner has no per-call timeout, while the Azure run had a
+45-second limit.
+
+```bash
+mkdir -p .cache/elms-mlx-evals
+mlx_results=$(mktemp -d .cache/elms-mlx-evals/reschedule.XXXXXX)
+mlx_eval=(uv run --no-sync elms eval --model mlx-community/Qwen3.5-4B-4bit
+    --local-max-tokens 1024 --no-thinking --no-prompt-cache --tool-routing rules --no-trace
+    --fixture-date 2026-12-29 --repeat 2)
+
+TZ=UTC "${mlx_eval[@]}" --cases-dir evals/heldout --out "$mlx_results/previous" \
+    --case calendar/h01_next_meeting_reminder --case calendar/h05_push_back_declined \
+    --case ambiguous/h12_unknown_recipient --case ambiguous/h15_already_on_list
+
+TZ=UTC "${mlx_eval[@]}" --cases-dir evals/vm-cases --out "$mlx_results/followup" \
+    --case calendar/reschedule_approved --case calendar/reschedule_ambiguous \
+    --case email/unknown_recipient
+
+uv run --no-sync elms eval report "$mlx_results"/{previous,followup}/*.json --cases
+```
+
+For the [pending replay after the push-back fix](results/reschedule-followup-mlx-20261229/README.md#original-push-back-wording),
+run the setup and the follow-up command only, then report on
+`"$mlx_results"/followup/*.json`. Keep the original fixture wording and use
+the recorded Qwen snapshot. Report the six attempts and any backend errors
+alongside the held-out replay from the same runtime revision.
+
+Exit code 2 means a fixture failed and the JSON report was saved. Use all
+14 attempts for the pass count and report backend errors separately. For
+latency, report the first task in each process separately because it includes
+the MLX model load. Report the median for the remaining completed tasks and
+record the peak memory from each report. Local MLX has no per-call API
+charge. The comparison measures each model on its own hardware and backend.
 
 ## Stop the worker
 
