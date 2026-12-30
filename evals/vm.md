@@ -142,18 +142,17 @@ covers Luna, Terra and Sol across three reasoning levels.
 
 ## Replay the reschedule comparison on Apple Silicon
 
-From the same Elms revision as the Linux follow-up, run `uv sync --locked`
-on the Mac. Record the Mac model, memory, power mode and the Qwen snapshot
-revision used. Set `max_tokens = 1024` in `~/.config/elmsley/config.toml` to
-match the Azure output limit. Restore the previous value after the replay,
-since normal Elms sessions use the same setting. The MLX eval runner has no
-per-call timeout, while the Azure run had a 45-second limit.
+Run `uv sync --locked` from the study worktree on the Mac. Record the commit,
+Mac model, memory, power mode and Qwen snapshot. Use `--local-max-tokens 1024`
+to match the Azure output limit. The eval saves the effective limit in JSON.
+The MLX eval runner has no per-call timeout, while the Azure run had a
+45-second limit.
 
 ```bash
 mkdir -p .cache/elms-mlx-evals
 mlx_results=$(mktemp -d .cache/elms-mlx-evals/reschedule.XXXXXX)
 mlx_eval=(uv run --no-sync elms eval --model mlx-community/Qwen3.5-4B-4bit
-    --no-thinking --no-prompt-cache --tool-routing rules --no-trace
+    --local-max-tokens 1024 --no-thinking --no-prompt-cache --tool-routing rules --no-trace
     --fixture-date 2026-12-29 --repeat 2)
 
 TZ=UTC "${mlx_eval[@]}" --cases-dir evals/heldout --out "$mlx_results/previous" \
@@ -166,6 +165,12 @@ TZ=UTC "${mlx_eval[@]}" --cases-dir evals/vm-cases --out "$mlx_results/followup"
 
 uv run --no-sync elms eval report "$mlx_results"/{previous,followup}/*.json --cases
 ```
+
+For the [pending replay after the push-back fix](results/reschedule-followup-mlx-20261229/README.md#original-push-back-wording),
+run the setup and the follow-up command only, then report on
+`"$mlx_results"/followup/*.json`. Keep the original fixture wording and use
+the recorded Qwen snapshot. Report the six attempts and any backend errors
+alongside the held-out replay from the same runtime revision.
 
 Exit code 2 means a fixture failed and the JSON report was saved. Use all
 14 attempts for the pass count and report backend errors separately. For

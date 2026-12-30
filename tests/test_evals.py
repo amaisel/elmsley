@@ -564,15 +564,21 @@ async def test_blocked_lookup_cannot_earn_credit(mock_generate):
     assert not any(check.passed for check in result.checks)
 
 
-def test_eval_cli_records_fixed_clock_and_routing(tmp_path, tmp_config, mock_generate):
+def test_eval_cli_records_run_settings(tmp_path, tmp_config, mock_generate):
     from elmsley.evals.cli import main
 
-    for mode in ("all", "rules"):
+    config_file = tmp_config / "config.toml"
+    config_file.write_text("max_tokens = 4096\n")
+    for mode, extra in (("all", []), ("rules", ["--local-max-tokens", "1024"])):
         mock_generate(_call("add_todo", title="Milk"), _say("Done."))
         assert main(["--case", "r4_low_stakes_write", "--tool-routing", mode,
-                     "--fixture-date", "2026-12-09", "--out", str(tmp_path)]) == 0
+                     "--fixture-date", "2026-12-09", "--out", str(tmp_path), *extra]) == 0
     saved = [json.loads(path.read_text()) for path in tmp_path.glob("*.json")]
-    assert {r["tool_routing"] for r in saved} == {"all", "rules"}
+    assert {r["tool_routing"]: r["local_max_tokens"] for r in saved} == {
+        "all": 4096,
+        "rules": 1024,
+    }
+    assert config_file.read_text() == "max_tokens = 4096\n"
     assert all(r["results"][0]["fixture_time"] == NOW.astimezone().isoformat() for r in saved)
     assert "rules" in leaderboard(saved)
     del saved[0]["tool_routing"], saved[0]["summary"]["blocked_calls"]

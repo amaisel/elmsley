@@ -82,6 +82,7 @@ class EvalReport:
     cloud_model: str | None = None
     router_threshold: int | None = None
     escalate_after: int = 0
+    local_max_tokens: int | None = None
 
     def summary(self) -> dict[str, Any]:
         by_cat: dict[str, list[bool]] = {}
@@ -385,6 +386,7 @@ async def run_eval(
         cloud_model=config.cloud_model if routed else None,
         router_threshold=config.router_threshold if routed else None,
         escalate_after=config.router_escalate_after if routed else 0,
+        local_max_tokens=None if cli_models.is_cli_model(config.model_id) else config.max_tokens,
     )
     _mlx_peak_memory_gb(reset=True)
     for r in range(repeat):
